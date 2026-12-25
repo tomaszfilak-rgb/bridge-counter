@@ -1159,11 +1159,12 @@ if (!state.ui?.onboarded) {
 }
 /* ---------- Onboarding Wizard ---------- */
 
-function openWizard(isConfiguring = false, flowMode = 'duplicate', showQrStep = false) {
+function openWizard(isConfiguring = false, flowMode = null, showQrStep = false) {
   const dlg = el('wizard-dialog');
   if (!dlg) return;
   wizardStep = 1;
-  updateWizardStepView(flowMode, showQrStep);
+  const targetMode = flowMode || (pendingNewGame ? pendingNewGame.mode : state.mode);
+  updateWizardStepView(targetMode, showQrStep);
 
   const dupGroup = el('wizard-dup-group');
   const miltonGroup = el('wizard-milton-group');
@@ -1171,37 +1172,34 @@ function openWizard(isConfiguring = false, flowMode = 'duplicate', showQrStep = 
   const closeBtn = el('wizard-close');
   if (closeBtn) closeBtn.style.display = isConfiguring ? 'inline-block' : 'none';
 
-  if (flowMode === 'duplicate') {
+  if (targetMode === 'duplicate') {
     if (dupGroup) dupGroup.style.display = 'block';
     if (miltonGroup) miltonGroup.style.display = 'none';
     if (roleRow) roleRow.style.display = 'block';
 
-    el('wizard-team-a').value = state.duplicate.teamA;
-    el('wizard-team-b').value = state.duplicate.teamB;
-    el('wizard-boards').value = state.duplicate.boardsCount;
-    el('wizard-vp-scale').value = String(state.duplicate.vpScale);
-    el('wizard-role').value = state.role;
+    const source = pendingNewGame ? pendingNewGame.duplicate : state.duplicate;
+    el('wizard-team-a').value = source.teamA;
+    el('wizard-team-b').value = source.teamB;
+    el('wizard-boards').value = source.boardsCount;
+    el('wizard-vp-scale').value = String(source.vpScale);
+    el('wizard-role').value = state.role || 't1';
     updateWizardPlayersTitle();
-
-    const active = getActiveTable();
-    el('wizard-p-N').value = state.duplicate.players?.[active]?.N || '';
-    el('wizard-p-S').value = state.duplicate.players?.[active]?.S || '';
-    el('wizard-p-E').value = state.duplicate.players?.[active]?.E || '';
-    el('wizard-p-W').value = state.duplicate.players?.[active]?.W || '';
   } else {
     if (dupGroup) dupGroup.style.display = 'none';
     if (miltonGroup) miltonGroup.style.display = 'block';
     if (roleRow) roleRow.style.display = 'none';
 
-    el('wizard-milton-ns').value = state.milton.nsName;
-    el('wizard-milton-ew').value = state.milton.ewName;
-    el('wizard-milton-boards').value = state.milton.boardsCount;
+    const source = pendingNewGame ? pendingNewGame.milton : state.milton;
+    el('wizard-milton-ns').value = source.nsName;
+    el('wizard-milton-ew').value = source.milton.ewName;
+    el('wizard-milton-boards').value = source.boardsCount;
   }
 
   if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
 }
 
 function closeWizard() {
+  pendingNewGame = null;
   const dlg = el('wizard-dialog');
   if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
 }
@@ -1248,8 +1246,15 @@ function updateWizardPlayersTitle() {
 }
 
 function saveWizardSettings() {
-  const mode = state.mode;
+  const flowTarget = pendingNewGame ? pendingNewGame : state;
+  const mode = flowTarget.mode || state.mode;
+
   if (mode === 'duplicate') {
+    state.mode = 'duplicate';
+    state.ui = state.ui || {};
+    state.ui.lastActiveMode = 'duplicate';
+    state.matchId = flowTarget.matchId || state.matchId;
+    state.createdAt = flowTarget.createdAt || state.createdAt || new Date().toISOString();
     state.role = el('wizard-role').value;
     if (state.role === 'captain' && !state.captainUnlocked) {
       state.captainUnlocked = true;
@@ -1259,17 +1264,25 @@ function saveWizardSettings() {
     state.duplicate.boardsCount = clampInt(el('wizard-boards').value, 1, 16, 8);
     state.duplicate.vpScale = Number(el('wizard-vp-scale').value) || 20;
 
-    const table = state.role === 'captain' ? 't1' : (state.role === 't2' ? 't2' : 't1');
-    state.duplicate.players[table] = {
-      N: el('wizard-p-N').value.trim(),
-      S: el('wizard-p-S').value.trim(),
-      E: el('wizard-p-E').value.trim(),
-      W: el('wizard-p-W').value.trim()
-    };
+    if (pendingNewGame) {
+      state.duplicate.boards = {};
+      state.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
+      pendingNewGame = null;
+    }
   } else {
+    state.mode = 'milton';
+    state.ui = state.ui || {};
+    state.ui.lastActiveMode = 'milton';
+    state.matchId = flowTarget.matchId || state.matchId;
+    state.createdAt = flowTarget.createdAt || state.createdAt || new Date().toISOString();
     state.milton.nsName = el('wizard-milton-ns').value.trim() || 'NS';
     state.milton.ewName = el('wizard-milton-ew').value.trim() || 'EW';
     state.milton.boardsCount = clampInt(el('wizard-milton-boards').value, 1, 16, 8);
+
+    if (pendingNewGame) {
+      state.milton.boards = {};
+      pendingNewGame = null;
+    }
   }
 
   state.ui.onboarded = true;
