@@ -598,6 +598,9 @@ function applyMode() {
   document.querySelectorAll('.mode-panel').forEach(p => p.classList.toggle('active', p.id === `mode-${state.mode}`));
   updateRoleUI();
   applyDupSubtab();
+  if (state.mode === 'home') {
+    if (typeof renderHomeView === 'function') renderHomeView();
+  }
 }
 
 function applyDupSubtab() {
@@ -1142,14 +1145,18 @@ function renderAll() {
 
 bindSetup();
 bindWizard();
-renderAll();
-applyMode();
-if (!state.ui?.onboarded && typeof setTimeout === 'function') {
-  setTimeout(() => openWizard(false), 50);
-} else if (!state.ui?.onboarded) {
-  openWizard(false);
-}
+if (typeof initHomeFlows === 'function') initHomeFlows();
 let wizardStep = 1;
+/* ---------- Onboarding Wizard ---------- */
+applyMode();
+if (!state.ui?.onboarded) {
+  state.mode = 'home';
+  saveState();
+  applyMode();
+  if (typeof renderHomeView === 'function') renderHomeView();
+} else if (state.mode === 'home') {
+  if (typeof renderHomeView === 'function') renderHomeView();
+}
 /* ---------- Onboarding Wizard ---------- */
 
 function openWizard(isConfiguring = false) {
@@ -1218,7 +1225,8 @@ function updateWizardStepView() {
     if (title) title.textContent = 'Dołączenie drugiego stołu (QR)';
 
     // Generate join payload QR
-    const payload = buildJoinPayload();
+    const payloadObj = buildJoinPayload();
+    const payload = encodePayload(payloadObj);
     const qrTextInp = el('wizard-qr-text');
     const qrVisual = el('wizard-qr-visual');
     if (qrTextInp) qrTextInp.value = payload;
@@ -1236,14 +1244,12 @@ function updateWizardPlayersTitle() {
 }
 
 function saveWizardSettings() {
-  const mode = el('wizard-mode').value;
-  state.mode = mode;
-  state.role = el('wizard-role').value;
-  if (state.role === 'captain' && !state.captainUnlocked) {
-    state.captainUnlocked = true;
-  }
-
+  const mode = state.mode;
   if (mode === 'duplicate') {
+    state.role = el('wizard-role').value;
+    if (state.role === 'captain' && !state.captainUnlocked) {
+      state.captainUnlocked = true;
+    }
     state.duplicate.teamA = el('wizard-team-a').value.trim() || 'Drużyna A';
     state.duplicate.teamB = el('wizard-team-b').value.trim() || 'Drużyna B';
     state.duplicate.boardsCount = clampInt(el('wizard-boards').value, 1, 16, 8);
@@ -1269,14 +1275,6 @@ function saveWizardSettings() {
 }
 
 function bindWizard() {
-  const modeSel = el('wizard-mode');
-  if (modeSel) {
-    modeSel.addEventListener('change', () => {
-      const m = modeSel.value;
-      el('wizard-dup-group').style.display = m === 'duplicate' ? 'block' : 'none';
-      el('wizard-milton-group').style.display = m === 'milton' ? 'block' : 'none';
-    });
-  }
   const roleSel = el('wizard-role');
   if (roleSel) {
     roleSel.addEventListener('change', () => {
@@ -1295,10 +1293,9 @@ function bindWizard() {
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
       saveWizardSettings();
-      // If duplicate mode, go to step 2 (QR join), otherwise finish directly
       if (state.mode === 'duplicate') {
         wizardStep = 2;
-        updateWizardStepView();
+        updateWizardStepView('duplicate', true);
       } else {
         closeWizard();
       }
@@ -1308,7 +1305,7 @@ function bindWizard() {
   if (backBtn) {
     backBtn.addEventListener('click', () => {
       wizardStep = 1;
-      updateWizardStepView();
+      updateWizardStepView('duplicate', true);
     });
   }
   const submit = el('wizard-submit');
@@ -1324,6 +1321,6 @@ function bindWizard() {
   }
   const setupBtn = el('btn-setup-match');
   if (setupBtn) {
-    setupBtn.addEventListener('click', () => openWizard(true));
+    setupBtn.addEventListener('click', () => openWizard(true, state.mode, false));
   }
 }

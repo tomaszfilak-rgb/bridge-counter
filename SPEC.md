@@ -33,7 +33,49 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **F-EXP-2**: Udostępnienie przez Web Share API (WhatsApp/e-mail) gdy dostępne.
 - **F-EXP-3**: Fallback: kopiuj tekst, pobierz CSV.
 
-### 3.2 Duplicate
+### 3.2 Ekran startowy (Home / Onboarding) i przepływy (UX)
+
+#### Terminologia i rozróżnienie trybów
+- **Duplicate (Mecz)**: Rozgrywka dwustołowa (Stół 1 i Stół 2), porównanie wyników w IMP i VP.
+- **Milton (Sesja)**: Rozgrywka jednoosobowa / jednostolowa, rozliczenie IMP wg tabeli oczekiwanego zapisu.
+- Konsekwentne stosowanie pojęć: *Duplicate match*, *Milton session*, *Continue match*, *Continue session*, *Join a match* (tylko Duplicate).
+
+#### Ekran startowy i akcja „Kontynuuj” (`Continue`)
+- Ekran startowy (home / wizard / stan początkowy) prezentuje jasne akcje dla nowego użytkownika:
+  1. **Kontynuuj** (wznowienie istniejącej gry bez jej nadpisywania).
+  2. **Nowy mecz Duplicate** (New Duplicate Match).
+  3. **Nowa sesja Milton** (New Milton Session).
+  4. **Dołącz do meczu** (Join a Match – wyłącznie dla Duplicate).
+- Akcja „Kontynuuj” jest kontekstowa i wyświetla typ oraz pierwotną datę i godzinę rozpoczęcia gry (np. `Continue Duplicate match from 25 Dec 2026, 18:30` lub `Continue Milton session from 25 Dec 2026, 18:30`).
+- Wznowienie przywraca poprzedni stan (zapisane wyniki, konfigurację, graczy) bez utraty danych. Jeśli brak zapisanej gry, przycisk Kontynuuj jest ukryty lub nieaktywny. Rozpoczęcie nowej gry nie nadpisuje starej bez ostrzeżenia / potwierdzenia.
+
+#### Przepływ: Nowy mecz Duplicate (New Duplicate Match flow)
+- **Krok 1 — Konfiguracja meczu**: Nazwy drużyn (np. Drużyna A / Drużyna B), liczba rozdań (1–16), skala VP (20 lub 30).
+- **Krok 2 — Podsumowanie (Review)**: Podgląd konfiguracji z możliwością powrotu i edycji.
+- **Krok 3 — Utworzenie meczu**: Utworzenie meczu Duplicate, przypisanie bieżącego urządzenia do Stołu 1 (lub wyboru roli stołu), wygenerowanie kodu QR / payloadu dołączenia dla Stołu 2.
+- **Krok 4 — Konfiguracja stołu**: Każdy stół niezależnie wpisuje nazwiska swoich graczy (NS i EW) na swoim urządzeniu. Organizator meczu nie musi podawać nazwisk zawodników obu stołów w konfiguracji początkowej. Brak wymogu serwera — zachowana architektura wymiany danych QR.
+
+#### Przepływ: Nowa sesja Milton (New Milton Session flow)
+- Całkowicie oddzielony od Duplicate.
+- **Krok 1 — Konfiguracja sesji**: Nazwy par/graczy NS i EW, liczba rozdań (1–16).
+- **Krok 2 — Podsumowanie (Review)**: Podgląd i edycja przed startem.
+- **Krok 3 — Start sesji**: Rozpoczęcie sesji Milton. **Brak** generowania kodu QR, **brak** wyboru stołu, **brak** opcji dołączania drugiego stołu, **brak** terminologii Duplicate. Nazwiska graczy można wpisywać i edytować bezpośrednio w widoku sesji.
+
+#### Przepływ: Dołącz do meczu Duplicate (Join a Match flow)
+- Dostępne wyłącznie dla Duplicate.
+- **Krok 1 — Dołączenie (Join)**: Skanowanie kodu QR lub wklejenie/import kodu dołączenia (zgodnie z mechanizmem payloadu QR).
+- **Krok 2 — Potwierdzenie (Confirm)**: Wyświetlenie tożsamości meczu i konfiguracji z prośbą o potwierdzenie przed zastosowaniem.
+- **Krok 3 — Konfiguracja stołu**: Przypisanie urządzenia do Stołu 2, umożliwienie Stół 2 wpisania własnych graczy bez rekonfiguracji całego meczu.
+- **Krok 4 — Start**: Otwarcie istniejącego meczu Duplicate na Stole 2. Dołączenie nie usuwa istniejących lokalnych wyników w sposób niekontrolowany; w przypadku konfliktu danych obowiązują reguły scalania i ostrzeżenia.
+
+#### Zarządzanie zawodnikami (Player management)
+- Zarządzanie graczami jest powiązane z widokiem stołu / sesji, a nie z początkowym wizardem organizatora Duplicate.
+- Duplicate: Każdy stół niezależnie zarządza swoimi zawodnikami (Stół 1: NS/EW, Stół 2: NS/EW).
+- Milton: Pojedynczy stół zarządza parami NS i EW.
+- Zmiana nazwisk zawodników po rozpoczęciu gry nie tworzy nowego meczu/sesji ani nie kasuje wyników.
+- Informacje o zawodnikach są uwzględniane w eksporcie i synchronizacji QR, aby podsumowanie Duplicate identyfikowało graczy z obu stołów. Conflict resolution (różnice danych): zachowanie deterministyczne / jawna integracja (last-write-wins lub uzupełnienie pustych).
+
+### 3.3 Duplicate
 - **F-DUP-1**: Konfiguracja meczu: nazwy drużyn, liczba rozdań (1–16), skala VP.
 - **F-DUP-2**: Stałe mapowanie:
   - Stół 1: NS = Drużyna A, EW = Drużyna B
