@@ -6,7 +6,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (sta
 
 - Statyczna PWA mobile-first, bez buildu, bez backendu i bez kont.
 - Hostowana na GitHub Pages z gałęzi `main` (root): `https://tomaszfilak-rgb.github.io/bridge-counter/`.
-- Cała logika znajduje się w jednym pliku `app.js` (brak modułów ES, brak `package.json`, brak testów automatycznych).
+- Cała logika znajduje się w jednym pliku `app.js` (brak modułów ES, brak `package.json`). Lekkie testy scoringu w `tests/scoring.test.js` wczytują `app.js` przez `vm` z minimalnym stubem DOM, bez zmian w kodzie aplikacji (`node tests/scoring.test.js`).
 - Źródłem prawdy na urządzeniu jest `localStorage`; synchronizacja między telefonami odbywa się ręcznie przez QR / kod JSON / plik JSON.
 
 ## 2. Pliki i odpowiedzialności
@@ -20,11 +20,12 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (sta
 | `jsqr.js` | Vendored `jsqr@1.4.0` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
 | `manifest.json` | PWA: `start_url: ./index.html`, `display: standalone`, `icon.svg`, `theme_color: #1f6a45`. |
 | `icon.svg` | Ikona PWA. |
-| `sw.js` | Service worker: `CACHE = 'bridge-counter-v3'`, cache-first z dopisaniem do cache po odpowiedzi sieciowej i fallbackiem na `./index.html`; buforuje `./`, `index.html`, `style.css`, `app.js`, `manifest.json`, `icon.svg`, `qrcode.min.js`, `jsqr.js`. |
+| `sw.js` | Service worker: `CACHE = 'bridge-counter-v4'`, cache-first z dopisaniem do cache po odpowiedzi sieciowej i fallbackiem na `./index.html`; buforuje `./`, `index.html`, `style.css`, `app.js`, `manifest.json`, `icon.svg`, `qrcode.min.js`, `jsqr.js`. |
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
 | `docs/architecture.md` | Ten dokument. |
+| `tests/scoring.test.js` | Testy regresyjne scoringu (IMP WBF Law 78B, kontrakt, Duplicate, Milton, sumy i eksport), Node bez zależności. |
 
 ## 3. Stan i trwałość danych
 
@@ -62,7 +63,7 @@ Kształt stanu (`defaultState()` w `app.js`):
 
 - **Meta rozdania**: `getBoardMeta(board)` z `VUL_CYCLE` i `DEALER_CYCLE` dla 1–16; `isVulnerable(vulnerability, declarer)`.
 - **Kontrakt → zapis NS**: `contractToScore(c, board)` obsługuje `PASS` → `0`, `=`, `+n`, `-n` oraz zapis bezwzględny 0–13, przekazując do `scoreContract(...)`. `scoreContract` liczy premie za częściówkę/koronę, szlem/szlemik, nadróbki i wpadki (z kontrą/bez, przed/po partii) i zwraca wynik ze znakiem z perspektywy NS.
-- **IMP**: `impFromDiff(diff)` z `IMP_TABLE` (górne granice `20→0, 50→1, 90→2, ...`, więc np. `|diff| = 50` daje `1 IMP`; to obecne zachowanie, odchylenie od WBF Law 78B śledzi [`BACKLOG.md` #1](../BACKLOG.md)).
+- **IMP**: `impFromDiff(diff)` z `IMP_TABLE` wg WBF Law 78B (wyłączne górne granice `20→0, 50→1, 90→2, 130→3, ..., 4000→23, Infinity→24`, porównanie `ad < limit`), więc np. `|diff| = 40` daje `1 IMP`, `50` daje `2 IMP`, a `4000+` daje `24 IMP`; wartości z przerw między dziesiątkami (np. 11–19, 41–49) trafiają do niższego progu.
 - **VP**: `vpFromImpDiff(impDiff, boards, scaleMax)` z `VP_TABLE_20` (dyskretne tabele dla 1,2,3,4,5,6,7,8,9,10,12,14,16 rozdań; najbliższa tabela ≤ `boards`, skalowanie `vpA20 * scaleMax / 20`). Przy 0 kompletnych rozdań `renderDuplicateTotals()` i eksport przekazują `played || boardsCount`, więc przy remisie wynik to `10:10` (lub połowa skali).
 - **Milton**: `MILTON_TABLE` (PC 20–40, `pre`/`post`), `miltonExpected(nsHcp, nsVulnerable)` (`pc < 20 → 0`; poza zakresem >40, jeśli nie znaleziono wiersza, `post: 1950 / pre: 1300`; w tabeli 37–40 wynoszą `1400 / 2100`). `expected = miltonExpected(hcp, nsVul)`, `diff = actualNS - expected`, `nsImp = impFromDiff(diff)`, `ewImp = -nsImp`.
 
@@ -96,7 +97,7 @@ Bootstrap na końcu `app.js`: `bindSetup()`, `renderAll()` (duplicate + milton +
 ### Milton
 - Pojedynczy ekran (`mode-milton`): ustawienia (`milton-boards`, `milton-ns-name`, `milton-ew-name`), `score-card` (`milton-imp-ns/ew`, `milton-diff-line`), tabela `milton-tbody` z kolumnami `PC NS`, `Oczekiwany (NS)`, `Kontrakt`, `Zapis NS`, `Różnica`, `IMP NS`, `IMP EW` oraz `<details>` z tabelą referencyjną `milton-ref-body`.
 - `renderMilton()` buduje wiersze i podpina `bindContractInputs('#milton-tbody', 'milton')` oraz `bindMiltonHcpInputs()` (`oninput` dla PC). Zmiany wywołują `recalcMilton()`, które aktualizuje komórki i sumy bez przebudowy tbody.
-- **Bilans w UI (obecne zachowanie)**: zarówno `renderMilton()`, jak i `recalcMilton()` liczą `saldo = impNS - impEW` (czyli `2 * impNS`) do `milton-diff-line`; to odchylenie śledzi [`BACKLOG.md` #2](../BACKLOG.md). Nagłówek eksportu tekstowego (`buildMiltonExport`) wypisuje `Wynik: NS impNS IMP | EW impEW IMP` bez odejmowania; nagłówek CSV (`miltonCsv`) wypisuje `IMP impNS-impEW`.
+- **Bilans w UI**: zarówno `renderMilton()`, jak i `recalcMilton()` wyznaczają lidera i margin z jednego podpisanego `impNS` (`margin = Math.abs(impNS)`, `leader = impNS > 0 ? NS : EW`); `impEW = -impNS` służy wyłącznie do prezentacji. Nagłówek eksportu tekstowego (`buildMiltonExport`) wypisuje `Wynik: NS impNS IMP | EW impEW IMP`, a CSV (`miltonCsv`) `IMP impNS-impEW` — bez dodatkowego odejmowania.
 
 ## 6. Role, prywatność i granice warstw
 
@@ -130,7 +131,7 @@ Każda funkcja zwraca `{ text, filename, csv }`. Tekst to wyrównane kolumny do 
 ## 9. PWA / offline
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; `sw.js` cache-first pozwala działać offline po pierwszym załadowaniu.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `sw.js`, bo cache-first nie odświeża starych plików bez zmiany nazwy cache. Obecnie `bridge-counter-v3`.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `sw.js`, bo cache-first nie odświeża starych plików bez zmiany nazwy cache. Obecnie `bridge-counter-v4`.
 
 ## 10. Powiązane dokumenty
 

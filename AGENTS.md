@@ -18,8 +18,9 @@ Instrukcje dla OpenCode i innych agentów kodujących w `/home/tfilak/Project/br
 
 ## Testy i weryfikacja
 
-- Nie ma obecnie `package.json`, buildu ani zautomatyzowanego zestawu testów. Przy zmianie zachowania dodaj test regresyjny (prosty skrypt Node bez zależności, np. w `tests/`), szczególnie dla scoringu, stanu meczu i synchronizacji; nie wprowadzaj ciężkiej infrastruktury testowej.
+- Nie ma `package.json` ani buildu. Istnieje lekki zestaw testów scoringu w `tests/scoring.test.js` (Node bez zależności, ze stubem DOM); przy zmianie zachowania rozszerzaj go, szczególnie dla scoringu, stanu meczu i synchronizacji; nie wprowadzaj ciężkiej infrastruktury testowej.
 - Dostępne sprawdzenia:
+  - `node tests/scoring.test.js`
   - `node --check app.js`
   - `python3 -m http.server 8000` + ręczny smoke test w przeglądarce (mobile viewport): wpis rozdania, zakładki Wpis/Wynik/Mecz i „Pierniczek”, ostrzeżenie kapitana, prywatność widoku stołu, QR/Join/Import/Merge, eksport tekst/CSV, odświeżenie i odczyt z `localStorage`.
   - po pushu na `main`: `https://tomaszfilak-rgb.github.io/bridge-counter/` (Pages buduje się z roota, bez buildu; `sw.js` cache-first wymaga zmiany `CACHE` przy aktualizacji assetów).
@@ -53,5 +54,5 @@ Po zakończeniu pracy nad zgłoszeniem `#N` (przed raportem końcowym) sprawdź 
 
 ## Stan na chwilę obecną
 
-- Statyczna PWA: cała logika (scoring, stan, UI, QR, eksport) w jednym `app.js`; brak testów automatycznych i buildu. Szczegóły w `docs/architecture.md`.
+- Statyczna PWA: cała logika (scoring, stan, UI, QR, eksport) w jednym `app.js`; lekkie testy scoringu w `tests/scoring.test.js`, brak buildu. Szczegóły w `docs/architecture.md`.
 - Otwarte zgłoszenia i plany: `BACKLOG.md` — nie zakładaj, że którykolwiek z nich jest już zrealizowany.

@@ -129,7 +129,7 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 
 - Punktacja kontraktu: standardowa brydżowa (młode/starsze/NT, premia częściówka/korona, szlemik/szlem, nadróbki, wpadki bez kontry/X/XX, przed/po partii).
 - Założenia rozdania: z numeru 1–16.
-- IMP: standardowa tabela różnicy (0–10 = 0 IMP ... 4000+ = 24 IMP).
+- IMP: tabela różnicy wg **WBF Law 78B** (górne granice wyłączne; np. 11–19 = 0, 20–49 = 1, 50–89 = 2 IMP): 0–10 = 0, 20–40 = 1, 50–80 = 2, 90–120 = 3, 130–160 = 4, 170–210 = 5, 220–260 = 6, 270–310 = 7, 320–360 = 8, 370–420 = 9, 430–490 = 10, 500–590 = 11, 600–740 = 12, 750–890 = 13, 900–1090 = 14, 1100–1290 = 15, 1300–1490 = 16, 1500–1740 = 17, 1750–1990 = 18, 2000–2240 = 19, 2250–2490 = 20, 2500–2990 = 21, 3000–3490 = 22, 3500–3990 = 23, 4000+ = 24 IMP.
 - VP: skala dla liczby rozdań kompletnych, wynik 0..VPmax.
 - Milton: tabela oczekiwanego zapisu PC 20–40 (NS przed/po partii); `actualNS - expectedNS -> IMP`.
 

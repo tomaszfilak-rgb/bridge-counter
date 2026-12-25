@@ -28,7 +28,7 @@ function isVulnerable(vulnerability, declarer) {
   return false;
 }
 
-// IMP table: diff in points -> IMP
+// IMP table (WBF Law 78B): exclusive upper diff limits -> IMP
 const IMP_TABLE = [
   [20, 0], [50, 1], [90, 2], [130, 3], [170, 4], [220, 5], [270, 6], [320, 7],
   [370, 8], [430, 9], [500, 10], [600, 11], [750, 12], [900, 13], [1100, 14],
@@ -39,7 +39,7 @@ function impFromDiff(diff) {
   const sign = diff < 0 ? -1 : 1;
   const ad = Math.abs(diff);
   for (const [limit, imps] of IMP_TABLE) {
-    if (ad <= limit) return sign * imps;
+    if (ad < limit) return sign * imps;
   }
   return sign * 24;
 }
@@ -603,9 +603,8 @@ function renderMilton() {
   el('milton-imp-ns').textContent = impNS;
   el('milton-imp-ew').textContent = impEW;
   el('milton-played-count').textContent = played;
-  const saldo = impNS - impEW; // = 2*impNS
-  const leader = impNS === impEW ? null : (impNS > impEW ? (m.nsName||'NS') : (m.ewName||'EW'));
-  const margin = Math.abs(impNS - impEW);
+  const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName||'NS') : (m.ewName||'EW'));
+  const margin = Math.abs(impNS);
   if (!leader) el('milton-diff-line').textContent = 'Saldo: 0 IMP';
   else el('milton-diff-line').textContent = `Saldo: ${leader} +${margin} IMP`;
 
@@ -641,8 +640,8 @@ function recalcMilton() {
   el('milton-imp-ns').textContent = impNS;
   el('milton-imp-ew').textContent = impEW;
   el('milton-played-count').textContent = played;
-  const leader = impNS === impEW ? null : (impNS > impEW ? (m.nsName||'NS') : (m.ewName||'EW'));
-  const margin = Math.abs(impNS - impEW);
+  const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName||'NS') : (m.ewName||'EW'));
+  const margin = Math.abs(impNS);
   el('milton-diff-line').textContent = !leader ? 'Saldo: 0 IMP' : `Saldo: ${leader} +${margin} IMP`;
 }
 

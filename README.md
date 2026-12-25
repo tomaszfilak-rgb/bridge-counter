@@ -85,3 +85,13 @@ python3 -m http.server 8000
 ```
 
 Otwórz `http://localhost:8000` (lub adres komputera w sieci lokalnej na telefonie). Skanowanie QR kamerą wymaga HTTPS (np. GitHub Pages) albo `localhost`; w innych przypadkach działa wklejenie kodu JSON lub plik JSON.
+
+## Testy
+
+Regresyjne testy scoringu (IMP, Duplicate, Milton; bez zależności, na czystym Node):
+
+```bash
+node tests/scoring.test.js
+```
+
+Aktualny wynik: 37 passed, 0 failed.
