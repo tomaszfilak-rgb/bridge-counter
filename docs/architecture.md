@@ -1,6 +1,6 @@
 # Architektura — stan obecny
 
-Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (stan po commicie `cc7d7b8`), a nie plan docelowy. Wymagania produktowe są w `SPEC.md`, zasady pracy agentów w `AGENTS.md`, a otwarte zgłoszenia i plany w `BACKLOG.md`.
+Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (stan na `main`, commit `8f9fb6b`), a nie plan docelowy. Wymagania produktowe są w `SPEC.md`, zasady pracy agentów w `AGENTS.md`, a otwarte zgłoszenia i plany w `BACKLOG.md`.
 
 ## 1. Charakter aplikacji
 
