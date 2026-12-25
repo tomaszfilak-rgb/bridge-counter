@@ -199,6 +199,7 @@ const defaultState = () => ({
   role: 't1', // t1 | t2 | captain
   captainUnlocked: false,
   matchId: uid('m'),
+  ui: { dupSubtab: 'entry', currentBoard: 1 },
   duplicate: {
     teamA: 'Drużyna A',
     teamB: 'Drużyna B',
@@ -240,6 +241,9 @@ function loadState() {
     if (!merged.duplicate.players) merged.duplicate.players = { t1:{N:'',S:'',E:'',W:''}, t2:{N:'',S:'',E:'',W:''} };
     merged.duplicate.players.t1 = normalizePlayers(merged.duplicate.players.t1);
     merged.duplicate.players.t2 = normalizePlayers(merged.duplicate.players.t2);
+    if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
+    merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
+    if (!['entry','score','setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
     return merged;
   } catch { return defaultState(); }
 }
@@ -357,11 +361,7 @@ function statusPill(hasEntry, mine) {
   if (hasEntry) return `<span class="status-pill status-ok">wpisane</span>`;
   return `<span class="status-pill status-wait">${mine ? 'czeka na wpis' : 'czeka'}</span>`;
 }
-function canSeeComparison(board) {
-  if (isCaptainView()) return true;
-  // Table view never reveals comparison/other side.
-  return false;
-}
+function canSeeComparison(board) { return isCaptainView(); }
 
 function renderDuplicate() {
   const d = state.duplicate;
@@ -373,61 +373,108 @@ function renderDuplicate() {
   el('dup-score-name-b').textContent = d.teamB || 'Drużyna B';
   el('dup-total-count').textContent = d.boardsCount;
   renderPlayers();
+  renderBoardStrip();
+  renderEntryForm();
+  renderScoreSheet();
+  renderDuplicateTotals();
+}
 
-  const tbody = el('dup-tbody');
-  tbody.innerHTML = '';
-  let impA = 0, impB = 0, played = 0;
+function getCurrentBoard() {
+  const max = Number(state.duplicate.boardsCount) || 1;
+  state.ui.currentBoard = clampInt(state.ui.currentBoard || 1, 1, max, 1);
+  return state.ui.currentBoard;
+}
+
+function renderBoardStrip() {
+  const d = state.duplicate;
+  const strip = el('board-strip');
+  strip.innerHTML = '';
+  const cur = getCurrentBoard();
   const active = getActiveTable();
-  const tableMode = isTableView();
-
   for (let b = 1; b <= Number(d.boardsCount); b++) {
     const entry = ensureBoardEntry('duplicate', b);
-    const meta = getBoardMeta(b);
+    const mineDone = hasContractData(entry[active]) || (isCaptainView() && hasContractData(entry.t1) && hasContractData(entry.t2));
+    const btn = document.createElement('button');
+    btn.className = `board-pill ${b===cur?'active':''} ${mineDone?'done':''}`;
+    btn.textContent = b;
+    btn.onclick = () => { state.ui.currentBoard = b; saveState(); renderBoardStrip(); renderEntryForm(); renderScoreSheet(); };
+    strip.appendChild(btn);
+  }
+}
+
+function renderEntryForm() {
+  const b = getCurrentBoard();
+  const d = state.duplicate;
+  const meta = getBoardMeta(b);
+  const active = getActiveTable();
+  const entry = ensureBoardEntry('duplicate', b);
+  const c = entry[active] || emptyContract();
+
+  el('entry-board-num').textContent = b;
+  const vul = el('entry-vul');
+  vul.textContent = VUL_LABELS[meta.vulnerability];
+  vul.className = `badge-vul ${VUL_CLASSES[meta.vulnerability]}`;
+  el('entry-dealer').textContent = `Rozd. ${meta.dealer}`;
+  el('entry-table-label').textContent = isCaptainView() ? 'Widok kapitana (tylko odczyt)' : (active === 't1' ? 'Stół 1' : 'Stół 2');
+
+  // fill form
+  setSelect('entry-level', c.level || '');
+  setSelect('entry-strain', c.strain || '');
+  setSelect('entry-dbl', c.dbl || '');
+  setSelect('entry-decl', c.decl || '');
+  setSelect('entry-result', c.result || '');
+
+  const score = contractToScore(c, b);
+  const scoreEl = el('entry-score');
+  scoreEl.textContent = fmtScore(score);
+  scoreEl.className = `entry-outcome-value ${scoreClass(score)}`;
+
+  const disabled = isCaptainView();
+  ['entry-level','entry-strain','entry-dbl','entry-decl','entry-result'].forEach(id => { const n=el(id); if(n) n.disabled = disabled; });
+  el('entry-hint').textContent = isCaptainView()
+    ? 'W widoku kapitana edycja jest wyłączona. Przełącz na Stół 1/2, aby wpisać wynik.'
+    : `Wpisujesz jako ${active === 't1' ? 'Stół 1' : 'Stół 2'}. Wynik drugiego stołu pozostaje ukryty.`;
+  el('entry-save-next').disabled = disabled;
+}
+
+function setSelect(id, val) { const e = el(id); if (e) e.value = val; }
+
+function readEntryFormToState() {
+  if (isCaptainView()) return;
+  const b = getCurrentBoard();
+  const active = getActiveTable();
+  const entry = ensureBoardEntry('duplicate', b);
+  entry[active] = {
+    ...entry[active],
+    level: el('entry-level').value,
+    strain: el('entry-strain').value,
+    dbl: el('entry-dbl').value,
+    decl: el('entry-decl').value,
+    result: el('entry-result').value,
+    updatedAt: new Date().toISOString(),
+    deviceId: state.deviceId
+  };
+  saveState();
+}
+
+function renderDuplicateTotals() {
+  const d = state.duplicate;
+  let impA = 0, impB = 0, played = 0;
+  for (let b = 1; b <= Number(d.boardsCount); b++) {
+    const entry = ensureBoardEntry('duplicate', b);
     const s1 = contractToScore(entry.t1, b);
     const s2 = contractToScore(entry.t2, b);
-    let aImp = null, bImp = null;
     if (s1 !== null && s2 !== null) {
       const diff = s1 - s2;
-      aImp = impFromDiff(diff);
-      bImp = -aImp;
+      const aImp = impFromDiff(diff);
       if (aImp > 0) impA += aImp;
       else if (aImp < 0) impB += -aImp;
       played++;
     }
-
-    const ownIsT1 = active === 't1';
-    const t1Cell = (isCaptainView() || (tableMode && ownIsT1))
-      ? contractInputs('t1', b, entry.t1, isCaptainView())
-      : statusPill(hasContractData(entry.t1), false);
-    const t2Cell = (isCaptainView() || (tableMode && !ownIsT1))
-      ? contractInputs('t2', b, entry.t2, isCaptainView())
-      : statusPill(hasContractData(entry.t2), false);
-
-    // In table view: reveal only own score. Other side + IMP only in captain view.
-    const revealT1Score = isCaptainView() || (tableMode && ownIsT1);
-    const revealT2Score = isCaptainView() || (tableMode && !ownIsT1);
-    const revealImp = isCaptainView();
-
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td class="num">${b}</td>
-      <td><span class="badge-vul ${VUL_CLASSES[meta.vulnerability]}">${VUL_LABELS[meta.vulnerability]}</span><span class="dealer-chip">${meta.dealer}</span></td>
-      <td class="muted">${meta.dealer}</td>
-      <td class="contract-cell">${t1Cell}</td>
-      <td id="dup-s1-${b}" class="num mono ${revealT1Score ? scoreClass(s1) : ''}">${revealT1Score ? fmtScore(s1) : '<span class="hidden-val">—</span>'}</td>
-      <td class="contract-cell">${t2Cell}</td>
-      <td id="dup-s2-${b}" class="num mono ${revealT2Score ? scoreClass(s2) : ''}">${revealT2Score ? fmtScore(s2) : '<span class="hidden-val">—</span>'}</td>
-      <td id="dup-impa-${b}">${revealImp ? impPill(aImp) : '<span class="hidden-val">—</span>'}</td>
-      <td id="dup-impb-${b}">${revealImp ? impPill(bImp) : '<span class="hidden-val">—</span>'}</td>
-    `;
-    tbody.appendChild(tr);
   }
-
   const impDiff = impA - impB;
   const vpA = vpFromImpDiff(impDiff, played || Number(d.boardsCount), Number(d.vpScale));
   const vpB = Number(d.vpScale) - vpA;
-  // hide totals in table view (would leak comparison info) except maybe not necessary; spec P-6 says based on complete boards only.
-  // But complete boards leak info; safer show only in captain view.
   if (isCaptainView()) {
     el('dup-imp-a').textContent = impA;
     el('dup-imp-b').textContent = impB;
@@ -441,43 +488,52 @@ function renderDuplicate() {
     el('dup-vp-b').textContent = '—';
     const mine = getActiveTable();
     const myCount = Array.from({length:Number(d.boardsCount)}, (_,i)=>i+1).filter(b=>hasContractData(ensureBoardEntry('duplicate',b)[mine])).length;
-    el('dup-diff-line').textContent = `Twoje wpisy: ${myCount}/${d.boardsCount}. Wynik końcowy widoczny w widoku kapitana.`;
+    el('dup-diff-line').textContent = `Twoje wpisy: ${myCount}/${d.boardsCount}. Wynik końcowy w widoku kapitana.`;
   }
   el('dup-played-count').textContent = played;
-
-  bindContractInputs('#dup-tbody', 'duplicate');
 }
 
-function recalcDuplicate() {
+function renderScoreSheet() {
   const d = state.duplicate;
-  let impA = 0, impB = 0, played = 0;
+  const active = getActiveTable();
+  const showBoth = isCaptainView();
+  const cur = getCurrentBoard();
+  const rows = [];
   for (let b = 1; b <= Number(d.boardsCount); b++) {
     const entry = ensureBoardEntry('duplicate', b);
+    const meta = getBoardMeta(b);
     const s1 = contractToScore(entry.t1, b);
     const s2 = contractToScore(entry.t2, b);
-    let aImp = null, bImp = null;
-    if (s1 !== null && s2 !== null) {
-      const diff = s1 - s2;
-      aImp = impFromDiff(diff);
-      bImp = -aImp;
-      if (aImp > 0) impA += aImp;
-      else if (aImp < 0) impB += -aImp;
-      played++;
-    }
-    setText(`dup-s1-${b}`, fmtScore(s1), scoreClass(s1));
-    setText(`dup-s2-${b}`, fmtScore(s2), scoreClass(s2));
-    setHtml(`dup-impa-${b}`, impPill(aImp));
-    setHtml(`dup-impb-${b}`, impPill(bImp));
+    let aImp = null;
+    if (s1 !== null && s2 !== null) aImp = impFromDiff(s1 - s2);
+    const t1Text = (showBoth || active === 't1') ? (boardContractText(entry.t1) || '—') : (hasContractData(entry.t1) ? '✓ wpisane' : '—');
+    const t2Text = (showBoth || active === 't2') ? (boardContractText(entry.t2) || '—') : (hasContractData(entry.t2) ? '✓ wpisane' : '—');
+    rows.push(`<tr class="${b===cur?'active-row':''}" data-goto="${b}">
+      <td class="num">${b}</td>
+      <td><span class="badge-vul ${VUL_CLASSES[meta.vulnerability]}">${VUL_LABELS[meta.vulnerability]}</span></td>
+      <td class="muted">${meta.dealer}</td>
+      <td class="sheet-contract">${esc(t1Text)}</td>
+      <td class="num mono ${showBoth||active==='t1'?scoreClass(s1):''}">${(showBoth||active==='t1')?fmtScore(s1):'<span class="sheet-muted">—</span>'}</td>
+      <td class="sheet-contract">${esc(t2Text)}</td>
+      <td class="num mono ${showBoth||active==='t2'?scoreClass(s2):''}">${(showBoth||active==='t2')?fmtScore(s2):'<span class="sheet-muted">—</span>'}</td>
+      <td>${showBoth ? impPill(aImp) : '<span class="sheet-muted">—</span>'}</td>
+    </tr>`);
   }
-  const impDiff = impA - impB;
-  const vpA = vpFromImpDiff(impDiff, played || Number(d.boardsCount), Number(d.vpScale));
-  const vpB = Number(d.vpScale) - vpA;
-  el('dup-imp-a').textContent = impA;
-  el('dup-imp-b').textContent = impB;
-  el('dup-vp-a').textContent = vpA.toFixed(1);
-  el('dup-vp-b').textContent = vpB.toFixed(1);
-  el('dup-played-count').textContent = played;
-  el('dup-diff-line').textContent = impDiff === 0 ? 'Różnica: 0 IMP' : `Różnica: ${impDiff > 0 ? d.teamA : d.teamB} +${Math.abs(impDiff)} IMP`;
+  const sheet = el('score-sheet');
+  sheet.innerHTML = `
+    <table class="sheet-table">
+      <thead><tr><th>#</th><th>Zał.</th><th>Rozd.</th><th>Stół 1</th><th>NS</th><th>Stół 2</th><th>NS</th><th>IMP A</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table>`;
+  sheet.querySelectorAll('tr[data-goto]').forEach(tr => {
+    tr.addEventListener('click', () => {
+      state.ui.currentBoard = Number(tr.dataset.goto);
+      state.ui.dupSubtab = 'entry';
+      saveState();
+      applyDupSubtab();
+      renderDuplicate();
+    });
+  });
 }
 
 function setText(id, text, cls) { const e = el(id); if (!e) return; e.textContent = text; e.className = `num mono ${cls||''}`.trim(); }
@@ -664,6 +720,37 @@ function bindSetup() {
     });
   });
 
+  document.querySelectorAll('.subtab[data-subtab]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.ui.dupSubtab = tab.dataset.subtab;
+      saveState();
+      applyDupSubtab();
+      if (state.ui.dupSubtab === 'entry') renderEntryForm();
+      if (state.ui.dupSubtab === 'score') { renderScoreSheet(); renderDuplicateTotals(); }
+    });
+  });
+
+  ['entry-level','entry-strain','entry-dbl','entry-decl','entry-result'].forEach(id => {
+    const node = el(id);
+    if (!node) return;
+    node.addEventListener('change', () => {
+      readEntryFormToState();
+      renderEntryForm();
+      renderBoardStrip();
+      renderScoreSheet();
+      renderDuplicateTotals();
+    });
+  });
+  el('entry-prev').addEventListener('click', () => { const b=getCurrentBoard(); if (b>1) { state.ui.currentBoard=b-1; saveState(); renderBoardStrip(); renderEntryForm(); renderScoreSheet(); } });
+  el('entry-next').addEventListener('click', () => { const b=getCurrentBoard(); const max=Number(state.duplicate.boardsCount); if (b<max) { state.ui.currentBoard=b+1; saveState(); renderBoardStrip(); renderEntryForm(); renderScoreSheet(); } });
+  el('entry-save-next').addEventListener('click', () => {
+    readEntryFormToState();
+    const max=Number(state.duplicate.boardsCount);
+    if (state.ui.currentBoard < max) state.ui.currentBoard += 1;
+    saveState();
+    renderBoardStrip(); renderEntryForm(); renderScoreSheet(); renderDuplicateTotals();
+  });
+
   el('role-select').addEventListener('change', (e) => {
     const next = e.target.value;
     if (next === 'captain' && !state.captainUnlocked) {
@@ -710,6 +797,13 @@ function applyMode() {
   document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === state.mode));
   document.querySelectorAll('.mode-panel').forEach(p => p.classList.toggle('active', p.id === `mode-${state.mode}`));
   updateRoleUI();
+  applyDupSubtab();
+}
+
+function applyDupSubtab() {
+  const sub = state.ui?.dupSubtab || 'entry';
+  document.querySelectorAll('.subtab[data-subtab]').forEach(t => t.classList.toggle('active', t.dataset.subtab === sub));
+  document.querySelectorAll('.subpanel').forEach(p => p.classList.toggle('active', p.id === `dup-sub-${sub}`));
 }
 
 function getActiveTable() { return state.role === 't2' ? 't2' : 't1'; }
