@@ -74,7 +74,7 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **F-DATA-1**: Każdy wpis wyniku jest zapisywany lokalnie natychmiast (auto-save).
 - **F-DATA-2**: Dane przetrwają zamknięcie apki i restart urządzenia (storage przeglądarki: IndexedDB lub localStorage).
 - **F-DATA-3**: Użytkownik może wykonać backup (eksport/QR/kod) i przywrócić/importować stan.
-- **F-DATA-4**: Aplikacja nie zależy od ciągłego połączenia internetowego po pierwszym załadowaniu (docelowo PWA offline).
+- **F-DATA-4**: Aplikacja nie zależy od ciągłego połączenia internetowego po pierwszym załadowaniu (PWA offline przez service worker).
 
 ## 4. Wymagania prywatności (widoczność)
 
@@ -164,14 +164,20 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **D-1 (zdecydowane)**: PWA, mobile-first; brak publikacji w sklepach.
 - **D-2 (zdecydowane)**: hosting statyczny GitHub Pages (darmowy, HTTPS), brak własnego serwera.
 - **D-3 (zdecydowane)**: MVP bez backendu; sync/merge przez QR/kod.
-- **D-4 (zdecydowane)**: dane lokalne (IndexedDB/localStorage) + auto-zapis + eksport/backup.
+- **D-4 (zdecydowane)**: dane lokalne w `localStorage` (`bridge-counter-v2`, migracja z `bridge-counter-v1`) + auto-zapis + eksport/backup; IndexedDB pozostaje opcją przyszłościową.
 - **D-5 (zdecydowane)**: obie osoby mogą być kapitanami; widok kapitana dostępny po ostrzeżeniu.
 - **D-6 (zdecydowane)**: Milton = 1 urządzenie, lokalnie.
-- **D-7 (techniczne, do potwierdzenia przy implementacji)**: format payloadu QR (kompaktowy JSON/base64url) + limit rozmiaru QR; fallback kod tekstowy.
-- **D-8 (techniczne, do potwierdzenia przy implementacji)**: biblioteka QR (generator/skaner) — minimalna, sprawdzona, bez vendor lock-in; fallback ręczny.
+- **D-7 (zaimplementowane)**: format payloadu QR to kompaktowy JSON (bez base64url), z fallbackiem kod tekstowy / plik JSON; rozmiar QR ograniczany przez generator.
+- **D-8 (zaimplementowane)**: vendored `qrcode-generator@1.4.4` + `jsqr@1.4.0`, z fallbackiem ręcznym; bez zależności zewnętrznych w runtime.
 - **D-9 (przyszłość, poza MVP)**: opcjonalny auto-sync backend (np. Supabase/Firebase) bez zmiany modelu danych/scoringu.
 
-## 10. Poza zakresem MVP
+## 10. Powiązane dokumenty
+
+- **Stan faktyczny implementacji**: `docs/architecture.md`.
+- **Otwarte zgłoszenia i plany prac**: `BACKLOG.md`.
+- **Zasady rozwoju i workflow**: `AGENTS.md`.
+
+## 11. Poza zakresem MVP
 
 - Backend realtime, konta, logowanie.
 - Publikacja w App Store / Google Play.

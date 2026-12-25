@@ -8,7 +8,7 @@ Mobilna, amatorska aplikacja PWA dla znajomych do liczenia wyników w brydżu:
 
 - Działa na telefonie jako **PWA** (mobile-first, „Dodaj do ekranu głównego”) — bez publikacji w App Store / Google Play.
 - **Darmowa i mało obsługowa**: hosting statyczny na **GitHub Pages** (HTTPS), brak własnego serwera, brak opłat.
-- **MVP bez backendu**: brak kont i bazy po stronie serwera. Dane meczu zapisywane lokalnie na urządzeniu (`IndexedDB`/`localStorage`).
+- **MVP bez backendu**: brak kont i bazy po stronie serwera. Dane meczu zapisywane lokalnie na urządzeniu w `localStorage` (klucz `bridge-counter-v2`, migracja z `bridge-counter-v1`). IndexedDB pozostaje opcją przyszłościową.
 - Wyniki przetrwają zamknięcie apki i restart telefonu (o ile dane przeglądarki nie zostaną ręcznie wyczyszczone). Dodatkowe zabezpieczenie: eksport/QR.
 - Open source — każdy może skorzystać/uruchomić własną kopię.
 - Użytkownicy wpisują **tylko wyniki** rozdań (bez wpisywania kart).
@@ -51,13 +51,7 @@ Wybrany wariant MVP: **QR/kod, bez backendu**.
 4. **Wcześniejsze wyjście**: jeśli jeden stół kończy wcześniej, przekazuje swoje wyniki drugiemu stołowi przez **kod QR / kod tekstowy** (payload z wynikami swojego stołu).
 5. **Scalenie i publikacja**: osoba na drugim stole (po zakończeniu) importuje wyniki pierwszego stołu, przechodzi do widoku kapitana/wyników i publikuje tabelę na **WhatsApp** (lub e-mail/kopiuj/pobierz CSV).
 
-Zasady merge:
-- Klucz rekordu: `(matchId, boardNo, tableId)`.
-- Merge deterministyczny: last-write-wins wg `updatedAt` (z `deviceId`).
-- Każdy stół edytuje tylko swoje rekordy.
-- Import dodaje/aktualizuje tylko rekordy brakujące lub nowsze dla danego stołu.
-
-Opcja przyszłościowa (poza MVP): auto-sync przez darmowy backend (np. Supabase/Firebase) pod tym samym modelem danych, bez zmiany logiki scoringu.
+Zasady merge (`F-MERGE-*`) i opcja przyszłościowa auto-sync (`D-9`): [`SPEC.md`](SPEC.md); szczegóły payloadów i kodu: [`docs/architecture.md`](docs/architecture.md).
 
 ## Eksport / backup
 
@@ -66,38 +60,22 @@ Opcja przyszłościowa (poza MVP): auto-sync przez darmowy backend (np. Supabase
 - Fallback: kopiuj tekst, pobierz CSV.
 - Eksport/QR służy też jako backup (ochrona przed utratą danych przy problemie z urządzeniem).
 
-## Architektura
+## Architektura (stan obecny)
 
-Prototyp jest statyczny (bez buildu). Docelowy podział:
+Statyczna PWA bez buildu i backendu; cała logika w jednym `app.js`. Spis plików, model stanu, scoring, przepływy UI, QR/merge i eksport: [`docs/architecture.md`](docs/architecture.md). Zasady rozwoju i workflow zmian: [`AGENTS.md`](AGENTS.md).
 
-```text
-bridge-counter/
-  index.html      # UI (mobile-first, widoki: mecz/rola/wyniki/eksport)
-  style.css       # style
-  app.js          # logika UI, stan, przepływy
-  scoring.js      # (docelowo) czysta logika: punktacja, IMP, VP, milton, meta rozdań
-  store.js        # (docelowo) stan + localStorage/IndexedDB
-  sync.js         # (docelowo) QR payload: encode/decode match + board results
-  README.md
-  SPEC.md
-```
+## Stan obecny
 
-Zasady:
-- **PWA + GitHub Pages**: statyczne pliki, HTTPS (wymagane m.in. dla kamery/skanera QR).
-- Logika scoringu oddzielona od UI (łatwe testy).
-- Brak backendu w MVP: „sync” = QR/kod z konfiguracją meczu i/lub wynikami stołu.
-- Offline-first: lokalny zapis jest źródłem prawdy na urządzeniu.
-- Minimalne zależności; preferowane sprawdzone biblioteki do QR (generator + skaner kamerą) lub fallback kod tekstowy.
+Zaimplementowane:
+- duplicate 2 stoły / 8 graczy: zakładka **Wpis** (pojedyncze rozdanie, pasek numerów, założenia/rozdający 1–16), zakładka **Wynik** (IMP/VP w widoku kapitana + „Pierniczek”), zakładka **Mecz** (ustawienia, zawodnicy N/S/E/W, QR, reset);
+- widok milton (PC, oczekiwany zapis, IMP, tabela referencyjna);
+- wpis wyniku (PASS/kontrakt/rezultat), auto-save w `localStorage`;
+- role Stół 1 / Stół 2 / Kapitan z ostrzeżeniem i ograniczeniem widoczności;
+- QR dołączenia i przekazania wyników, import/merge LWW po `(matchId, boardNo, tableId)`;
+- eksport tekst/CSV, Web Share API (WhatsApp/e-mail), kopiowanie i pobieranie;
+- PWA (manifest + service worker) na GitHub Pages.
 
-## Stan prototypu
-
-Zaimplementowane (single-device):
-- widok duplicate 2 stoły (IMP/rozdanie, suma IMP, VP),
-- widok milton (PC, oczekiwany zapis, IMP),
-- wpis wyniku (PASS/kontrakt/rezultat), założenia z nr 1–16,
-- zapis lokalny w `localStorage`.
-
-Do zrobienia (MVP wg SPEC): PWA (manifest/service worker), tworzenie/dołączanie meczu QR, role Stół/Kapitan z ostrzeżeniem, przekazanie wyników QR, import/merge, eksport WhatsApp/share, trwały zapis.
+Znane błędy, planowane prace i otwarte zgłoszenia: [`BACKLOG.md`](BACKLOG.md). Podział na moduły i opcjonalny backend to plany, nie stan obecny.
 
 ## Uruchomienie
 
@@ -106,4 +84,4 @@ cd bridge-counter
 python3 -m http.server 8000
 ```
 
-Otwórz `http://localhost:8000` (lub adres komputera w sieci lokalnej na telefonie). Do skanowania QR na telefonie docelowo wymagany HTTPS (zapewniony przez GitHub Pages).
+Otwórz `http://localhost:8000` (lub adres komputera w sieci lokalnej na telefonie). Skanowanie QR kamerą wymaga HTTPS (np. GitHub Pages) albo `localhost`; w innych przypadkach działa wklejenie kodu JSON lub plik JSON.
