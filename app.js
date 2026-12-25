@@ -1175,14 +1175,17 @@ function openWizard(isConfiguring = false, flowMode = null, showQrStep = false) 
   if (targetMode === 'duplicate') {
     if (dupGroup) dupGroup.style.display = 'block';
     if (miltonGroup) miltonGroup.style.display = 'none';
-    if (roleRow) roleRow.style.display = 'block';
+    if (roleRow) roleRow.style.display = pendingNewGame ? 'none' : 'block';
 
     const source = pendingNewGame ? pendingNewGame.duplicate : state.duplicate;
     el('wizard-team-a').value = source.teamA;
     el('wizard-team-b').value = source.teamB;
     el('wizard-boards').value = source.boardsCount;
     el('wizard-vp-scale').value = String(source.vpScale);
-    el('wizard-role').value = state.role || 't1';
+    if (pendingNewGame) {
+      pendingNewGame.role = 't1';
+    }
+    el('wizard-role').value = pendingNewGame ? 't1' : (state.role || 't1');
     updateWizardPlayersTitle();
   } else {
     if (dupGroup) dupGroup.style.display = 'none';
@@ -1191,7 +1194,7 @@ function openWizard(isConfiguring = false, flowMode = null, showQrStep = false) 
 
     const source = pendingNewGame ? pendingNewGame.milton : state.milton;
     el('wizard-milton-ns').value = source.nsName;
-    el('wizard-milton-ew').value = source.milton.ewName;
+    el('wizard-milton-ew').value = source.ewName;
     el('wizard-milton-boards').value = source.boardsCount;
   }
 
