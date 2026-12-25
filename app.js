@@ -1159,39 +1159,44 @@ if (!state.ui?.onboarded) {
 }
 /* ---------- Onboarding Wizard ---------- */
 
-function openWizard(isConfiguring = false) {
+function openWizard(isConfiguring = false, flowMode = 'duplicate', showQrStep = false) {
   const dlg = el('wizard-dialog');
   if (!dlg) return;
   wizardStep = 1;
-  updateWizardStepView();
+  updateWizardStepView(flowMode, showQrStep);
 
-  const modeSel = el('wizard-mode');
   const dupGroup = el('wizard-dup-group');
   const miltonGroup = el('wizard-milton-group');
+  const roleRow = el('wizard-role-row');
   const closeBtn = el('wizard-close');
   if (closeBtn) closeBtn.style.display = isConfiguring ? 'inline-block' : 'none';
 
-  modeSel.value = state.mode;
-  dupGroup.style.display = state.mode === 'duplicate' ? 'block' : 'none';
-  miltonGroup.style.display = state.mode === 'milton' ? 'block' : 'none';
+  if (flowMode === 'duplicate') {
+    if (dupGroup) dupGroup.style.display = 'block';
+    if (miltonGroup) miltonGroup.style.display = 'none';
+    if (roleRow) roleRow.style.display = 'block';
 
-  el('wizard-team-a').value = state.duplicate.teamA;
-  el('wizard-team-b').value = state.duplicate.teamB;
-  el('wizard-boards').value = state.duplicate.boardsCount;
-  el('wizard-vp-scale').value = String(state.duplicate.vpScale);
+    el('wizard-team-a').value = state.duplicate.teamA;
+    el('wizard-team-b').value = state.duplicate.teamB;
+    el('wizard-boards').value = state.duplicate.boardsCount;
+    el('wizard-vp-scale').value = String(state.duplicate.vpScale);
+    el('wizard-role').value = state.role;
+    updateWizardPlayersTitle();
 
-  el('wizard-milton-ns').value = state.milton.nsName;
-  el('wizard-milton-ew').value = state.milton.ewName;
-  el('wizard-milton-boards').value = state.milton.boardsCount;
+    const active = getActiveTable();
+    el('wizard-p-N').value = state.duplicate.players?.[active]?.N || '';
+    el('wizard-p-S').value = state.duplicate.players?.[active]?.S || '';
+    el('wizard-p-E').value = state.duplicate.players?.[active]?.E || '';
+    el('wizard-p-W').value = state.duplicate.players?.[active]?.W || '';
+  } else {
+    if (dupGroup) dupGroup.style.display = 'none';
+    if (miltonGroup) miltonGroup.style.display = 'block';
+    if (roleRow) roleRow.style.display = 'none';
 
-  el('wizard-role').value = state.role;
-  updateWizardPlayersTitle();
-
-  const active = getActiveTable();
-  el('wizard-p-N').value = state.duplicate.players?.[active]?.N || '';
-  el('wizard-p-S').value = state.duplicate.players?.[active]?.S || '';
-  el('wizard-p-E').value = state.duplicate.players?.[active]?.E || '';
-  el('wizard-p-W').value = state.duplicate.players?.[active]?.W || '';
+    el('wizard-milton-ns').value = state.milton.nsName;
+    el('wizard-milton-ew').value = state.milton.ewName;
+    el('wizard-milton-boards').value = state.milton.boardsCount;
+  }
 
   if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
 }
@@ -1201,7 +1206,7 @@ function closeWizard() {
   if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
 }
 
-function updateWizardStepView() {
+function updateWizardStepView(flowMode = 'duplicate', showQrStep = false) {
   const step1 = el('wizard-step-1');
   const step2 = el('wizard-step-2');
   const backBtn = el('wizard-back');
@@ -1213,9 +1218,9 @@ function updateWizardStepView() {
     if (step1) step1.style.display = 'block';
     if (step2) step2.style.display = 'none';
     if (backBtn) backBtn.style.display = 'none';
-    if (nextBtn) nextBtn.style.display = 'inline-block';
-    if (submitBtn) submitBtn.style.display = 'none';
-    if (title) title.textContent = 'Konfiguracja meczu';
+    if (nextBtn) nextBtn.style.display = flowMode === 'duplicate' && showQrStep ? 'inline-block' : 'none';
+    if (submitBtn) submitBtn.style.display = flowMode === 'duplicate' && showQrStep ? 'none' : 'inline-block';
+    if (title) title.textContent = flowMode === 'duplicate' ? 'Nowy mecz Duplicate — Konfiguracja' : 'Nowa sesja Milton — Ustawienia';
   } else {
     if (step1) step1.style.display = 'none';
     if (step2) step2.style.display = 'block';
@@ -1224,7 +1229,6 @@ function updateWizardStepView() {
     if (submitBtn) submitBtn.style.display = 'inline-block';
     if (title) title.textContent = 'Dołączenie drugiego stołu (QR)';
 
-    // Generate join payload QR
     const payloadObj = buildJoinPayload();
     const payload = encodePayload(payloadObj);
     const qrTextInp = el('wizard-qr-text');

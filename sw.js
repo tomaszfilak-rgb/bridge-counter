@@ -1,4 +1,4 @@
-const CACHE = 'bridge-counter-v8';
+const CACHE = 'bridge-counter-v9';
 const ASSETS = ['./', './index.html', './style.css', './scoring.js', './app.js', './home-ux.js', './manifest.json', './icon.svg', './qrcode.min.js', './jsqr.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
