@@ -1,0 +1,181 @@
+# SPEC — Bridge Counter MVP
+
+## 1. Podsumowanie
+
+Amatorska PWA mobile dla znajomych do liczenia brydża. Darmowa, mało obsługowa, open source.
+
+- **Platforma**: PWA (telefon, „Dodaj do ekranu głównego”), bez App Store / Google Play.
+- **Hosting**: statyczny (GitHub Pages, HTTPS), brak własnego serwera.
+- **MVP bez backendu**: brak kont i bazy serwerowej; dane lokalnie na urządzeniu. Sync/merge przez QR/kod.
+- **Ryzyko utraty danych**: ograniczane przez auto-zapis lokalny + eksport/QR (backup/przekazanie).
+
+Tryby:
+- **Duplicate**: 2 stoły, 8 graczy, 4 pary, rozdania 1–16, wpis tylko wyniku; wynik porównawczy IMP/VP.
+- **Milton**: 1 stół, 4 graczy, wpis PC + wynik; rozliczenie IMP wg tabeli oczekiwanego zapisu.
+
+## 2. Aktorzy i role
+
+- **Kapitan stołu (Stół 1 / Stół 2)** — osoba wpisująca wyniki swojego stołu. Domyślnie pracuje w widoku stołu.
+- **Kapitan (widok kapitana)** — widok zbiorczy: status rozdań, pełna tabelka, IMP/VP, eksport/publikacja. Każdy kapitan stołu może przełączyć się w ten widok.
+- **Milton** — pojedynczy użytkownik na 1 urządzeniu.
+
+Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do widoku kapitana jest dozwolone, ale musi być świadome (ostrzeżenie).
+
+## 3. Wymagania funkcjonalne
+
+### 3.1 Wspólne
+- **F-MOB-1**: UI mobile-first, używalne dotykowo na telefonie.
+- **F-MOB-2**: Działa offline; dane lokalne przetrwają odświeżenie.
+- **F-MOB-3**: Założenia i rozdajacy wyznaczane z numeru rozdania 1–16.
+- **F-MOB-4**: Wpis wyniku: `PASS` albo `poziom (1-7) + miano (♣♦♥♠NT) + [X/XX] + rozgrywający (N/E/S/W) + rezultat (=, +n, -n)`.
+- **F-MOB-5**: Brak wpisywania kart/rozkładów.
+- **F-EXP-1**: Eksport pełnej tabelki wyników (podsumowanie + wszystkie rozdania).
+- **F-EXP-2**: Udostępnienie przez Web Share API (WhatsApp/e-mail) gdy dostępne.
+- **F-EXP-3**: Fallback: kopiuj tekst, pobierz CSV.
+
+### 3.2 Duplicate
+- **F-DUP-1**: Konfiguracja meczu: nazwy drużyn, liczba rozdań (1–16), skala VP.
+- **F-DUP-2**: Stałe mapowanie:
+  - Stół 1: NS = Drużyna A, EW = Drużyna B
+  - Stół 2: NS = Drużyna B, EW = Drużyna A
+- **F-DUP-3**: Te same rozdania grane na obu stołach.
+- **F-DUP-4**: Dla rozdania kompletnego (oba wpisy) liczony jest zapis NS na każdym stole, różnica i IMP.
+- **F-DUP-5**: IMP rozdania przypisywane do drużyn wg porównania NS stół 1 vs NS stół 2.
+- **F-DUP-6**: Suma IMP i VP liczona wyłącznie z rozdań kompletnych.
+- **F-DUP-7**: Status per rozdanie: `brak / wpisany stół 1 / wpisany stół 2 / kompletny`.
+- **F-DUP-8**: Widok kapitana pokazuje pełną tabelę i wynik meczu (IMP/VP) dla rozdań kompletnych.
+
+### 3.3 Milton
+- **F-MIL-1**: Konfiguracja: nazwy par, liczba rozdań.
+- **F-MIL-2**: Wpis: PC NS (0–40) + kontrakt/wynik.
+- **F-MIL-3**: Oczekiwany zapis NS z tabeli miltonowej wg PC i założeń NS (przed/po partii).
+- **F-MIL-4**: Różnica = `zapis NS - oczekiwany` → IMP.
+- **F-MIL-5**: Dodatni IMP dla NS, ujemny dla EW.
+- **F-MIL-6**: Suma IMP NS/EW.
+- **F-MIL-7**: Tryb lokalny, bez synchronizacji.
+
+### 3.4 Zakładanie meczu i dołączanie (QR)
+- **F-QR-1**: Użytkownik może „Załóż mecz” (tworzy matchId i konfigurację) — staje się Stół 1.
+- **F-QR-2**: Aplikacja generuje kod QR zawierający dane dołączenia do meczu (minimum: matchId, typ, nazwy, boardsCount, vpScale, rola docelowa=Stół 2).
+- **F-QR-3**: Drugi użytkownik może „Dołącz do meczu” przez skan QR — staje się Stół 2 z tą samą konfiguracją.
+- **F-QR-4**: Dołączenie nie wymaga backendu ani konta.
+- **F-QR-5**: W razie problemu z kamerą istnieje fallback (kod tekstowy do skopiowania/wklejenia).
+
+### 3.5 Przekazanie wyników i scalanie (QR/kod)
+- **F-MERGE-1**: Użytkownik może wyeksportować wyniki swojego stołu jako QR/kod (payload: matchId, tableId, lista BoardResult).
+- **F-MERGE-2**: Użytkownik (widok kapitana/stół) może zaimportować payload drugiego stołu (skan QR lub wklejenie kodu).
+- **F-MERGE-3**: Import scala wyniki po kluczu `(matchId, boardNo, tableId)`.
+- **F-MERGE-4**: Merge jest deterministyczny: last-write-wins wg `updatedAt`; rekord niesie `deviceId`.
+- **F-MERGE-5**: Edycja/ponowny import nie tworzy duplikatów.
+- **F-MERGE-6**: Po imporcie widok kapitana pokazuje scaloną tabelę i wynik IMP/VP.
+- **F-MERGE-7**: Użytkownik może opublikować scalony wynik na WhatsApp/e-mail.
+
+### 3.6 Trwałość danych
+- **F-DATA-1**: Każdy wpis wyniku jest zapisywany lokalnie natychmiast (auto-save).
+- **F-DATA-2**: Dane przetrwają zamknięcie apki i restart urządzenia (storage przeglądarki: IndexedDB lub localStorage).
+- **F-DATA-3**: Użytkownik może wykonać backup (eksport/QR/kod) i przywrócić/importować stan.
+- **F-DATA-4**: Aplikacja nie zależy od ciągłego połączenia internetowego po pierwszym załadowaniu (docelowo PWA offline).
+
+## 4. Wymagania prywatności (widoczność)
+
+- **P-1**: Domyślny widok „Stół N” pokazuje i pozwala edytować wyłącznie wpisy stołu N.
+- **P-2**: W widoku „Stół N” użytkownik nie widzi wyników rozdań, które nie były jeszcze wpisane na stole N.
+- **P-3**: W widoku „Stół N” nie są pokazywane surowe wyniki drugiego stołu dla rozdań niekompletnych.
+- **P-4**: Przełączenie do widoku „Kapitan” wymaga jawnej akcji i pokazuje ostrzeżenie: „Tryb kapitana może pokazać wyniki z drugiego stołu. Kontynuować?”
+- **P-5**: Po świadomym przełączeniu do widoku kapitana użytkownik może zobaczyć scalone/kompletne wyniki (to zamierzony wyjątek).
+- **P-6**: Suma IMP/VP liczona i prezentowana tylko z rozdań kompletnych.
+- **P-7**: Milton nie ma widoku drugiego stołu (lokalny).
+
+## 5. Model danych (logiczny)
+
+### Match
+- `id` (kod meczu)
+- `type`: `duplicate | milton`
+- `boardsCount` (1–16)
+- `teamA`, `teamB` / `nsName`, `ewName`
+- `vpScale`
+- `createdAt`, `status`
+
+### BoardResult
+- `matchId`
+- `boardNo` (1–16)
+- `tableId`: `t1 | t2 | milton`
+- `level` (`PASS` lub 1–7)
+- `strain` (`C|D|H|S|NT`)
+- `dbl` (`|X|XX`)
+- `decl` (`N|E|S|W`)
+- `result` (`=|+n|-n`)
+- `hcpNs` (tylko milton)
+- `updatedAt`
+- `deviceId`
+
+### BoardMeta (wyliczane)
+- `boardNo`, `vulnerability`, `dealer` (cykl 1–16)
+
+### Score (wyliczane)
+- `scoreNsT1`, `scoreNsT2` / `scoreNs`
+- `impA`, `impB` / `impNs`, `impEw`
+- `complete`
+- `vpA`, `vpB`
+
+### Payload QR/kod (logiczny)
+- `kind`: `match-join | table-results`
+- `version`
+- `match` (dla join)
+- `tableId`, `results[]` (dla transferu wyników)
+- `exportedAt`
+
+## 6. Reguły obliczeń
+
+- Punktacja kontraktu: standardowa brydżowa (młode/starsze/NT, premia częściówka/korona, szlemik/szlem, nadróbki, wpadki bez kontry/X/XX, przed/po partii).
+- Założenia rozdania: z numeru 1–16.
+- IMP: standardowa tabela różnicy (0–10 = 0 IMP ... 4000+ = 24 IMP).
+- VP: skala dla liczby rozdań kompletnych, wynik 0..VPmax.
+- Milton: tabela oczekiwanego zapisu PC 20–40 (NS przed/po partii); `actualNS - expectedNS -> IMP`.
+
+## 7. Eksport
+
+### Tekst (WhatsApp/e-mail)
+- Nagłówek: mecz/tryb, data.
+- Podsumowanie: VP/IMP.
+- Tabela rozdań: nr, zał., rozd., wynik stół 1, wynik stół 2, IMP (duplicate) lub PC/oczekiwany/zapis/różnica/IMP (milton).
+
+### CSV
+- UTF-8.
+- Separator `;` (locale PL) lub `,` spójnie.
+- Nazwa: `bridge-counter-YYYYMMDD-HHMM.csv`.
+
+## 8. Kryteria akceptacji (MVP)
+
+- **AC-1**: Stół 1 zakłada mecz i pokazuje QR; Stół 2 skanuje QR i dołącza z tą samą konfiguracją.
+- **AC-2**: Oba stoły wpisują wyniki lokalnie na osobnych urządzeniach.
+- **AC-3**: Stół może przekazać swoje wyniki QR/kodem; drugi stół importuje i widzi scalony wynik.
+- **AC-4**: W widoku Stół użytkownik nie widzi wyników rozdań niewpisanych na swoim stole (bez przejścia do trybu kapitana).
+- **AC-5**: Przełączenie do trybu kapitana pokazuje ostrzeżenie przed ujawnieniem wyników.
+- **AC-6**: Scoring poprawny (np. 3NT= NS przed partią = 400; wpadka bez 1 po partii X = -200; IMP 50–80 = 2; VP z rozdań kompletnych).
+- **AC-7**: Eksport tworzy pełną tabelkę i umożliwia share na WhatsApp lub kopiowanie/pobranie CSV.
+- **AC-8**: Po odświeżeniu i restarcie przeglądarki dane lokalne są zachowane.
+- **AC-9**: Milton działa lokalnie na 1 urządzeniu.
+- **AC-10**: Merge nie duplikuje rekordów i jest deterministyczny.
+- **AC-11**: Aplikacja działa jako PWA (instalowalna, hostowana statycznie na HTTPS).
+
+## 9. Decyzje architektoniczne
+
+- **D-1 (zdecydowane)**: PWA, mobile-first; brak publikacji w sklepach.
+- **D-2 (zdecydowane)**: hosting statyczny GitHub Pages (darmowy, HTTPS), brak własnego serwera.
+- **D-3 (zdecydowane)**: MVP bez backendu; sync/merge przez QR/kod.
+- **D-4 (zdecydowane)**: dane lokalne (IndexedDB/localStorage) + auto-zapis + eksport/backup.
+- **D-5 (zdecydowane)**: obie osoby mogą być kapitanami; widok kapitana dostępny po ostrzeżeniu.
+- **D-6 (zdecydowane)**: Milton = 1 urządzenie, lokalnie.
+- **D-7 (techniczne, do potwierdzenia przy implementacji)**: format payloadu QR (kompaktowy JSON/base64url) + limit rozmiaru QR; fallback kod tekstowy.
+- **D-8 (techniczne, do potwierdzenia przy implementacji)**: biblioteka QR (generator/skaner) — minimalna, sprawdzona, bez vendor lock-in; fallback ręczny.
+- **D-9 (przyszłość, poza MVP)**: opcjonalny auto-sync backend (np. Supabase/Firebase) bez zmiany modelu danych/scoringu.
+
+## 10. Poza zakresem MVP
+
+- Backend realtime, konta, logowanie.
+- Publikacja w App Store / Google Play.
+- Ruch par (Howell/Mitchell), >2 stoły, turnieje.
+- Wpis kart/rozkładów.
+- Matchpointy.
+- Automatyczne rozwiązywanie konfliktów edycji poza last-write-wins.

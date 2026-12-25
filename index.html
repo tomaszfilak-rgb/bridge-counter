@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1f6a45">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Bridge Counter</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <p class="eyebrow">Brydż</p>
+        <h1>Bridge Counter</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-export" class="btn btn-ghost" title="Eksportuj wyniki">Eksport</button>
+        <button id="btn-reset" class="btn btn-ghost" title="Wyczyść bieżący zapis">Wyczyść</button>
+      </div>
+    </header>
+
+    <nav class="mode-tabs">
+      <button class="mode-tab active" data-mode="duplicate">Mecz 2 stoły (IMP/VP)</button>
+      <button class="mode-tab" data-mode="milton">Zapis miltonowy</button>
+    </nav>
+
+    <section class="card role-card" id="role-card">
+      <div class="role-row">
+        <div>
+          <h2>Rola / mecz</h2>
+          <p class="muted" id="match-meta">Mecz lokalny.</p>
+        </div>
+        <div class="role-actions">
+          <label class="field-label" for="role-select">Widok
+            <select id="role-select" class="input">
+              <option value="t1">Stół 1 (wpis)</option>
+              <option value="t2">Stół 2 (wpis)</option>
+              <option value="captain">Kapitan (wyniki)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="role-actions role-actions-buttons">
+        <button id="btn-new-match" class="btn">Załóż mecz (QR)</button>
+        <button id="btn-join-match" class="btn">Dołącz (skanuj)</button>
+        <button id="btn-show-join-qr" class="btn">Pokaż QR dołączenia</button>
+        <button id="btn-show-qr" class="btn">Mój QR wyników</button>
+        <button id="btn-import-results" class="btn">Importuj wyniki</button>
+      </div>
+      <p class="muted small-note" id="role-note">Widok stołu pokazuje tylko Twoje wpisy. Wyniki drugiego stołu są ukryte do czasu kompletności rozdania lub przejścia do widoku kapitana.</p>
+    </section>
+
+    <!-- DUPLICATE MODE -->
+    <section id="mode-duplicate" class="mode-panel active">
+      <div class="panel-grid">
+        <div class="card setup-card">
+          <h2>Ustawienia meczu</h2>
+          <p class="muted">2 stoły, 8 graczy, 4 pary = 2 drużyny. Ten sam rozkład grany na obu stołach.</p>
+          <div class="teams-grid">
+            <div class="team-box team-a">
+              <label class="field-label">Drużyna A</label>
+              <input id="dup-team-a" class="input" value="Drużyna A">
+              <div class="pair-hint">NS przy stole 1 • EW przy stole 2</div>
+            </div>
+            <div class="team-box team-b">
+              <label class="field-label">Drużyna B</label>
+              <input id="dup-team-b" class="input" value="Drużyna B">
+              <div class="pair-hint">EW przy stole 1 • NS przy stole 2</div>
+            </div>
+          </div>
+          <div class="setup-row">
+            <label class="field-label" for="dup-boards">Liczba rozdań
+              <input id="dup-boards" class="input input-small" type="number" min="1" max="16" value="8">
+            </label>
+            <label class="field-label" for="dup-vp-scale">Skala VP
+              <select id="dup-vp-scale" class="input input-small">
+                <option value="20">20 VP (8 rozdań)</option>
+                <option value="30">30 VP</option>
+              </select>
+            </label>
+          </div>
+          <div class="players-section">
+            <div class="players-table" id="players-t1-box">
+              <div class="players-title">Stół 1 — zawodnicy <span class="muted">(A: NS, B: EW)</span></div>
+              <div class="players-grid">
+                <label class="field-label">N<input id="p-t1-N" class="input" placeholder="N"></label>
+                <label class="field-label">S<input id="p-t1-S" class="input" placeholder="S"></label>
+                <label class="field-label">E<input id="p-t1-E" class="input" placeholder="E"></label>
+                <label class="field-label">W<input id="p-t1-W" class="input" placeholder="W"></label>
+              </div>
+            </div>
+            <div class="players-table" id="players-t2-box">
+              <div class="players-title">Stół 2 — zawodnicy <span class="muted">(B: NS, A: EW)</span></div>
+              <div class="players-grid">
+                <label class="field-label">N<input id="p-t2-N" class="input" placeholder="N"></label>
+                <label class="field-label">S<input id="p-t2-S" class="input" placeholder="S"></label>
+                <label class="field-label">E<input id="p-t2-E" class="input" placeholder="E"></label>
+                <label class="field-label">W<input id="p-t2-W" class="input" placeholder="W"></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card score-card">
+          <h2>Wynik meczu</h2>
+          <div class="big-score">
+            <div class="big-score-side team-a-color">
+              <div class="big-score-name" id="dup-score-name-a">Drużyna A</div>
+              <div class="big-score-vp" id="dup-vp-a">10.0</div>
+              <div class="big-score-sub"><span id="dup-imp-a">0</span> IMP</div>
+            </div>
+            <div class="big-score-divider">
+              <div class="vp-label">VP</div>
+              <div class="big-score-boards"><span id="dup-played-count">0</span> / <span id="dup-total-count">8</span> rozdań</div>
+            </div>
+            <div class="big-score-side team-b-color">
+              <div class="big-score-name" id="dup-score-name-b">Drużyna B</div>
+              <div class="big-score-vp" id="dup-vp-b">10.0</div>
+              <div class="big-score-sub"><span id="dup-imp-b">0</span> IMP</div>
+            </div>
+          </div>
+          <div class="imp-diff-line" id="dup-diff-line">Różnica: 0 IMP</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Rozdania</h2>
+          <p class="muted">Wpisz tylko wynik (kontrakt i rezultat). Założenia wg numeru pudełka 1–16. Dla pasu wybierz PASS.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="results-table" id="dup-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Zał.</th>
+                <th>Rozd.</th>
+                <th>Stół 1 <span class="th-sub">(NS: A / EW: B)</span></th>
+                <th>Wynik NS</th>
+                <th>Stół 2 <span class="th-sub">(NS: B / EW: A)</span></th>
+                <th>Wynik NS</th>
+                <th>IMP A</th>
+                <th>IMP B</th>
+              </tr>
+            </thead>
+            <tbody id="dup-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MILTON MODE -->
+    <section id="mode-milton" class="mode-panel">
+      <div class="panel-grid">
+        <div class="card setup-card">
+          <h2>Ustawienia</h2>
+          <p class="muted">Zapis miltonowy: wynik porównywany z tabelą oczekiwaną dla liczby PC. Różnica przeliczana na IMP.</p>
+          <div class="setup-row">
+            <label class="field-label" for="milton-boards">Liczba rozdań
+              <input id="milton-boards" class="input input-small" type="number" min="1" max="16" value="8">
+            </label>
+            <label class="field-label" for="milton-ns-name">Para NS
+              <input id="milton-ns-name" class="input" value="NS">
+            </label>
+            <label class="field-label" for="milton-ew-name">Para EW
+              <input id="milton-ew-name" class="input" value="EW">
+            </label>
+          </div>
+        </div>
+
+        <div class="card score-card">
+          <h2>Wynik</h2>
+          <div class="big-score milton-score">
+            <div class="big-score-side team-a-color">
+              <div class="big-score-name" id="milton-name-ns">NS</div>
+              <div class="big-score-vp" id="milton-imp-ns">0</div>
+              <div class="big-score-sub">IMP</div>
+            </div>
+            <div class="big-score-divider">
+              <div class="vp-label">SUMA</div>
+              <div class="big-score-boards"><span id="milton-played-count">0</span> / <span id="milton-total-count">8</span> rozdań</div>
+            </div>
+            <div class="big-score-side team-b-color">
+              <div class="big-score-name" id="milton-name-ew">EW</div>
+              <div class="big-score-vp" id="milton-imp-ew">0</div>
+              <div class="big-score-sub">IMP</div>
+            </div>
+          </div>
+          <div class="imp-diff-line" id="milton-diff-line">Saldo: 0 IMP</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Rozdania</h2>
+          <p class="muted">Wpisz PC pary NS, kontrakt i wynik. Założenia i rozdajacy z numeru pudełka. Oczekiwany zapis liczony jest dla NS wg założeń rozdania.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="results-table milton-table" id="milton-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Zał.</th>
+                <th>Rozd.</th>
+                <th>PC NS</th>
+                <th>Oczekiwany (NS)</th>
+                <th>Kontrakt</th>
+                <th>Zapis NS</th>
+                <th>Różnica</th>
+                <th>IMP NS</th>
+                <th>IMP EW</th>
+              </tr>
+            </thead>
+            <tbody id="milton-tbody"></tbody>
+          </table>
+        </div>
+        <details class="ref-details">
+          <summary>Tabela miltonowa (oczekiwany zapis)</summary>
+          <div class="ref-tables">
+            <div>
+              <table class="ref-table">
+                <thead><tr><th>PC</th><th>Przed partią</th><th>Po partii</th></tr></thead>
+                <tbody id="milton-ref-body"></tbody>
+              </table>
+            </div>
+            <p class="muted ref-note">Tabela wg powszechnie stosowanego zapisu miltonowego (20–40 PC). „Po partii” = strona NS w założeniach.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <dialog id="qr-dialog" class="modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="qr-title">Kod meczu</h2>
+          <button id="qr-close" class="btn btn-ghost">Zamknij</button>
+        </div>
+        <p class="muted" id="qr-desc"></p>
+        <div id="qr-visual" class="qr-visual"></div>
+        <div class="modal-actions">
+          <button id="qr-copy" class="btn">Kopiuj kod</button>
+          <button id="qr-download" class="btn">Pobierz JSON</button>
+        </div>
+        <textarea id="qr-text" class="export-text qr-text" readonly></textarea>
+      </div>
+    </dialog>
+
+    <dialog id="scan-dialog" class="modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="scan-title">Dołącz / import</h2>
+          <button id="scan-close" class="btn btn-ghost">Zamknij</button>
+        </div>
+        <p class="muted" id="scan-desc">Zeskanuj kod QR lub wklej kod JSON poniżej.</p>
+        <div class="scan-video-wrap">
+          <video id="scan-video" autoplay playsinline muted></video>
+          <canvas id="scan-canvas" class="scan-canvas"></canvas>
+        </div>
+        <div class="modal-actions">
+          <button id="scan-start" class="btn">Uruchom kamerę</button>
+          <button id="scan-stop" class="btn btn-ghost">Stop</button>
+          <label class="btn file-btn">Wczytaj plik JSON<input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
+        </div>
+        <label class="field-label">Kod / JSON
+          <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..."></textarea>
+        </label>
+        <div class="modal-actions">
+          <button id="scan-apply" class="btn btn-primary">Zastosuj</button>
+        </div>
+        <p class="muted" id="scan-status"></p>
+      </div>
+    </dialog>
+
+    <dialog id="export-dialog" class="modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Eksport / udostępnij</h2>
+          <button id="export-close" class="btn btn-ghost">Zamknij</button>
+        </div>
+        <p class="muted" id="export-desc">Udostępnij wynik przez WhatsApp/e-mail albo pobierz plik.</p>
+        <div class="modal-actions">
+          <button id="export-share" class="btn btn-primary">Udostępnij</button>
+          <button id="export-copy" class="btn">Kopiuj tekst</button>
+          <button id="export-csv" class="btn">Pobierz CSV</button>
+        </div>
+        <textarea id="export-text" class="export-text" readonly></textarea>
+      </div>
+    </dialog>
+
+    <footer class="footer">
+      <span>Założenia wg numeracji pudełek: 1: — / N, 2: NS / E, 3: EW / S, 4: obie / W, 5: NS / N, 6: EW / E, 7: obie / S, 8: — / W, 9: EW / N, 10: obie / E, 11: — / S, 12: NS / W, 13: obie / N, 14: — / E, 15: NS / S, 16: EW / W.</span>
+    </footer>
+  </div>
+
+  <script src="qrcode.min.js"></script>
+  <script src="jsqr.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
