@@ -34,6 +34,7 @@
           <p class="muted" id="match-meta">Mecz lokalny.</p>
         </div>
         <div class="role-actions">
+          <button id="btn-setup-match" class="btn btn-ghost" title="Ustawienia i skład">Ustawienia meczu</button>
           <label class="field-label" for="role-select">Widok
             <select id="role-select" class="input">
               <option value="t1">Stół 1 (wpis)</option>
@@ -364,6 +365,93 @@
       </div>
     </dialog>
 
+    <dialog id="wizard-dialog" class="modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="wizard-title">Konfiguracja meczu</h2>
+          <button id="wizard-close" class="btn btn-ghost" style="display:none;">Anuluj</button>
+        </div>
+        <p class="muted" id="wizard-desc">Witaj w Bridge Counter! Skonfiguruj mecz, aby rozpocząć.</p>
+        <div class="entry-form" style="margin-top:10px;">
+          <div id="wizard-step-1">
+            <label class="field-label">Tryb gry
+              <select id="wizard-mode" class="input">
+                <option value="duplicate">Mecz 2 stoły (Duplicate / IMP / VP)</option>
+                <option value="milton">Zapis miltonowy</option>
+              </select>
+            </label>
+            <div id="wizard-dup-group">
+              <div class="setup-row" style="margin-top:10px;">
+                <label class="field-label">Drużyna A
+                  <input id="wizard-team-a" class="input" value="Drużyna A">
+                </label>
+                <label class="field-label">Drużyna B
+                  <input id="wizard-team-b" class="input" value="Drużyna B">
+                </label>
+              </div>
+              <div class="setup-row" style="margin-top:10px;">
+                <label class="field-label" for="wizard-boards">Liczba rozdań
+                  <input id="wizard-boards" class="input input-small" type="number" min="1" max="16" value="8">
+                </label>
+                <label class="field-label" for="wizard-vp-scale">Skala VP
+                  <select id="wizard-vp-scale" class="input input-small">
+                    <option value="20">20 VP</option>
+                    <option value="30">30 VP</option>
+                  </select>
+                </label>
+              </div>
+              <div style="margin-top: 14px;" class="players-table">
+                <div class="players-title" id="wizard-players-title">Zawodnicy Twojego stołu</div>
+                <div class="players-grid">
+                  <label class="field-label">N<input id="wizard-p-N" class="input" placeholder="Gracz N"></label>
+                  <label class="field-label">S<input id="wizard-p-S" class="input" placeholder="Gracz S"></label>
+                  <label class="field-label">E<input id="wizard-p-E" class="input" placeholder="Gracz E"></label>
+                  <label class="field-label">W<input id="wizard-p-W" class="input" placeholder="Gracz W"></label>
+                </div>
+              </div>
+            </div>
+            <div id="wizard-milton-group" style="display:none;">
+              <div class="setup-row" style="margin-top:10px;">
+                <label class="field-label">Para NS
+                  <input id="wizard-milton-ns" class="input" value="NS">
+                </label>
+                <label class="field-label">Para EW
+                  <input id="wizard-milton-ew" class="input" value="EW">
+                </label>
+              </div>
+              <div class="setup-row" style="margin-top:10px;">
+                <label class="field-label" for="wizard-milton-boards">Liczba rozdań
+                  <input id="wizard-milton-boards" class="input input-small" type="number" min="1" max="16" value="8">
+                </label>
+              </div>
+            </div>
+            <div class="setup-row" style="margin-top:14px;">
+              <label class="field-label">Rola tego urządzenia
+                <select id="wizard-role" class="input">
+                  <option value="t1">Stół 1 (wpis)</option>
+                  <option value="t2">Stół 2 (wpis)</option>
+                  <option value="captain">Kapitan / Sędzia (wszystkie wyniki)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div id="wizard-step-2" style="display:none; text-align:center;">
+            <p class="muted" style="margin-bottom: 10px;">Drugi stół musi zeskanować poniższy kod QR, aby dołączyć do meczu jako Stół 2.</p>
+            <div id="wizard-qr-visual" class="qr-visual" style="display:flex; justify-content:center; margin:10px 0;"></div>
+            <textarea id="wizard-qr-text" class="export-text qr-text" readonly style="margin-top:8px; font-size:11px;"></textarea>
+          </div>
+        </div>
+        <div class="modal-actions" style="margin-top: 18px; justify-content: space-between;">
+          <button id="wizard-back" class="btn" style="display:none;">Wstecz</button>
+          <div style="display:flex; gap:8px;">
+            <button id="wizard-next" class="btn btn-primary">Dalej</button>
+            <button id="wizard-submit" class="btn btn-primary" style="display:none;">Rozpocznij mecz</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
     <footer class="footer">
       <span>Założenia wg numeracji pudełek: 1: — / N, 2: NS / E, 3: EW / S, 4: obie / W, 5: NS / N, 6: EW / E, 7: obie / S, 8: — / W, 9: EW / N, 10: obie / E, 11: — / S, 12: NS / W, 13: obie / N, 14: — / E, 15: NS / S, 16: EW / W.</span>
     </footer>
@@ -371,6 +459,7 @@
 
   <script src="qrcode.min.js"></script>
   <script src="jsqr.js"></script>
+  <script src="scoring.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

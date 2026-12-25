@@ -5,6 +5,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const APP_PATH = path.join(__dirname, '..', 'app.js');
+const SCORING_PATH = path.join(__dirname, '..', 'scoring.js');
+const scoring = require(SCORING_PATH);
 
 class FakeElement {
   constructor(id = '') {
@@ -56,12 +58,12 @@ function loadApp() {
     navigator: {},
     console,
   };
+  vm.runInNewContext(fs.readFileSync(SCORING_PATH, 'utf8'), sandbox, { filename: SCORING_PATH });
   const source = fs.readFileSync(APP_PATH, 'utf8');
   const exports = `;globalThis.__app = {
     get state() { return state; },
     setState(s) { state = s; },
-    defaultState, getBoardMeta, isVulnerable, impFromDiff, vpFromImpDiff,
-    scoreContract, contractToScore, miltonExpected,
+    defaultState,
     renderDuplicateTotals, renderMilton, recalcMilton,
     buildDuplicateExport, buildMiltonExport,
   };`;
@@ -103,14 +105,14 @@ const WBF_IMP = [
 for (const [lo, hi, imps] of WBF_IMP) {
   test(`IMP ${imps}: granice ${lo}-${hi} (oraz wartości sąsiednie)`, () => {
     if (lo > 0) {
-      assert.equal(app.impFromDiff(lo - 10), imps - 1);
-      assert.equal(app.impFromDiff(lo - 1), imps - 1);
+      assert.equal(scoring.impFromDiff(lo - 10), imps - 1);
+      assert.equal(scoring.impFromDiff(lo - 1), imps - 1);
     }
-    assert.equal(app.impFromDiff(lo), imps);
-    assert.equal(app.impFromDiff(hi), imps);
+    assert.equal(scoring.impFromDiff(lo), imps);
+    assert.equal(scoring.impFromDiff(hi), imps);
     if (imps < 24) {
-      assert.equal(app.impFromDiff(hi + 1), imps);
-      assert.equal(app.impFromDiff(hi + 10), imps + 1);
+      assert.equal(scoring.impFromDiff(hi + 1), imps);
+      assert.equal(scoring.impFromDiff(hi + 10), imps + 1);
     }
   });
 }
@@ -119,27 +121,27 @@ test('IMP: symetria znaku dla wszystkich progów WBF Law 78B', () => {
   for (const [lo, hi] of WBF_IMP) {
     for (const d of [lo - 10, lo - 1, lo, hi, hi + 1, hi + 10]) {
       if (d < 0) continue;
-      assert.equal(app.impFromDiff(-d) + 0, -app.impFromDiff(d) + 0, `diff=${d}`);
+      assert.equal(scoring.impFromDiff(-d) + 0, -scoring.impFromDiff(d) + 0, `diff=${d}`);
     }
   }
-  assert.equal(app.impFromDiff(0), 0);
-  assert.equal(app.impFromDiff(100000), 24);
+  assert.equal(scoring.impFromDiff(0), 0);
+  assert.equal(scoring.impFromDiff(100000), 24);
 });
 
 test('Kontrakt: 3NT= NS nieprzed partią = 400 (AC-6)', () => {
-  assert.equal(app.scoreContract({ level: 3, strain: 'NT', doubled: '', declarer: 'N', vulnerable: 'none', tricksMade: 9 }), 400);
-  assert.equal(app.contractToScore(contract('3', 'NT', '', 'N', '='), 8), 400);
+  assert.equal(scoring.scoreContract({ level: 3, strain: 'NT', doubled: '', declarer: 'N', vulnerable: 'none', tricksMade: 9 }), 400);
+  assert.equal(scoring.contractToScore(contract('3', 'NT', '', 'N', '='), 8), 400);
 });
 
 test('Kontrakt: wpadka bez 1 po partii z kontrą X = -200 (AC-6)', () => {
-  assert.equal(app.scoreContract({ level: 1, strain: 'NT', doubled: 'X', declarer: 'S', vulnerable: 'NS', tricksMade: 6 }), -200);
-  assert.equal(app.contractToScore(contract('1', 'NT', 'X', 'S', '-1'), 2), -200);
+  assert.equal(scoring.scoreContract({ level: 1, strain: 'NT', doubled: 'X', declarer: 'S', vulnerable: 'NS', tricksMade: 6 }), -200);
+  assert.equal(scoring.contractToScore(contract('1', 'NT', 'X', 'S', '-1'), 2), -200);
 });
 
 test('Kontrakt: rozgrywający EW odwraca znak; PASS = 0; niekompletny = null', () => {
-  assert.equal(app.scoreContract({ level: 3, strain: 'NT', doubled: '', declarer: 'E', vulnerable: 'none', tricksMade: 9 }), -400);
-  assert.equal(app.contractToScore(contract('PASS', '', '', '', ''), 8), 0);
-  assert.equal(app.contractToScore(contract('3', 'NT', '', 'N', ''), 8), null);
+  assert.equal(scoring.scoreContract({ level: 3, strain: 'NT', doubled: '', declarer: 'E', vulnerable: 'none', tricksMade: 9 }), -400);
+  assert.equal(scoring.contractToScore(contract('PASS', '', '', '', ''), 8), 0);
+  assert.equal(scoring.contractToScore(contract('3', 'NT', '', 'N', ''), 8), null);
 });
 
 test('Duplicate: każde kompletne rozdanie daje dokładnie jedno porównanie', () => {
@@ -150,7 +152,7 @@ test('Duplicate: każde kompletne rozdanie daje dokładnie jedno porównanie', (
   app.state.duplicate.boards[1] = { t1: win, t2: pass };
   app.state.duplicate.boards[2] = { t1: win, t2: pass };
   app.renderDuplicateTotals();
-  const expected = [1, 2].reduce((sum, b) => sum + app.impFromDiff(app.contractToScore(win, b) - 0), 0);
+  const expected = [1, 2].reduce((sum, b) => sum + scoring.impFromDiff(scoring.contractToScore(win, b) - 0), 0);
   assert.equal(text('dup-imp-a'), String(expected));
   assert.equal(text('dup-imp-b'), '0');
   assert.equal(text('dup-played-count'), '2');
@@ -165,7 +167,7 @@ test('Duplicate: odwrócenie wyników stołów odwraca znak IMP', () => {
   const pass = contract('PASS', '', '', '', '');
   app.state.duplicate.boards[1] = { t1: pass, t2: win };
   app.renderDuplicateTotals();
-  const one = app.impFromDiff(0 - app.contractToScore(win, 1));
+  const one = scoring.impFromDiff(0 - scoring.contractToScore(win, 1));
   assert.equal(text('dup-imp-a'), '0');
   assert.equal(text('dup-imp-b'), String(-one));
 });
@@ -187,14 +189,14 @@ test('Duplicate: rozdania niekompletne nie wpływają na sumy i eksport', () => 
 });
 
 test('Milton: tabela oczekiwanego zapisu', () => {
-  assert.equal(app.miltonExpected(19, false), 0);
-  assert.equal(app.miltonExpected(20, false), 0);
-  assert.equal(app.miltonExpected(24, false), 200);
-  assert.equal(app.miltonExpected(24, true), 290);
-  assert.equal(app.miltonExpected(30, false), 490);
-  assert.equal(app.miltonExpected(30, true), 690);
-  assert.equal(app.miltonExpected(37, false), 1400);
-  assert.equal(app.miltonExpected(40, true), 2100);
+  assert.equal(scoring.miltonExpected(19, false), 0);
+  assert.equal(scoring.miltonExpected(20, false), 0);
+  assert.equal(scoring.miltonExpected(24, false), 200);
+  assert.equal(scoring.miltonExpected(24, true), 290);
+  assert.equal(scoring.miltonExpected(30, false), 490);
+  assert.equal(scoring.miltonExpected(30, true), 690);
+  assert.equal(scoring.miltonExpected(37, false), 1400);
+  assert.equal(scoring.miltonExpected(40, true), 2100);
 });
 
 test('Milton: rozdania niekompletne nie wpływają na sumy', () => {
@@ -225,13 +227,13 @@ function findMiltonCase(targetImp) {
     contract('4', 'S', '', 'N', '='),
   ];
   for (let b = 1; b <= 16; b++) {
-    const meta = app.getBoardMeta(b);
+    const meta = scoring.getBoardMeta(b);
     const nsVul = meta.vulnerability === 'NS' || meta.vulnerability === 'both';
     for (let pc = 20; pc <= 40; pc++) {
-      const expected = app.miltonExpected(pc, nsVul);
+      const expected = scoring.miltonExpected(pc, nsVul);
       for (const c of candidates) {
-        const actual = app.contractToScore(c, b);
-        if (actual !== null && app.impFromDiff(actual - expected) === targetImp) {
+        const actual = scoring.contractToScore(c, b);
+        if (actual !== null && scoring.impFromDiff(actual - expected) === targetImp) {
           return { board: b, hcp: pc, c, expected, actual };
         }
       }

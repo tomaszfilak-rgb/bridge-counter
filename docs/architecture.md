@@ -1,26 +1,27 @@
 # Architektura — stan obecny
 
-Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (stan na `main`, commit `8f9fb6b`), a nie plan docelowy. Wymagania produktowe są w `SPEC.md`, zasady pracy agentów w `AGENTS.md`, a otwarte zgłoszenia i plany w `BACKLOG.md`.
+Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (stan po wdrożeniu wizarda #4), a nie plan docelowy. Wymagania produktowe są w `SPEC.md`, zasady pracy agentów w `AGENTS.md`, a otwarte zgłoszenia i plany w `BACKLOG.md`.
 
 ## 1. Charakter aplikacji
 
 - Statyczna PWA mobile-first, bez buildu, bez backendu i bez kont.
 - Hostowana na GitHub Pages z gałęzi `main` (root): `https://tomaszfilak-rgb.github.io/bridge-counter/`.
-- Cała logika znajduje się w jednym pliku `app.js` (brak modułów ES, brak `package.json`). Lekkie testy scoringu w `tests/scoring.test.js` wczytują `app.js` przez `vm` z minimalnym stubem DOM, bez zmian w kodzie aplikacji (`node tests/scoring.test.js`).
+- Czysty scoring (założenia, kontrakt, IMP, VP, tabela miltonowa) jest wydzielony w `scoring.js` (UMD: w przeglądarce eksportuje do globalu, w Node przez `require`), bez zależności od DOM; reszta logiki pozostaje w `app.js` (brak modułów ES, brak `package.json`). Testy w `tests/scoring.test.js` wczytują `scoring.js` bezpośrednio, a funkcje renderowania i eksportu z `app.js` przez `vm` z minimalnym stubem DOM (`node tests/scoring.test.js`).
 - Źródłem prawdy na urządzeniu jest `localStorage`; synchronizacja między telefonami odbywa się ręcznie przez QR / kod JSON / plik JSON.
 
 ## 2. Pliki i odpowiedzialności
 
 | Plik | Rola w obecnej implementacji |
 | --- | --- |
-| `index.html` | Statyczny DOM: header z `btn-export`, `mode-tabs` (`duplicate`/`milton`), `role-card` (`role-select`: `t1`/`t2`/`captain`), podzakładki duplicate (`Wpis`/`Wynik`/`Mecz`), panel milton, dialogi `qr-dialog`, `scan-dialog`, `export-dialog`, stopka z numeracją pudełek. Ładuje `qrcode.min.js`, `jsqr.js`, `app.js` i rejestruje `sw.js`. |
+| `index.html` | Statyczny DOM: header z `btn-export`, `mode-tabs` (`duplicate`/`milton`), `role-card` (`role-select`: `t1`/`t2`/`captain`), podzakładki duplicate (`Wpis`/`Wynik`/`Mecz`), panel milton, dialogi `qr-dialog`, `scan-dialog`, `export-dialog`, stopka z numeracją pudełek. Ładuje `qrcode.min.js`, `jsqr.js`, `scoring.js`, `app.js` i rejestruje `sw.js`. |
 | `style.css` | Style mobile-first: karty, zakładki, pasek rozdań (`board-strip`), formularz wpisu, tabela „Pierniczek” (`score-sheet`), style statusów/IMP, dialogi. |
-| `app.js` | Monolit: stałe i scoring, stan + `localStorage`, renderowanie duplicate i milton, event binding, role/prywatność/zawodnicy, QR/merge, eksport, bootstrap (`bindSetup(); renderAll(); applyMode();`). |
+| `scoring.js` | Czyste stałe i funkcje scoringu bez zależności od DOM (`getBoardMeta`, `isVulnerable`, `IMP_TABLE`, `impFromDiff`, `VP_TABLE_20`, `vpFromImpDiff`, `scoreContract`, `contractToScore`, `MILTON_TABLE`, `miltonExpected`); UMD eksportuje do globalu lub `module.exports`. |
+| `app.js` | Stan + `localStorage`, renderowanie duplicate i milton, event binding, role/prywatność/zawodnicy, QR/merge, eksport, bootstrap (`bindSetup(); renderAll(); applyMode();`); korzysta z funkcji z `scoring.js`. |
 | `qrcode.min.js` | Vendored `qrcode-generator@1.4.4` (UMD: `qrcode(type, 'M')`), generuje SVG do `qr-visual`. |
 | `jsqr.js` | Vendored `jsqr@1.4.0` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
 | `manifest.json` | PWA: `start_url: ./index.html`, `display: standalone`, `icon.svg`, `theme_color: #1f6a45`. |
 | `icon.svg` | Ikona PWA. |
-| `sw.js` | Service worker: `CACHE = 'bridge-counter-v4'`, cache-first z dopisaniem do cache po odpowiedzi sieciowej i fallbackiem na `./index.html`; buforuje `./`, `index.html`, `style.css`, `app.js`, `manifest.json`, `icon.svg`, `qrcode.min.js`, `jsqr.js`. |
+| `sw.js` | Service worker: `CACHE = 'bridge-counter-v6'`, cache-first z dopisaniem do cache po odpowiedzi sieciowej i fallbackiem na `./index.html`; buforuje `./`, `index.html`, `style.css`, `scoring.js`, `app.js`, `manifest.json`, `icon.svg`, `qrcode.min.js`, `jsqr.js`. |
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
@@ -60,6 +61,8 @@ Kształt stanu (`defaultState()` w `app.js`):
 `Contract` = `{ level, strain, dbl, decl, result, updatedAt, deviceId }`; w milton dodatkowo `hcp` na poziomie rozdania. Puste kontrakty tworzy `emptyContract()`; rekordy zapewnia `ensureBoardEntry(mode, board)`.
 
 ## 4. Logika scoringu (stan obecny)
+
+Wszystkie poniższe stałe i funkcje czyste mieszkają w `scoring.js` i są wywoływane z `app.js`; można je testować bez DOM przez `require('./scoring.js')`.
 
 - **Meta rozdania**: `getBoardMeta(board)` z `VUL_CYCLE` i `DEALER_CYCLE` dla 1–16; `isVulnerable(vulnerability, declarer)`.
 - **Kontrakt → zapis NS**: `contractToScore(c, board)` obsługuje `PASS` → `0`, `=`, `+n`, `-n` oraz zapis bezwzględny 0–13, przekazując do `scoreContract(...)`. `scoreContract` liczy premie za częściówkę/koronę, szlem/szlemik, nadróbki i wpadki (z kontrą/bez, przed/po partii) i zwraca wynik ze znakiem z perspektywy NS.

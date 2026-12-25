@@ -7,7 +7,7 @@ Jedyna lista otwartych zgłoszeń i planów prac. Stan wg GitHub API po pushu na
 
 | # | Typ / tytuł | Status | Uwaga |
 | --- | --- | --- | --- |
-| [#4](https://github.com/tomaszfilak-rgb/bridge-counter/issues/4) | `[FEATURE]` Add a guided onboarding and match setup wizard | open | Ekran startowy + wizard zamiast bezpośredniego wejścia w mecz. |
+| [#4](https://github.com/tomaszfilak-rgb/bridge-counter/issues/4) | `[FEATURE]` Add a guided onboarding and match setup wizard | closed | Dodano modal wizarda konfiguracyjnego przy pierwszym uruchomieniu oraz przycisk „Ustawienia meczu” z przypisaniem zawodników do konkretnego stołu. |
 | [#5](https://github.com/tomaszfilak-rgb/bridge-counter/issues/5) | `[FEATURE]` Add undo and edit support for board results | open | Edycja/cofanie wpisanego rozdania. |
 | [#6](https://github.com/tomaszfilak-rgb/bridge-counter/issues/6) | `[FEATURE]` Restore the active match after closing the app | open | Jawne „Kontynuuj mecz” przy stanie zapisywanym już w `localStorage`. |
 | [#7](https://github.com/tomaszfilak-rgb/bridge-counter/issues/7) | `[FEATURE]` Add dark mode | open | Motyw jasny/ciemny/system z zapisem preferencji. |
@@ -24,7 +24,7 @@ Jedyna lista otwartych zgłoszeń i planów prac. Stan wg GitHub API po pushu na
 
 ## Kolejność proponowana
 
-Mała modularyzacja (wydzielenie czystego scoringu, etap #8), potem `#4–#7`, ewentualnie reszta `#8`. Do zamknięcia na GitHubie: #1, #2, #3, #9 (wymaga autoryzacji).
+Następne w kolejności: `#5` (cofanie/edycja wpisu), `#6` (przywracanie aktywnego meczu), `#7` (tryb ciemny) lub dalsza część `#8`. Do zamknięcia na GitHubie: #1, #2, #3, #4, #9 (wymaga autoryzacji).
 
 ## Poza MVP
 
