@@ -594,11 +594,20 @@ function clampInt(v, min, max, def) {
 }
 
 function applyMode() {
+  const isHome = state.mode === 'home';
+  const modeTabs = document.querySelector('.mode-tabs');
+  const roleCard = el('role-card');
+  if (modeTabs) modeTabs.style.display = isHome ? 'none' : '';
+  if (roleCard) {
+    if (isHome || state.mode === 'milton') roleCard.style.display = 'none';
+    else roleCard.style.display = '';
+  }
+
   document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === state.mode));
   document.querySelectorAll('.mode-panel').forEach(p => p.classList.toggle('active', p.id === `mode-${state.mode}`));
   updateRoleUI();
   applyDupSubtab();
-  if (state.mode === 'home') {
+  if (isHome) {
     if (typeof renderHomeView === 'function') renderHomeView();
   }
 }
@@ -651,7 +660,11 @@ function updateRoleUI() {
   if (meta) meta.textContent = `Mecz: ${state.matchId} • Urządzenie: ${state.deviceId.slice(0,8)}`;
   const note = el('role-note');
   const roleCard = el('role-card');
-  if (roleCard) roleCard.style.display = state.mode === 'milton' ? 'none' : '';
+  const isHome = state.mode === 'home';
+  if (roleCard) {
+    if (isHome || state.mode === 'milton') roleCard.style.display = 'none';
+    else roleCard.style.display = '';
+  }
   if (note) {
     if (state.mode === 'milton') note.textContent = 'Milton jest trybem lokalnym (1 urządzenie).';
     else if (isCaptainView()) note.textContent = 'Widok kapitana: widać scalone wyniki. Edycja wyników w widoku Stół 1/2.';
