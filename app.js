@@ -27,7 +27,7 @@ const defaultState = () => ({
   captainUnlocked: false,
   matchId: uid('m'),
   createdAt: new Date().toISOString(),
-  ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: false },
+  ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: false, matchDataVisible: false, lastEntryBoard: 1 },
   duplicate: {
     teamA: 'Drużyna A',
     teamB: 'Drużyna B',
@@ -222,11 +222,12 @@ function renderEntryForm() {
   el('entry-table-label').textContent = isCaptainView() ? 'Widok kapitana (tylko odczyt)' : (active === 't1' ? 'Stół 1' : 'Stół 2');
 
   // fill form
-  setSelect('entry-level', c.level || '');
-  setSelect('entry-strain', c.strain || '');
-  setSelect('entry-dbl', c.dbl || '');
-  setSelect('entry-decl', c.decl || '');
+  setEntryChoice('level', c.level || '');
+  setEntryChoice('strain', c.strain || '');
+  setEntryChoice('dbl', c.dbl || '');
+  setEntryChoice('decl', c.decl || '');
   setSelect('entry-result', c.result || '');
+  syncEntryContractDetails();
 
   const score = contractToScore(c, b);
   const scoreEl = el('entry-score');
@@ -234,7 +235,9 @@ function renderEntryForm() {
   scoreEl.className = `entry-outcome-value ${scoreClass(score)}`;
 
   const disabled = isCaptainView();
-  ['entry-level','entry-strain','entry-dbl','entry-decl','entry-result'].forEach(id => { const n=el(id); if(n) n.disabled = disabled; });
+  ['level','strain','dbl','decl'].forEach(f => entryChoiceButtons(f).forEach(btn => { if (btn.disabled !== undefined) btn.disabled = disabled; }));
+  const resSel = el('entry-result');
+  if (resSel) resSel.disabled = disabled;
   el('entry-hint').textContent = isCaptainView()
     ? 'W widoku kapitana edycja jest wyłączona. Przełącz na Stół 1/2, aby wpisać wynik.'
     : `Stół ${active === 't1' ? '1' : '2'} • rozdanie ${b}/${Number(state.duplicate.boardsCount)}. Zapis jest automatyczny.`;
@@ -251,6 +254,40 @@ function renderEntryForm() {
 }
 
 function setSelect(id, val) { const e = el(id); if (e) e.value = val; }
+
+function entryChoiceGroupId(field) { return `entry-${field}-group`; }
+
+function entryChoiceButtons(field) {
+  const group = el(entryChoiceGroupId(field));
+  if (!group || typeof group.querySelectorAll !== 'function') return [];
+  return Array.from(group.querySelectorAll('button'));
+}
+
+function setEntryChoice(field, value) {
+  entryChoiceButtons(field).forEach(btn => {
+    const v = btn.dataset ? btn.dataset.value : null;
+    if (btn.classList && typeof btn.classList.toggle === 'function') {
+      btn.classList.toggle('selected', v === value);
+    }
+  });
+}
+
+function getEntryChoice(field) {
+  let val = '';
+  entryChoiceButtons(field).forEach(btn => {
+    if (btn.classList && typeof btn.classList.contains === 'function' && btn.classList.contains('selected') && btn.dataset) {
+      val = btn.dataset.value;
+    }
+  });
+  return val;
+}
+
+function syncEntryContractDetails() {
+  const cont = el('entry-contract-details');
+  if (!cont) return;
+  const level = getEntryChoice('level');
+  cont.hidden = !(level && level !== 'PASS');
+}
 
 let saveFeedbackTimer = null;
 function showSaveFeedback(msg) {
@@ -271,11 +308,11 @@ function readEntryFormToState() {
   const entry = ensureBoardEntry('duplicate', b);
   entry[active] = {
     ...entry[active],
-    level: el('entry-level').value,
-    strain: el('entry-strain').value,
-    dbl: el('entry-dbl').value,
-    decl: el('entry-decl').value,
-    result: el('entry-result').value,
+    level: getEntryChoice('level'),
+    strain: getEntryChoice('strain'),
+    dbl: getEntryChoice('dbl'),
+    decl: getEntryChoice('decl'),
+    result: (el('entry-result') ? el('entry-result').value : ''),
     updatedAt: new Date().toISOString(),
     deviceId: state.deviceId
   };
@@ -554,10 +591,64 @@ function bindSetup() {
     });
   });
 
-  ['entry-level','entry-strain','entry-dbl','entry-decl','entry-result'].forEach(id => {
-    const node = el(id);
-    if (!node) return;
-    node.addEventListener('change', () => {
+  // Top bar navigation buttons: Wpis, Wyniki, Dane_meczu
+  const topWpis = el('top-wpis');
+  const topWyniki = el('top-wyniki');
+  const topDane = el('top-dane');
+  if (topWpis) {
+    topWpis.addEventListener('click', () => {
+      state.ui.dupSubtab = 'entry';
+      saveState();
+      applyDupSubtab();
+      renderEntryForm();
+    });
+  }
+  if (topWyniki) {
+    topWyniki.addEventListener('click', () => {
+      state.ui.dupSubtab = 'score';
+      saveState();
+      applyDupSubtab();
+      renderScoreSheet();
+      renderDuplicateTotals();
+    });
+  }
+  if (topDane) {
+    topDane.addEventListener('click', () => {
+      state.ui.dupSubtab = 'setup';
+      saveState();
+      applyDupSubtab();
+      // Setup card is already rendered as part of duplicate mode
+    });
+  }
+
+  ['level','strain','dbl','decl'].forEach(f => {
+    entryChoiceButtons(f).forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isCaptainView()) return;
+        const v = btn.dataset ? btn.dataset.value : null;
+        if (v === null) return;
+        if (btn.classList && btn.classList.contains && btn.classList.contains('selected')) return;
+        if (f !== 'level' && getEntryChoice('level') === 'PASS') return;
+        setEntryChoice(f, v);
+        if (f === 'level' && v === 'PASS') {
+          setEntryChoice('strain', '');
+          setEntryChoice('dbl', '');
+          setEntryChoice('decl', '');
+          const res = el('entry-result');
+          if (res) res.value = '';
+        }
+        readEntryFormToState();
+        renderEntryForm();
+        renderBoardStrip();
+        renderScoreSheet();
+        renderDuplicateTotals();
+        showSaveFeedback('Zapisano automatycznie.');
+      });
+    });
+  });
+  const resultSel = el('entry-result');
+  if (resultSel) {
+    resultSel.addEventListener('change', () => {
       readEntryFormToState();
       renderEntryForm();
       renderBoardStrip();
@@ -565,9 +656,10 @@ function bindSetup() {
       renderDuplicateTotals();
       showSaveFeedback('Zapisano automatycznie.');
     });
-  });
+  }
   el('entry-prev').addEventListener('click', () => { const b=getCurrentBoard(); if (b>1) { state.ui.currentBoard=b-1; saveState(); renderBoardStrip(); renderEntryForm(); renderScoreSheet(); } });
   el('entry-next').addEventListener('click', () => { const b=getCurrentBoard(); const max=Number(state.duplicate.boardsCount); if (b<max) { state.ui.currentBoard=b+1; saveState(); renderBoardStrip(); renderEntryForm(); renderScoreSheet(); } });
+  el('entry-btn-match-data').addEventListener('click', () => { toggleMatchData(true); });
   el('entry-save-next').addEventListener('click', () => {
     readEntryFormToState();
     const max=Number(state.duplicate.boardsCount);
@@ -577,21 +669,6 @@ function bindSetup() {
     showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
   });
 
-  el('role-select').addEventListener('change', (e) => {
-    const next = e.target.value;
-    if (next === 'captain' && !state.captainUnlocked) {
-      const ok = confirm('Tryb kapitana może pokazać wyniki z drugiego stołu. Kontynuować?');
-      if (!ok) { e.target.value = state.role; return; }
-      state.captainUnlocked = true;
-    }
-    state.role = next;
-    saveState();
-    renderDuplicate();
-    updateRoleUI();
-  });
-
-  el('btn-new-match').addEventListener('click', newMatch);
-  el('btn-join-match').addEventListener('click', () => openScan('join'));
   el('btn-show-join-qr').addEventListener('click', showJoinQr);
   el('btn-show-qr').addEventListener('click', showMyQr);
   el('btn-import-results').addEventListener('click', () => openScan('import'));
@@ -605,12 +682,6 @@ function bindSetup() {
     applyMode();
   });
 
-  el('btn-export').addEventListener('click', openExport);
-  el('export-close').addEventListener('click', () => el('export-dialog').close());
-  el('export-copy').addEventListener('click', copyExport);
-  el('export-csv').addEventListener('click', downloadCsv);
-  el('export-share').addEventListener('click', shareExport);
-  el('export-dialog').addEventListener('click', (e) => { if (e.target === el('export-dialog')) el('export-dialog').close(); });
 }
 
 function clampInt(v, min, max, def) {
@@ -621,20 +692,36 @@ function clampInt(v, min, max, def) {
 
 function applyMode() {
   const isHome = state.mode === 'home';
-  const modeTabs = document.querySelector('.mode-tabs');
-  const roleCard = el('role-card');
-  if (modeTabs) modeTabs.style.display = isHome ? 'none' : '';
-  if (roleCard) {
-    if (isHome || state.mode === 'milton') roleCard.style.display = 'none';
-    else roleCard.style.display = '';
+
+  // Hide all mode panels first
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+
+  if (isHome) {
+    // Show home view
+    if (typeof renderHomeView === 'function') renderHomeView();
+    const homePanel = document.querySelector('#mode-home');
+    if (homePanel) homePanel.classList.add('active');
+  } else {
+    // Show duplicate mode panel
+    const dupPanel = document.querySelector('#mode-duplicate');
+    if (dupPanel) dupPanel.classList.add('active');
+    // Apply the current subtab (entry, score, setup)
+    applyDupSubtab();
   }
 
-  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === state.mode));
-  document.querySelectorAll('.mode-panel').forEach(p => p.classList.toggle('active', p.id === `mode-${state.mode}`));
   updateRoleUI();
-  applyDupSubtab();
-  if (isHome) {
-    if (typeof renderHomeView === 'function') renderHomeView();
+
+  // Top bar nav buttons (Wpis/Wynik/Dane_meczu) only make sense in the
+  // duplicate (match) mode; hide them on the home screen.
+  const showTopNav = state.mode === 'duplicate';
+  ['top-wpis', 'top-wyniki', 'top-dane'].forEach(id => {
+    const b = el(id);
+    if (b) b.style.display = showTopNav ? '' : 'none';
+  });
+
+  // When leaving Match Data mode, reset subtab state
+  if (!state.ui.matchDataVisible || isHome) {
+    state.ui.mdSubtab = 'exchange';
   }
 }
 
@@ -642,6 +729,40 @@ function applyDupSubtab() {
   const sub = state.ui?.dupSubtab || 'entry';
   document.querySelectorAll('.subtab[data-subtab]').forEach(t => t.classList.toggle('active', t.dataset.subtab === sub));
   document.querySelectorAll('.subpanel').forEach(p => p.classList.toggle('active', p.id === `dup-sub-${sub}`));
+}
+
+function applyMatchDataSubtab() {
+  // First remove active from all subpanels
+  document.querySelectorAll('.subpanel').forEach(p => p.classList.remove('active'));
+  // Then show only the matching subpanel
+  const targetPanel = document.querySelector(`.subpanel#md-sub-${state.ui.mdSubtab}`);
+  if (targetPanel) {
+    targetPanel.classList.add('active');
+  }
+  // Update subtab buttons: set active on the matching one
+  document.querySelectorAll('.subtab[data-md-subtab]').forEach(t => {
+    t.classList.toggle('active', t.dataset.mdsubtab === state.ui.mdSubtab);
+  });
+}
+
+// Toggle Match Data screen visibility
+function toggleMatchData(show) {
+  state.ui.matchDataVisible = show;
+  state.ui.lastEntryBoard = state.ui.currentBoard;
+  saveState();
+  applyMode();
+  
+  if (show) {
+    // Save current board before navigating away
+    renderBoardStrip();
+    renderEntryForm();
+  } else {
+    // Restore board when returning
+    state.ui.currentBoard = state.ui.lastEntryBoard || 1;
+    saveState();
+    renderBoardStrip();
+    renderEntryForm();
+  }
 }
 
 function getActiveTable() { return state.role === 't2' ? 't2' : 't1'; }
@@ -749,28 +870,22 @@ function formatMatchStart(iso) {
 }
 
 function updateRoleUI() {
-  const sel = el('role-select');
-  if (sel) sel.value = state.role;
   const meta = el('match-meta');
-  if (meta) {
-    if (state.mode === 'milton') meta.textContent = 'Sesja lokalna';
-    else {
-      const who = isCaptainView() ? 'Widok kapitana' : (state.role === 't1' ? 'Stół 1' : 'Stół 2');
-      const when = formatMatchStart(state.createdAt);
-      meta.textContent = when ? `${who} • ${when}` : `${who} • szybki wpis wyników`;
-    }
-  }
-  const note = el('role-note');
-  const roleCard = el('role-card');
+  if (!meta) return;
   const isHome = state.mode === 'home';
-  if (roleCard) {
-    if (isHome || state.mode === 'milton') roleCard.style.display = 'none';
-    else roleCard.style.display = '';
-  }
-  if (note) {
-    if (state.mode === 'milton') note.textContent = 'Milton jest trybem lokalnym (1 urządzenie).';
-    else if (isCaptainView()) note.textContent = 'Widok kapitana: pełne wyniki po świadomym przełączeniu. Wpis wraca w widoku stołu.';
-    else note.textContent = `Wpisujesz jako ${state.role === 't1' ? 'Stół 1' : 'Stół 2'}. Wyniki drugiego stołu są ukryte do kompletności rozdania.`;
+  // Always show date/time in duplicate mode, role in home mode
+  if (state.mode === 'milton') {
+    meta.textContent = 'Sesja lokalna';
+  } else if (isHome) {
+    meta.textContent = 'Wybierz działanie';
+  } else {
+    const who = isCaptainView() ? 'Widok kapitana' : (state.role === 't1' ? 'Stół 1' : 'Stół 2');
+    // Show date/time when createdAt is available, otherwise role only
+    const when = state.createdAt ? formatMatchStart(state.createdAt) : '';
+    // Always show at least the role
+    meta.textContent = who;
+    // Append date/time if available
+    if (when) meta.textContent += ` • ${when}`;
   }
 }
 
@@ -921,6 +1036,88 @@ function bindQrDialogs() {
   el('scan-apply').addEventListener('click', applyScanInput);
   el('scan-file').addEventListener('change', handleScanFile);
   el('scan-dialog').addEventListener('click', (e) => { if (e.target === el('scan-dialog')) closeScan(); });
+}
+
+function closeScoreConfirmation() {
+  const d = el('score-confirmation');
+  if (d.close) d.close(); else d.removeAttribute('open');
+}
+
+function openScoreConfirmation(boardNumber, t1Contract, t1Decl, t1Result, score) {
+  const dlg = el('score-confirmation');
+  el('score-confirm-board').textContent = `Rozdanie: ${boardNumber}`;
+  
+  // Fill form with current entry data
+  setSelect('score-confirm-level', t1Contract?.level || '');
+  setSelect('score-confirm-strain', t1Contract?.strain || '');
+  setSelect('score-confirm-dbl', t1Contract?.dbl || '');
+  setSelect('score-confirm-decl', t1Contract?.decl || '');
+  setSelect('score-confirm-result', t1Contract?.result || '');
+  
+  el('score-confirm-score').textContent = score !== null ? score : '—';
+  
+  // Show comparison if other table's result is available
+  const otherTable = state.role === 't1' ? 't2' : 't1';
+  const otherEntry = state.duplicate.boards[Number(boardNumber)]?.[otherTable];
+  const otherHasData = otherEntry && hasContractData(otherEntry);
+  
+  const comparisonDiv = el('score-confirm-comparison');
+  if (otherHasData) {
+    comparisonDiv.style.display = 'block';
+    el('score-confirm-other-score').textContent = '—';
+    el('score-confirm-imp-diff').textContent = '—';
+  } else {
+    comparisonDiv.style.display = 'none';
+  }
+  
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
+}
+
+function bindScoreConfirmationDialogs() {
+  el('score-confirm-close').addEventListener('click', closeScoreConfirmation);
+  el('score-confirm-edit').addEventListener('click', () => {
+    el('score-confirm-status').textContent = 'Możesz edytować pola poniżej';
+  });
+  el('score-confirm-confirm').addEventListener('click', () => {
+    const board = getCurrentBoard();
+    readEntryFormToState();
+    saveState();
+    renderEntryForm();
+    renderBoardStrip();
+    renderScoreSheet();
+    renderDuplicateTotals();
+    
+    el('score-confirm-title').textContent = 'Zapisano wynik';
+    el('score-confirm-board').textContent = `Rozdanie: ${board}`;
+    el('score-confirm-level').disabled = true;
+    el('score-confirm-strain').disabled = true;
+    el('score-confirm-dbl').disabled = true;
+    el('score-confirm-decl').disabled = true;
+    el('score-confirm-result').disabled = true;
+    el('score-confirm-edit').style.display = 'none';
+    el('score-confirm-confirm').textContent = 'Zatwierdź';
+    el('score-confirm-next').style.display = 'inline-block';
+    
+    el('score-confirm-next').onclick = () => {
+      closeScoreConfirmation();
+      const max = Number(state.duplicate.boardsCount);
+      if (state.ui.currentBoard < max) {
+        state.ui.currentBoard += 1;
+        saveState();
+        renderBoardStrip();
+        renderEntryForm();
+        renderScoreSheet();
+        renderDuplicateTotals();
+        showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
+      } else {
+        closeScoreConfirmation();
+        showSaveFeedback('To ostatnie rozdanie. Mecz zakończono.');
+      }
+    };
+  });
+  el('score-confirmation').addEventListener('click', (e) => {
+    if (e.target === el('score-confirmation')) closeScoreConfirmation();
+  });
 }
 
 function openScan(mode) {

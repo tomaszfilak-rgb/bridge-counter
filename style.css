@@ -49,6 +49,9 @@ h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
 .mode-panel { display: none; }
 .mode-panel.active { display: block; }
 
+/* Match Data mode */
+#mode-match-data { /* already handled by .mode-panel.active */ }
+
 /* subtabs */
 .subtabs { display:flex; gap:6px; margin-bottom: 14px; }
 .subtab {
@@ -297,6 +300,24 @@ select.input { cursor: pointer; }
 .entry-nav-row { margin-top: 16px; display:flex; }
 .entry-nav-row .btn { width: 100%; min-height: 48px; font-size: 16px; }
 
+/* entry form choice buttons (click groups instead of dropdowns) */
+.entry-choice-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.entry-choice-label { font-size:12px; font-weight:600; color:var(--muted); min-width:64px; font-family:ui-sans-serif, system-ui, sans-serif; }
+.entry-choice-row .input { flex:1 1 160px; width:auto; min-width:140px; }
+.btn-row { display:flex; gap:8px; flex-wrap:wrap; }
+.choice { min-width:48px; min-height:48px; padding:10px 12px; border-radius:10px; border:1px solid #ccd6c9; background:#fff; color:var(--ink); font-size:16px; font-weight:700; cursor:pointer; touch-action:manipulation; font-family:ui-sans-serif, system-ui, sans-serif; }
+.choice:hover { border-color:#9fb5a2; }
+.choice.selected { background:var(--green); color:#fff; border-color:var(--green); }
+.choice.pass.selected { background:#4a5a4d; border-color:#4a5a4d; }
+.choice.suit { min-width:56px; font-size:20px; }
+.choice.suit.red-suit { color:var(--red); }
+.choice.suit.red-suit.selected { color:#fff; }
+.choice.suit.nt { min-width:56px; font-size:15px; }
+.choice.dbl { min-width:64px; }
+.choice.dbl.x.selected { background:var(--red); border-color:var(--red); }
+.choice.dbl.xx.selected { background:var(--blue); border-color:var(--blue); }
+.choice:disabled { opacity:0.5; pointer-events:none; }
+
 /* score sheet */
 .score-sheet { overflow-x:auto; }
 .sheet-table { width:100%; border-collapse: collapse; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 14px; }
@@ -331,3 +352,6 @@ select.input { cursor: pointer; }
   .card { padding: 14px; }
   .contract-wrap { flex-wrap: wrap; }
 }
+
+/* The top bar now handles entry/score/setup navigation; hide the old subtab nav for the duplicate mode */
+#dup-subtabs { display: none; }

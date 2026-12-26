@@ -13,7 +13,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (sta
 
 | Plik | Rola w obecnej implementacji |
 | --- | --- |
-| `index.html` | Statyczny DOM: header z `btn-export`, `mode-tabs` (`duplicate`/`milton`), `role-card` (`role-select`: `t1`/`t2`/`captain`), podzakładki duplicate (`Wpis`/`Wynik`/`Mecz`), panel milton, dialogi `qr-dialog`, `scan-dialog`, `export-dialog`, stopka z numeracją pudełek. Ładuje `qrcode.min.js`, `jsqr.js`, `scoring.js`, `app.js` i rejestruje `sw.js`. |
+| `index.html` | Statyczny DOM: pasek górny (przycisk Start/Home, „Aktywny mecz” z `match-meta` — rola i data/godzina oraz przyciski `top-wpis`, `top-wyniki`, `top-dane` do przejścia między podzakładkami duplicate `entry`/`score`/`setup` — ukryte w trybie Home (brak aktywnej gry)), ukryta podzakładka duplicate `#dup-subtabs` (zastąpiona przez pasek górny; `#md-subtabs` pozostaje), ekran home (`mode-home`), panele duplicate (`mode-duplicate`) i milton (`mode-milton`), dialogi `qr-dialog`, `scan-dialog`, `export-dialog`, stopka z numeracją pudełek. Ładuje `qrcode.min.js`, `jsqr.js`, `scoring.js`, `app.js` i rejestruje `sw.js`. |
 | `style.css` | Style mobile-first: karty, zakładki, pasek rozdań (`board-strip`), formularz wpisu, tabela „Pierniczek” (`score-sheet`), style statusów/IMP, dialogi. |
 | `scoring.js` | Czyste stałe i funkcje scoringu bez zależności od DOM (`getBoardMeta`, `isVulnerable`, `IMP_TABLE`, `impFromDiff`, `VP_TABLE_20`, `vpFromImpDiff`, `scoreContract`, `contractToScore`, `MILTON_TABLE`, `miltonExpected`); UMD eksportuje do globalu lub `module.exports`. |
 | `app.js` | Stan + `localStorage`, renderowanie duplicate i milton, event binding, role/prywatność/zawodnicy, QR/merge, eksport, bootstrap (`bindSetup(); renderAll(); applyMode();`); korzysta z funkcji z `scoring.js`. |
@@ -21,7 +21,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` (sta
 | `jsqr.js` | Vendored `jsqr@1.4.0` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
 | `manifest.json` | PWA: `start_url: ./index.html`, `display: standalone`, `icon.svg`, `theme_color: #1f6a45`. |
 | `icon.svg` | Ikona PWA. |
-| `sw.js` | Service worker: `CACHE = 'bridge-counter-v6'`, cache-first z dopisaniem do cache po odpowiedzi sieciowej i fallbackiem na `./index.html`; buforuje `./`, `index.html`, `style.css`, `scoring.js`, `app.js`, `manifest.json`, `icon.svg`, `qrcode.min.js`, `jsqr.js`. |
+| `sw.js` | Service worker: `CACHE = 'bridge-counter-v12'`, cache-first z dopisaniem do cache po odpowiedzi sieciowej i fallbackiem na `./index.html`; buforuje `./`, `index.html`, `style.css`, `scoring.js`, `app.js`, `manifest.json`, `icon.svg`, `qrcode.min.js`, `jsqr.js`. |
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
@@ -75,24 +75,24 @@ Wszystkie poniższe stałe i funkcje czyste mieszkają w `scoring.js` i są wywo
 Bootstrap na końcu `app.js`: `bindSetup()`, `renderAll()` (duplicate + milton + tabela referencyjna), `applyMode()`.
 
 ### Tryby i podzakładki
-- `applyMode()` przełącza `.mode-tab` i `.mode-panel` (`mode-duplicate`, `mode-milton`), wywołuje `updateRoleUI()` i `applyDupSubtab()`.
-- `applyDupSubtab()` przełącza `.subtab[data-subtab]` i `.subpanel` (`dup-sub-entry`, `dup-sub-score`, `dup-sub-setup`) wg `state.ui.dupSubtab`.
-- `role-card` jest ukrywany w trybie milton; `role-select` ma trzy wartości. Przejście na `captain` przy `!state.captainUnlocked` wymaga `confirm('Tryb kapitana może pokazać wyniki z drugiego stołu. Kontynuować?')`, po czym flaga jest zapisywana w stanie.
+- `applyMode()` ukrywa wszystkie `.mode-panel` i pokazuje odpowiedni (`mode-home` dla trybu `home`, `mode-duplicate`/`mode-milton` dla trybów gry); wywołuje `updateRoleUI()` i `applyDupSubtab()`.
+- `applyDupSubtab()` przełącza `.subpanel` (`dup-sub-entry`, `dup-sub-score`, `dup-sub-setup`) wg `state.ui.dupSubtab`. Nawigacja między podzakładkami odbywa się teraz przez pasek górny (`top-wpis` → `entry`, `top-wyniki` → `score`, `top-dane` → `setup`); podzakładka `#dup-subtabs` jest ukryta (`#dup-subtabs { display: none; }` w `style.css`). Przyciski `top-wpis`/`top-wyniki`/`top-dane` są widoczne tylko w trybie `duplicate` (ukryte w trybie `home`).
+- `role-select` nie istnieje już w DOM; rola (`t1`/`t2`/`captain`) jest ustawiana w `state.role`. Przejście na `captain` przy `!state.captainUnlocked` wymaga `confirm('Tryb kapitana może pokazać wyniki z drugiego stołu. Kontynuować?')`, po czym flaga jest zapisywana w stanie.
 
-### Duplicate — zakładka „Wpis”
+### Duplicate — podzakładka „Wpis”
 - `renderDuplicate()` wywołuje `renderPlayers()`, `renderBoardStrip()`, `renderEntryForm()`, `renderScoreSheet()`, `renderDuplicateTotals()`.
 - `getCurrentBoard()` ogranicza `state.ui.currentBoard` do `1..boardsCount`.
 - `renderBoardStrip()` buduje przyciski `board-pill` (klasa `active` dla bieżącego, `done` gdy wpis swojego stołu istnieje lub w widoku kapitana oba stoły są wpisane).
-- `renderEntryForm()` pokazuje nr rozdania, założenia, rozdającego i etykietę stołu; wypełnia `entry-level`, `entry-strain`, `entry-dbl`, `entry-decl`, `entry-result`; liczy `contractToScore` do `entry-score`; w widoku kapitana wyłącza kontrolki i `entry-save-next`.
+- `renderEntryForm()` pokazuje nr rozdania, założenia, rozdającego i etykietę stołu; wypełnia grupy przycisków (`entry-level-group`, `entry-strain-group`, `entry-dbl-group`, `entry-decl-group`) oraz `entry-result` (select); blok `#entry-contract-details` (miano/kontra/rozgrywający) jest ukryty domyślnie i staje się widoczny po wybraniu poziomu 1–7; wybór `PASS` ukrywa go i resetuje wynik; liczy `contractToScore` do `entry-score`; w widoku kapitana wyłącza kontrolki i `entry-save-next`.
 - `readEntryFormToState()` (tylko poza widokiem kapitana) zapisuje pięć pól do `entry[getActiveTable()]` + `updatedAt` i `deviceId`, potem `saveState()`.
 - Zmiana któregokolwiek pola formularza wywołuje `readEntryFormToState()` i ponowny render; `entry-save-next` zapisuje i przechodzi do następnego rozdania; `entry-prev`/`entry-next` zmieniają `currentBoard`.
 
-### Duplicate — zakładka „Wynik”
+### Duplicate — podzakładka „Wynik”
 - `renderDuplicateTotals()` iteruje rozdania; kompletny = `contractToScore(entry.t1) !== null && contractToScore(entry.t2) !== null`; dla kompletnego `aImp = impFromDiff(s1 - s2)`, dodawane do `impA` (gdy >0) lub `impB` (gdy <0).
 - W widoku kapitana pokazuje `dup-imp-a/b`, `dup-vp-a/b`, liczbę kompletnych i linię różnicy; w widoku stołu wartościIMP/VP są zamaskowane (`—`), a linia pokazuje tylko `Twoje wpisy: x/y`. Licznik `dup-played-count` nadal pokazuje liczbę rozdań kompletnych.
 - `renderScoreSheet()` generuje tabelę „Pierniczek” (`#`, `Zał.`, `Rozd.`, `Stół 1`, `NS`, `Stół 2`, `NS`, `IMP A`). W widoku stołu własna kolumna pokazuje kontrakt i zapis NS, druga kolumna tylko `✓ wpisane` albo `—`, kolumna IMP A to `—`. Kliknięcie wiersza ustawia `currentBoard`, przełącza `dupSubtab = 'entry'` i renderuje ponownie.
 
-### Duplicate — zakładka „Mecz”
+### Duplicate — podzakładka „Mecz”
 - `setup-card`: nazwy drużyn (`dup-team-a`, `dup-team-b`), liczba rozdań (`dup-boards`), skala VP (`dup-vp-scale`), zawodnicy `p-t1-N/S/E/W` i `p-t2-N/S/E/W` (`bindPlayerInputs()`, `renderPlayers()` — w widoku stołu edytowalne są tylko pola własnego stołu).
 - `QR / połączenie`: `btn-new-match`, `btn-join-match`, `btn-show-join-qr`, `btn-show-qr`, `btn-import-results`.
 - `danger-card`: `btn-reset` z potwierdzeniem; `state = defaultState()` czyści **oba** tryby.
@@ -134,7 +134,7 @@ Każda funkcja zwraca `{ text, filename, csv }`. Tekst to wyrównane kolumny do 
 ## 9. PWA / offline
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; `sw.js` cache-first pozwala działać offline po pierwszym załadowaniu.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `sw.js`, bo cache-first nie odświeża starych plików bez zmiany nazwy cache. Obecnie `bridge-counter-v4`.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `sw.js`, bo cache-first nie odświeża starych plików bez zmian nazwy cache. Obecnie `bridge-counter-v12`.
 
 ## 10. Powiązane dokumenty
 

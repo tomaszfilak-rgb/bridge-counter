@@ -55,7 +55,7 @@ Zasady merge (`F-MERGE-*`) i opcja przyszłościowa auto-sync (`D-9`): [`SPEC.md
 
 ## Eksport / backup
 
-- Eksport pełnej tabelki wyników (podsumowanie + rozbicie per rozdanie).
+- Eksport pełnej tabelki wyników (podsumowanie + rozbicie per rozdanie). Wpisu ekstraktu z ekranu wynikowego nie ma już (usunięto z paska górnego); funkcje eksportu pozostają w `app.js` dla przyszłego przeniesienia.
 - Udostępnianie na telefonie: **WhatsApp / e-mail** przez Web Share API.
 - Fallback: kopiuj tekst, pobierz CSV.
 - Eksport/QR służy też jako backup (ochrona przed utratą danych przy problemie z urządzeniem).
@@ -67,7 +67,7 @@ Statyczna PWA bez buildu i backendu; cała logika w jednym `app.js`. Spis plikó
 ## Stan obecny
 
 Zaimplementowane:
-- duplicate 2 stoły / 8 graczy: zakładka **Wpis** (pojedyncze rozdanie, pasek numerów, założenia/rozdający 1–16), zakładka **Wynik** (IMP/VP w widoku kapitana + „Pierniczek”), zakładka **Mecz** (ustawienia, zawodnicy N/S/E/W, QR, reset);
+- duplicate 2 stoły / 8 graczy: nawigacja w pasku górnym (**Wpis** / **Wynik** / **Dane_meczu**), widoczna przy aktywnym meczu; ekran wpisu (pojedyncze rozdanie, pasek numerów, założenia/rozdający 1–16), ekran wyników (IMP/VP w widoku kapitana + „Pierniczek”), dane meczu (ustawienia, zawodnicy N/S/E/W, QR, reset);
 - widok milton (PC, oczekiwany zapis, IMP, tabela referencyjna);
 - wpis wyniku (PASS/kontrakt/rezultat), auto-save w `localStorage`;
 - role Stół 1 / Stół 2 / Kapitan z ostrzeżeniem i ograniczeniem widoczności;

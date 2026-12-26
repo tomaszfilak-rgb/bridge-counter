@@ -20,12 +20,17 @@ Instrukcje dla OpenCode i innych agentów kodujących w `/home/tfilak/Project/br
 
 - Nie ma `package.json` ani buildu. Istnieje lekki zestaw testów scoringu w `tests/scoring.test.js` (Node bez zależności, ze stubem DOM); przy zmianie zachowania rozszerzaj go, szczególnie dla scoringu, stanu meczu i synchronizacji; nie wprowadzaj ciężkiej infrastruktury testowej.
 - Dostępne sprawdzenia:
-  - `node tests/scoring.test.js`
-  - `node --check app.js`
+  - `node tests/scoring.test.js` — uruchamiaj **tylko po zmianach w kodzie** (scoring.js, app.js, logika stanu), nigdy samej modyfikacji `SPEC.md`.
+  - `node --check app.js` — sprawdzenie składni `app.js`, uruchamiaj po modyfikacjach plików JS.
   - `python3 -m http.server 8000` + ręczny smoke test w przeglądarce (mobile viewport): wpis rozdania, zakładki Wpis/Wynik/Mecz i „Pierniczek”, ostrzeżenie kapitana, prywatność widoku stołu, QR/Join/Import/Merge, eksport tekst/CSV, odświeżenie i odczyt z `localStorage`.
-  - po pushu na `main`: `https://tomaszfilak-rgb.github.io/bridge-counter/` (Pages buduje się z roota, bez buildu; `sw.js` cache-first wymaga zmiany `CACHE` przy aktualizacji assetów).
+    Uruchamiaj to ręcznie po każdej zmianie w kodzie, nie jako pracy tylko nad specyfikacją.
 - W raporcie wyraźnie napisz, co zostało przetestowane, a czego nie (np. skaner kamerą na realnym telefonie dotąd nie był testowany).
 
+### Kiedy uruchamić testy a kiedy pracę tylko nad specyfiką
+
+- **Praca tylko nad `SPEC.md`** (definiowanie nowych wymagań, doprecizowywanie akceptacji, decyzje architektoniczne): **nie uruchamiaj żadnych testów**. `SPEC.md` nie zawiera kodu, jego modyfikacja nie powinna wymuszać uruchamiania testów scoringu czy integracyjnych.
+- **Prace nad kodem** (zmiana `app.js`, `scoring.js`, UI, stan, QR, eksport): uruchom `node tests/scoring.test.js` oraz ręczny smoke test w przeglądarce, aby upewnić się, że istniejące zachowanie nie ucierpiało.
+- **Po każdej zmianie widocznego zachowania** (UI, nawigacja, scoring, stan lokalStorage): konieczny jest ręczny test w przeglądarce (mobile viewport), ponieważ testy Node bez DOM nie pokrywają wszystkich przypadków renderowania.
 ## Dokumentacja
 
 - Gdy zmieniają się wymagania lub zachowanie, zaktualizuj `SPEC.md`, `README.md` i `docs/architecture.md`; przy zmianie statusu zgłoszenia zaktualizuj `BACKLOG.md`.
