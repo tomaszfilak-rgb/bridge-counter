@@ -13,6 +13,28 @@ Tryby:
 - **Duplicate**: 2 stoły, 8 graczy, 4 pary, rozdania 1–16, wpis tylko wyniku; wynik porównawczy IMP/VP.
 - **Milton**: 1 stół, 4 graczy, wpis PC + wynik; rozliczenie IMP wg tabeli oczekiwanego zapisu.
 
+> **Status tego dokumentu (redesign workflow Duplicate):** sekcje oznaczone jako „(cel redesignu)” opisują docelowy stan UX dla zmiany „Score Entry + Match Data + Captain overview + score confirmation”. Nie oznaczają one wdrożenia w kodzie. Stan faktyczny implementacji pozostaje opisany w `docs/architecture.md`. Do czasu wdrożenia implementacja może nie spełniać nowych wymagań.
+
+### 1.1 Zasada UX (nadrzędna)
+
+- **Bridge Counter to aplikacja do liczenia brydża mobile-first, zoptymalizowana pod szybki i prosty wpis wyniku podczas gry. Nie jest to przede wszystkim panel zarządzania meczem.**
+- **Najważniejsze zadanie użytkownika**: szybkie i dokładne wpisanie wyniku bieżącego rozdania.
+- **Dwa główne obszary Duplicate (cel redesignu)**:
+  1. **Wpis wyniku (Score Entry)** — prosty, mobilny ekran roboczy do szybkiego wpisywania wyników rozdań.
+  2. **Dane meczu (Match Data)** — centralne miejsce zarządzania meczem: wymiana wyników między stołami, przegląd meczu, gracze, edycja danych rozdań.
+- Ekran aktywnej gry priorytetyzuje: numer bieżącego rozdania, nawigację poprzednie/następne rozdanie, formularz wpisu kontraktu i rezultatu oraz wyraźne potwierdzenie/feedback po zapisaniu wpisu.
+- Informacje drugorzędne i zarządzanie meczem pozostają dostępne, ale nie konkurują wizualnie z wpisem wyniku.
+
+**Ograniczenia (niezmienniki przy zmianach UX/UI):**
+- Nie usuwać istniejących funkcji scoringu ani nie zmieniać formuł/obliczeń.
+- Zachować przepływy Duplicate i Milton.
+- Zachować dane i kompatybilność `localStorage` (`bridge-counter-v2`, migracja z `bridge-counter-v1`).
+- Zachować mechanizmy QR dołączania i synchronizacji/merge (reuse, bez niepotrzebnej przebudowy).
+- Zachować funkcjonalność cofania/edycji wpisu, jeśli jest już zaimplementowana (np. edycja przez wybór rozdania / nawigację do wpisu).
+- Zachować eksport (tekst/CSV/share) i kompatybilność PWA/GitHub Pages/offline.
+- Nie dodawać backendu, kont, chmury ani synchronizacji realtime.
+- Import nigdy nie może po cichu nadpisać lokalnych wyników własnego stołu; konflikty muszą być jawne.
+
 ## 2. Aktorzy i role
 
 - **Kapitan stołu (Stół 1 / Stół 2)** — osoba wpisująca wyniki swojego stołu. Domyślnie pracuje w widoku stołu.
@@ -33,7 +55,21 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **F-EXP-2**: Udostępnienie przez Web Share API (WhatsApp/e-mail) gdy dostępne.
 - **F-EXP-3**: Fallback: kopiuj tekst, pobierz CSV.
 
-### 3.2 Ekran startowy (Home / Onboarding) i przepływy (UX)
+### 3.1a Aktywny ekran gry — wpis wyniku (priorytet UX)
+
+- **F-UX-1 (zadanie główne)**: Najważniejszym zadaniem jest szybkie i dokładne wpisanie wyniku bieżącego rozdania. Ekran aktywnej gry jest widokiem domyślnym/prymarnym podczas rozgrywki.
+- **F-UX-2 (priorytet treści na ekranie aktywnej gry)**: Na pierwszym planie muszą być widoczne (bez konieczności szukania): numer bieżącego rozdania, nawigacja poprzednie/następne rozdanie, formularz wpisu kontraktu i rezultatu oraz wyraźne potwierdzenie/feedback po zapisaniu wpisu (np. aktualizacja zapisu NS i statusu rozdania; akcja „Zapisz i następne” jako jawny krok przejścia).
+- **F-UX-3 (mobile-first layout)**: Ekran aktywnej gry jest zoptymalizowany pod smartfon: minimalna pionowa przestrzeń i brak wizualnego szumu, formularz wpisu łatwo dostępny bez nadmiernego przewijania, czytelne etykiety i odpowiednio duże kontrolki dotykowe.
+- **F-UX-4 (brak technicznych detali w widoku wpisu)**: Informacje techniczne (np. `matchId`, `deviceId`, identyfikatory wewnętrzne, surowe metadane synchronizacji) nie są wyświetlane w widoku wpisu wyniku, chyba że są niezbędne do aktualnie wykonywanej akcji (np. diagnostyka QR w dedykowanym widoku/akcji).
+- **F-UX-5 (potwierdzenie zapisu)**: Po zapisaniu wpisu użytkownik otrzymuje natychmiastowy, jednoznaczny feedback (zaktualizowany zapis/wartość wynikowa oraz widoczny status rozdania). Feedback nie może wymagać przejścia do innego ekranu.
+- **F-UX-6 (powrót z Match Data)**: Powrót z ekranu Match Data do Score Entry przywraca dokładnie tę samą boardę i stan formularza, który użytkownik posiadał przed nawigacją. Stan formularza (kontrakt, wynik) pozostaje nienaruszony.
+- **F-UX-7 (przejście do następnej boardy po potwierdzeniu)**: Po potwierdzeniu zapisu w module score confirmation, naciśnięcie „Next board” otwiera formularz wpisu kolejnej boardy bezpośrednio (bez konieczności manualnego wybierania rozdań).
+
+- **F-NAV-1a (Score Entry — obszar priorytetowy)**: Ekran wpisu wyniku to prosty, mobilny ekran roboczy skupiony na szybkim wpisywaniu wyników. Zawiera: numer bieżącego rozdania, formularz kontraktu (poziom, miano, kontra, rozdający, wynik), wyraźne przyciski zapisu oraz jedną widoczną akcję przechodzącą do Match Data. Nie wyświetla przycisków QR, importu, zarządzania graczami ani zarządzania planszą bezpośrednio na tym ekranie.
+- **F-NAV-1b (Match Data — obszar zarządzania)**: Dedykowany ekran Match Data dostępny z Score Entry jako jawna akcja. Nie jest wyświetlany domyślnie na ekranie wpisu; dostępny przez przełącznik lub przycisk „Mecz Data”.
+- **F-NAV-6 (kompaktowe potwierdzenie zapisu)**: Po zapisaniu wyniku wyświetlany jest kompaktowy podsumowanie (modal), który zawiera numer boardu, kontrakt, deklaranta, wynik oraz obliczony wynik. Użytkownik może go edytować lub potwierdzić. Po potwierdzeniu modal zmienia się w podsumowanie zapisanej wyniku. Po naciśnięciu „Next board” modal zamyka się a otwiera formularz kolejnej boardy.
+
+### 3.2 Ekran startowy (Home / Onboarding), nawigacja i przepływy (UX)
 
 #### Terminologia i rozróżnienie trybów
 - **Duplicate (Mecz)**: Rozgrywka dwustołowa (Stół 1 i Stół 2), porównanie wyników w IMP i VP.
@@ -48,6 +84,18 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
   4. **Dołącz do meczu** (Join a Match – wyłącznie dla Duplicate).
 - Akcja „Kontynuuj” jest kontekstowa i wyświetla typ oraz pierwotną datę i godzinę rozpoczęcia gry (np. `Continue Duplicate match from 25 Dec 2026, 18:30` lub `Continue Milton session from 25 Dec 2026, 18:30`).
 - Wznowienie przywraca poprzedni stan (zapisane wyniki, konfigurację, graczy) bez utraty danych. Jeśli brak zapisanej gry, przycisk Kontynuuj jest ukryty lub nieaktywny. Rozpoczęcie nowej gry nie nadpisuje starej bez ostrzeżenia / potwierdzenia.
+
+#### Nawigacja i hierarchia widoków
+- **F-NAV-1 (prosta i przewidywalna)**: Nawigacja jest prosta i przewidywalna; użytkownik zawsze rozumie, gdzie jest (aktywny mecz/sesja vs. Home) i jak wrócić do wpisu.
+- **F-NAV-2 (wpis = widok główny)**: Wpis wyniku jest widokiem głównym podczas rozgrywki (Duplicate: zakładka „Wpis”; Milton: ekran sesji z formularzem/tabelą wpisu).
+- **F-NAV-3 (wyniki/podsumowanie = widoki drugorzędne)**: Wyniki i podsumowanie meczu są widokami drugorzędnymi (Duplicate: „Wynik”, „Pierniczek”), dostępne celowo, bez dominowania nad wpisem.
+- **F-NAV-4 (ustawienia/zarządzanie = podrzędne)**: Ustawienia i zarządzanie meczem (konfiguracja, składy, QR/połączenie, eksport/backup, akcje destrukcyjne) są dostępne bez zajmowania istotnej przestrzeni ekranu wpisu; umieszczane w sekcji/ekranie drugorzędnym (np. „Mecz”/ustawienia) lub za jawną akcją.
+- **F-NAV-5 (Home nie niszczy gry)**: Powrót do Home nie kasuje i nie resetuje bieżącej gry. Z Home można wznowić grę przez „Kontynuuj”. Rozpoczęcie nowej gry lub dołączenie wymaga jawnego potwierdzenia, gdy nadpisuje lokalny stan.
+
+#### Progressive disclosure (ujawnianie stopniowe)
+- Informacje i kontrolki drugorzędne pozostają dostępne, ale są wizualnie podporządkowane wpisowi wyniku (nie konkurują z formularzem wpisu).
+- Przykłady elementów drugorzędnych: `matchId` i `deviceId`, konfiguracja meczu, ustawienia zaawansowane, rzadziej używane akcje zarządzania (QR/połączenie, eksport/backup, reset danych).
+- Takie elementy nie powinny być domyślnie eksponowane na ekranie aktywnego wpisu; są dostępne przez jawne przejście (np. do „Mecz”/ustawień lub dedykowanego dialogu).
 
 #### Przepływ: Nowy mecz Duplicate (New Duplicate Match flow)
 - **Krok 1 — Konfiguracja meczu**: Nazwy drużyn (np. Drużyna A / Drużyna B), liczba rozdań (1–16), skala VP (20 lub 30).
@@ -68,12 +116,178 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **Krok 3 — Konfiguracja stołu**: Przypisanie urządzenia do Stołu 2, umożliwienie Stół 2 wpisania własnych graczy bez rekonfiguracji całego meczu.
 - **Krok 4 — Start**: Otwarcie istniejącego meczu Duplicate na Stole 2. Dołączenie nie usuwa istniejących lokalnych wyników w sposób niekontrolowany; w przypadku konfliktu danych obowiązują reguły scalania i ostrzeżenia.
 
+#### Sekcja 3.3: Ekran Match Data (cel redesignu) — obszar zarządzania meczem
+Ekran Match Data dostępny jest z Score Entry jako dedykowana akcja. Organizuje się go w cztery sekcje:
+
+**A. Result exchange (Wymiana wyników)**
+
+*Share our table's results (QR)*
+- Generowanie kodu QR zawierającego aktualne wyniki stołu (dane matchId, tableId, lista BoardResult).
+- Pozwolenie drugiemu stołowi na zeskanowanie kodu i zaimportowanie wyników.
+- Zawiera identyfikację meczu, identyfikację stołu oraz wszystkie dostępne wyniki rozdań.
+- Generowanie danych QR z ostatnio zapisanej stanu.
+- Możliwość wygenerowania zaktualizowanego kodu QR po poprawkach.
+
+*Import the other table's results (QR)*
+- Skanowanie lub import kodu QR wygenerowanego przez drugie stoły.
+- Pokazanie podglądu danych przed ich zastosowaniem.
+- Import wyników drugiego stołu bez nadpisywania własnych wyników stołu.
+- Bezpieczne obsługiwanie powtórzonych importów.
+- Wykrywanie i jasne raportowanie konfliktów lub niekompatybilnych danych.
+- Zachowanie istniejącego mechanizmu wymiany QR; nieprzewidywana przebudowa.
+
+**B. Match overview (Podsumowanie meczu)**
+- Dostęp do porównania wyników obu stołów.
+- Obliczenia IMP na rozdanie po rozdaniu.
+- Ogółem wyników meczu i VP (jeśli dostępne).
+- Kapitanowski podgląd postępu meczu.
+
+**C. Players (Zarządzanie zawodnikami)**
+- Każdy stół zarządza swoimi własnymi zawodnikami.
+- Zmiana nazwisk po rozpoczęciu gry nie tworzy nowego meczu ani nie kasuje zapisanych wyników.
+- Zachowanie istniejącej zachowania danych i synchronizacji.
+
+**D. Boards (Rozdania)**
+- Możliwość przeglądu i edycji danych rozdań oraz wcześniej wpisanych wyników.
+- Możliwość poprawiania błędów.
+- Zachowanie istniejących obliczeń punktowych.
+- Jasne odróżnianie niegranych rozdań, rozdań w toku i completed boardów.
+
+**Captain overview – board progress (Podgląd kapitana – postęp rozdania)**
+- Dedykowany widok przeglądający status każdego rozdania na obu stołach.
+- Kapitan widzi:
+  - które boards_complete na Stole 1,
+  - które boards_complete na Stole 2,
+  - które boards in progress,
+  - które boards nie zostały jeszcze rozegrane,
+  - które wyniki są dostępne lokalnie, a które zaimportowane z drugiego stołu.
+- Kompaktowa tabela/listingu z oddzielnymi statusami dla Stołu 1 i Stołu 2.
+- Bez implikowania wiedzy w czasie rzeczywistym dotyczącej aktywności na drugim stole.
+- Bez live synchronization – pokazano tylko informacje dostępne z zaimportowanych lub lokalnie przechowywanych danych.
+- Nie ujawnianie niedostępnych wyników ani kontraktów.
+- Jasne odróżnienie między boardem bez zapisanego wyniku a boardem znanym jako niegrany, jeśli model danych nie może niezawodnie określić różnicy.
+
+#### Przepływ: Dołącz do meczu Duplicate (Join a Match flow)
+- Dostępne wyłącznie dla Duplicate.
+- **Krok 1 — Dołączenie (Join)**: Skanowanie kodu QR lub wklejenie/import kodu dołączenia (zgodnie z mechanizmem payloadu QR).
+- **Krok 2 — Potwierdzenie (Confirm)**: Wyświetlenie tożsamości meczu i konfiguracji z prośbą o potwierdzenie przed zastosowaniem.
+- **Krok 3 — Konfiguracja stołu**: Przypisanie urządzenia do Stołu 2, umożliwienie Stół 2 wpisania własnych graczy bez rekonfiguracji całego meczu.
+- **Krok 4 — Start**: Otwarcie istniejącego meczu Duplicate na Stole 2. Dołączenie nie usuwa istniejących lokalnych wyników w sposób niekontrolowany; w przypadku konfliktu danych obowiązują reguły scalania i ostrzeżenia.
+
 #### Zarządzanie zawodnikami (Player management)
 - Zarządzanie graczami jest powiązane z widokiem stołu / sesji, a nie z początkowym wizardem organizatora Duplicate.
 - Duplicate: Każdy stół niezależnie zarządza swoimi zawodnikami (Stół 1: NS/EW, Stół 2: NS/EW).
 - Milton: Pojedynczy stół zarządza parami NS i EW.
 - Zmiana nazwisk zawodników po rozpoczęciu gry nie tworzy nowego meczu/sesji ani nie kasuje wyników.
 - Informacje o zawodnikach są uwzględniane w eksporcie i synchronizacji QR, aby podsumowanie Duplicate identyfikowało graczy z obu stołów. Conflict resolution (różnice danych): zachowanie deterministyczne / jawna integracja (last-write-wins lub uzupełnienie pustych).
+- Zarządzanie zawodnikami jest funkcją drugorzędną: dostępne, ale wizualnie podporządkowane wpisowi wyniku (zgodnie z progresywnym ujawnianiem).
+
+#### Flow: Score confirmation (Kompaktowe potwierdzenie zapisu)
+
+Proponowany przepływ:
+
+1. Wpisz kontrakt i wynik.
+2. Naciśnij **Save result**.
+3. Wyświetlona zostanie kompaktowa modalka pokazująca tylko kluczowe informacje:
+   - Numer boardu.
+   - Kontrakt.
+   - Deklarant.
+   - Wynik (np. +1 lub -2).
+   - Obliczony wynik.
+4. Użytkownik może edytować lub potwierdzić.
+5. Po potwierdzeniu wynik jest zapisany, a ta sama modalka zmienia się w podsumowanie zapisanej wyniku.
+6. Wyświetlono wynik drugiego stołu i porównanie IMP (jeśli dostępne).
+7. Jeśli wynik drugiego stołu jest niedostępny, wyświetlono krótki status oczekiwania bez blokowania użytkownika.
+8. Jasna akcja **Next board** – po naciśnięciu modal się zamyka a otwiera formularz kolejnej boardy.
+
+> **Milton compatibility**: Ten sam przepływ potwierdzenia używamy w Milton, ale bez porównywania drugiego stołu (brak sekcji porównania IMP).
+
+**Important**:
+- Nie wprowadzaj dwóch modal.
+- Przepływ musi być szybki, mobilny i nie powodować podwójnych zapisów.
+- Obsługa ostatniej boardy z specjalną obsługą (po ostatniej boardzie akcja „Next board” kończy zapis i wraca do widoku startu lub listy rozdań).
+
+#### Nawigacja i stan zachowania
+
+- **Score Entry jest głównym ekrem roboczym**.
+- **Match Data jest oddzielnym obszarem zarządzania**.
+- Powrót z Match Data przywraca dokładnie tę samą boardę i stan, który użytkownik posiadał przed nawigacją.
+- Przejście do następnej boardy po potwierdzeniu otwiera formularz entry kolejnej boardy bezpośrednio.
+- Unikaj zbędnych poziomów nawigacji i duplicated controls.
+- Zrób główną akcję oczywistą na każdym ekranie.
+
+#### Kompatybilność z Miltonem
+
+- Zachowaj prostszy przepływ Miltona.
+- Nie wprowadzaj drugiego stołu QR exchange ani podglądu kapitana dwóch stołów do Miltona.
+- Wiuś ponownie kompaktowy przepływ potwierdzenia zapisu, gdzie jest to odpowiednie.
+- Zachowaj istniejącą funkcjonalność punktowania i eksportu Milton.
+
+#### Wymagania techniczne
+
+- Zachowaj istniejącą logikę punktowania Duplicate i Milton.
+- Zachowaj obliczenia IMP i VP.
+- Zachowaj istniejące generowanie i importowanie kodów QR, gdzie jest to możliwe.
+- Zachowaj kompatybilność lokalnego przechowywania, PWA i GitHub Pages.
+- Nie wprowadzaj backendu, kont, chmury ani synchronizacji na żywo.
+- Unikaj zbędnego refaktoringu.
+- Import nigdy nie może po cichu nadpisać wyników lokalnego stołu; konflikty muszą być jawne.
+- Zachowaj kompatybilność z istniejącymi zapisanych meczami.
+- Zachowaj istniejącą funkcjonalność eksportu.
+
+#### Wymagane testy
+
+Dodawaj lub aktualizuj testy pokrywające:
+
+- Nawigacja między Score Entry a Match Data.
+- Przywrócenie wcześniej wybranego rozdania po powrocie z Match Data.
+- Generowanie i importowanie QR w obie strony.
+- Import wyników bez nadpisywania danych lokalnego stołu.
+- Powtarzalne importy i obsługa konfliktów.
+- Porównanie meczu i obliczenia IMP.
+- Podgląd kapitana i rozróżnienie statusów boardów.
+- Edycja nazwisk zawodników i wyników rozdań.
+- Potwierdzenie zapisu, edycja i zapis.
+- Dostępność i brak wyników drugiego stołu.
+- Nawigacja do następnej boardy i zachowanie przy ostatniej boardy.
+- Kompatybilność z Miltonem.
+
+Rozróżnianie źródeł statycznych od rzeczywistych testów end-to-end w przeglądarce.
+
+### 9. Decyzje architektoniczne
+
+- **D-1 (zdecydowane)**: PWA, mobile-first; brak publikacji w sklepach.
+- **D-2 (zdecydowane)**: hosting statyczny GitHub Pages (darmowy, HTTPS), brak własnego serwera.
+- **D-3 (zdecydowane)**: MVP bez backendu; sync/merge przez QR/kod.
+- **D-4 (zdecydowane)**: dane lokalne w `localStorage` (`bridge-counter-v2`, migracja z `bridge-counter-v1`) + auto-zapis + eksport/backup; IndexedDB pozostaje opcją przyszłościową.
+- **D-5 (zdecydowane)**: obie osoby mogą być kapitanami; widok kapitana dostępny po ostrzeżeniu.
+- **D-6 (zdecydowane)**: Milton = 1 urządzenie, lokalnie.
+- **D-7 (zaimplementowane)**: format payloadu QR to kompaktowy JSON (bez base64url), z fallbackiem kod tekstowy / plik JSON; rozmiar QR ograniczany przez generator.
+- **D-8 (zaimplementowane)**: vendored `qrcode-generator@1.4.4` + `jsqr@1.4.0`, z fallbackiem ręcznym; bez zależności zewnętrznych w runtime.
+- **D-10 (redesign workflow Duplicate)**: nowe struktury Score Entry i Match Data, nawigacja, QR exchange, captain overview, score confirmation flow i preserved state – dokumentowane w tym SPEC.md jako cel redesignu; implementacja ma miejsce po akceptacji specyfikacji.
+- **D-9 (przyszłość, poza MVP)**: opcjonalny auto-sync backend (np. Supabase/Firebase) bez zmiany modelu danych/scoringu.
+- **D-11 (poza zakresem)**: dodatkowe formaty QR, zaawansowana synchronizaция, tryby turniejowe.
+
+### 10. Powiązane dokumenty
+
+- **Stan faktyczny implementacji**: `docs/architecture.md`.
+- **Otwarte zgłoszenia i plany prac**: `BACKLOG.md`.
+- **Zasady rozwoju i workflow**: `AGENTS.md`.
+
+### 11. Poza zakresem MVP
+
+- Backend realtime, konta, logowanie.
+- Publikacja w App Store / Google Play.
+- Ruch par (Howell/Mitchell), >2 stoły, turnieje.
+- Wpis kart/rozkładów.
+- Matchpointy.
+- Automatyczne rozwiązywanie konfliktów edycji poza last-write-wins.
+- Zarządzanie graczami jest powiązane z widokiem stołu / sesji, a nie z początkowym wizardem organizatora Duplicate.
+- Duplicate: Każdy stół niezależnie zarządza swoimi zawodnikami (Stół 1: NS/EW, Stół 2: NS/EW).
+- Milton: Pojedynczy stół zarządza parami NS i EW.
+- Zmiana nazwisk zawodników po rozpoczęciu gry nie tworzy nowego meczu/sesji ani nie kasuje wyników.
+- Informacje o zawodnikach są uwzględniane w eksporcie i synchronizacji QR, aby podsumowanie Duplicate identyfikowało graczy z obu stołów. Conflict resolution (różnice danych): zachowanie deterministyczne / jawna integracja (last-write-wins lub uzupełnienie pustych).
+- Zarządzanie zawodnikami jest funkcją drugorzędną: dostępne, ale wizualnie podporządkowane wpisowi wyniku (zgodnie z progresywnym ujawnianiem).
 
 ### 3.3 Duplicate
 - **F-DUP-1**: Konfiguracja meczu: nazwy drużyn, liczba rozdań (1–16), skala VP.
@@ -86,6 +300,7 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **F-DUP-6**: Suma IMP i VP liczona wyłącznie z rozdań kompletnych.
 - **F-DUP-7**: Status per rozdanie: `brak / wpisany stół 1 / wpisany stół 2 / kompletny`.
 - **F-DUP-8**: Widok kapitana pokazuje pełną tabelę i wynik meczu (IMP/VP) dla rozdań kompletnych.
+- **F-DUP-9**: Opcjonalne uzupełnianie nazwisk graczy: W widoku "Wpis" (entry screen) pojawia się możliwość dodania lub edycji nazwisk graczy przy obu stołach. Jest to krok dodawany (non-mandatory) — brakujące nazwy nie blokują kontynuacji wpisywania wyników. Zmiana nazwisk po rozpoczęciu rozdania nie tworzy nowego meczu ani nie kasuje zapisanych wyników (zgodnie z zasadą §85 i F-DATA-3).
 
 ### 3.3 Milton
 - **F-MIL-1**: Konfiguracja: nazwy par, liczba rozdań.
@@ -117,6 +332,7 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **F-DATA-2**: Dane przetrwają zamknięcie apki i restart urządzenia (storage przeglądarki: IndexedDB lub localStorage).
 - **F-DATA-3**: Użytkownik może wykonać backup (eksport/QR/kod) i przywrócić/importować stan.
 - **F-DATA-4**: Aplikacja nie zależy od ciągłego połączenia internetowego po pierwszym załadowaniu (PWA offline przez service worker).
+- **F-DATA-5**: Nawigacja w obrębie aplikacji (w tym powrót do Home) nie usuwa bieżącego stanu meczu/sesji; stan pozostaje dostępny do „Kontynuuj” do czasu jawnego resetu/nowej gry potwierdzonej przez użytkownika.
 
 ## 4. Wymagania prywatności (widoczność)
 
@@ -127,6 +343,7 @@ Założenie produktu: obie osoby wpisujące są kapitanami. Przełączenie do wi
 - **P-5**: Po świadomym przełączeniu do widoku kapitana użytkownik może zobaczyć scalone/kompletne wyniki (to zamierzony wyjątek).
 - **P-6**: Suma IMP/VP liczona i prezentowana tylko z rozdań kompletnych.
 - **P-7**: Milton nie ma widoku drugiego stołu (lokalny).
+- **P-8 (progressive disclosure / prywatność kontekstowa)**: Identyfikatory techniczne (`matchId`, `deviceId`) i metadane synchronizacji nie są pokazywane na ekranie wpisu wyniku. Mogą być dostępne w kontekście akcji zarządzania/synchronizacji (np. QR/diagnostyka), gdzie są potrzebne.
 
 ## 5. Model danych (logiczny)
 

@@ -26,6 +26,7 @@ const defaultState = () => ({
   role: 't1', // t1 | t2 | captain
   captainUnlocked: false,
   matchId: uid('m'),
+  createdAt: new Date().toISOString(),
   ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: false },
   duplicate: {
     teamA: 'Drużyna A',
@@ -62,9 +63,11 @@ function loadState() {
     }
     if (!raw) return defaultState();
     const s = JSON.parse(raw);
+    const hadCreatedAt = !!(s && s.createdAt);
     const merged = mergeDeep(defaultState(), s);
     if (!merged.deviceId) merged.deviceId = uid('d');
     if (!merged.matchId) merged.matchId = uid('m');
+    if (!hadCreatedAt) merged.createdAt = null;
     if (!merged.duplicate.players) merged.duplicate.players = { t1:{N:'',S:'',E:'',W:''}, t2:{N:'',S:'',E:'',W:''} };
     merged.duplicate.players.t1 = normalizePlayers(merged.duplicate.players.t1);
     merged.duplicate.players.t2 = normalizePlayers(merged.duplicate.players.t2);
@@ -234,11 +237,32 @@ function renderEntryForm() {
   ['entry-level','entry-strain','entry-dbl','entry-decl','entry-result'].forEach(id => { const n=el(id); if(n) n.disabled = disabled; });
   el('entry-hint').textContent = isCaptainView()
     ? 'W widoku kapitana edycja jest wyłączona. Przełącz na Stół 1/2, aby wpisać wynik.'
-    : `Wpisujesz jako ${active === 't1' ? 'Stół 1' : 'Stół 2'}. Wynik drugiego stołu pozostaje ukryty.`;
+    : `Stół ${active === 't1' ? '1' : '2'} • rozdanie ${b}/${Number(state.duplicate.boardsCount)}. Zapis jest automatyczny.`;
+  const fb = el('entry-save-feedback');
+  if (fb) {
+    clearTimeout(saveFeedbackTimer);
+    if (disabled) { fb.textContent = ''; fb.classList.remove('visible', 'muted-state'); }
+    else {
+      fb.textContent = hasContractData(c) ? 'Wpis zapisany lokalnie.' : 'Wybierz kontrakt, aby zapisać wynik.';
+      fb.classList.add('visible', 'muted-state');
+    }
+  }
   el('entry-save-next').disabled = disabled;
 }
 
 function setSelect(id, val) { const e = el(id); if (e) e.value = val; }
+
+let saveFeedbackTimer = null;
+function showSaveFeedback(msg) {
+  const node = el('entry-save-feedback');
+  if (!node) return;
+  if (isCaptainView()) { node.textContent = ''; node.classList.remove('visible', 'muted-state'); return; }
+  node.textContent = msg;
+  node.classList.add('visible');
+  node.classList.remove('muted-state');
+  clearTimeout(saveFeedbackTimer);
+  saveFeedbackTimer = setTimeout(() => { node.classList.add('muted-state'); node.textContent = 'Zapisano lokalnie.'; }, 1800);
+}
 
 function readEntryFormToState() {
   if (isCaptainView()) return;
@@ -539,6 +563,7 @@ function bindSetup() {
       renderBoardStrip();
       renderScoreSheet();
       renderDuplicateTotals();
+      showSaveFeedback('Zapisano automatycznie.');
     });
   });
   el('entry-prev').addEventListener('click', () => { const b=getCurrentBoard(); if (b>1) { state.ui.currentBoard=b-1; saveState(); renderBoardStrip(); renderEntryForm(); renderScoreSheet(); } });
@@ -549,6 +574,7 @@ function bindSetup() {
     if (state.ui.currentBoard < max) state.ui.currentBoard += 1;
     saveState();
     renderBoardStrip(); renderEntryForm(); renderScoreSheet(); renderDuplicateTotals();
+    showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
   });
 
   el('role-select').addEventListener('change', (e) => {
@@ -633,13 +659,47 @@ function bindPlayerInputs() {
         state.duplicate.playersUpdatedAt = state.duplicate.playersUpdatedAt || {};
         state.duplicate.playersUpdatedAt[table] = new Date().toISOString();
         saveState();
+        renderPlayers();
       });
     }
+  }
+
+  // Inline reminder inputs on the entry screen (current table only)
+  for (const seat of ['N','S','E','W']) {
+    const inp = el(`entry-p-${seat}`);
+    if (!inp) continue;
+    inp.addEventListener('input', (e) => {
+      if (!isTableView()) return;
+      const table = getActiveTable();
+      state.duplicate.players[table][seat] = e.target.value;
+      state.duplicate.playersUpdatedAt = state.duplicate.playersUpdatedAt || {};
+      state.duplicate.playersUpdatedAt[table] = new Date().toISOString();
+      saveState();
+      renderPlayers();
+    });
+  }
+
+  const btn = el('btn-fill-names');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const box = el('player-name-inline');
+      if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      btn.textContent = (box && box.style.display !== 'none') ? 'Ukryj' : 'Uzupełnij';
+      const first = el('entry-p-N');
+      if (first && !first.disabled && box && box.style.display !== 'none') first.focus();
+    });
   }
 }
 
 function renderPlayers() {
   const d = state.duplicate;
+  const teamA = d.teamA || 'Drużyna A';
+  const teamB = d.teamB || 'Drużyna B';
+  const t1ns = el('players-t1-ns-team'); if (t1ns) t1ns.textContent = teamA;
+  const t1ew = el('players-t1-ew-team'); if (t1ew) t1ew.textContent = teamB;
+  const t2ns = el('players-t2-ns-team'); if (t2ns) t2ns.textContent = teamB;
+  const t2ew = el('players-t2-ew-team'); if (t2ew) t2ew.textContent = teamA;
+
   for (const table of ['t1','t2']) {
     for (const seat of ['N','S','E','W']) {
       const inp = el(`p-${table}-${seat}`);
@@ -651,13 +711,55 @@ function renderPlayers() {
     const box = el(`players-${table}-box`);
     if (box) box.style.opacity = (isCaptainView() || (isTableView() && getActiveTable() === table)) ? '1' : '0.7';
   }
+
+  // Inline entry-screen reminder for the current table only
+  const reminder = el('player-name-reminder');
+  const inlineBox = el('player-name-inline');
+  const inlineTitle = el('player-name-inline-title');
+  const inlineTeams = el('player-name-inline-teams');
+  const btn = el('btn-fill-names');
+  const showForCurrentTable = state.mode === 'duplicate' && isTableView();
+  const active = getActiveTable();
+  const missing = ['N','S','E','W'].some(seat => !((d.players?.[active]?.[seat] || '').trim()));
+  const nsTeam = active === 't1' ? teamA : teamB;
+  const ewTeam = active === 't1' ? teamB : teamA;
+
+  if (reminder) reminder.style.display = showForCurrentTable && missing ? 'block' : 'none';
+  if (inlineTitle) inlineTitle.textContent = `Nazwiska graczy (${active === 't1' ? 'Stół 1' : 'Stół 2'})`;
+  if (inlineTeams) inlineTeams.textContent = `Para NS: ${nsTeam} • Para EW: ${ewTeam}`;
+  if (btn) {
+    btn.style.display = showForCurrentTable && missing ? 'inline-flex' : 'none';
+    btn.textContent = (inlineBox && inlineBox.style.display !== 'none') ? 'Ukryj' : 'Uzupełnij';
+  }
+  if (inlineBox && (!showForCurrentTable || !missing)) inlineBox.style.display = 'none';
+
+  for (const seat of ['N','S','E','W']) {
+    const inp = el(`entry-p-${seat}`);
+    if (!inp) continue;
+    inp.value = d.players?.[active]?.[seat] || '';
+    inp.disabled = !showForCurrentTable;
+  }
+}
+
+function formatMatchStart(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function updateRoleUI() {
   const sel = el('role-select');
   if (sel) sel.value = state.role;
   const meta = el('match-meta');
-  if (meta) meta.textContent = `Mecz: ${state.matchId} • Urządzenie: ${state.deviceId.slice(0,8)}`;
+  if (meta) {
+    if (state.mode === 'milton') meta.textContent = 'Sesja lokalna';
+    else {
+      const who = isCaptainView() ? 'Widok kapitana' : (state.role === 't1' ? 'Stół 1' : 'Stół 2');
+      const when = formatMatchStart(state.createdAt);
+      meta.textContent = when ? `${who} • ${when}` : `${who} • szybki wpis wyników`;
+    }
+  }
   const note = el('role-note');
   const roleCard = el('role-card');
   const isHome = state.mode === 'home';
@@ -667,8 +769,8 @@ function updateRoleUI() {
   }
   if (note) {
     if (state.mode === 'milton') note.textContent = 'Milton jest trybem lokalnym (1 urządzenie).';
-    else if (isCaptainView()) note.textContent = 'Widok kapitana: widać scalone wyniki. Edycja wyników w widoku Stół 1/2.';
-    else note.textContent = `Wpisujesz jako ${state.role === 't1' ? 'Stół 1' : 'Stół 2'}. Wyniki drugiego stołu są ukryte do czasu kompletności rozdania.`;
+    else if (isCaptainView()) note.textContent = 'Widok kapitana: pełne wyniki po świadomym przełączeniu. Wpis wraca w widoku stołu.';
+    else note.textContent = `Wpisujesz jako ${state.role === 't1' ? 'Stół 1' : 'Stół 2'}. Wyniki drugiego stołu są ukryte do kompletności rozdania.`;
   }
 }
 
@@ -779,6 +881,7 @@ function newMatch() {
   if (!confirm('Założyć nowy mecz? Wyczyści to bieżące rozdania na tym urządzeniu.')) return;
   const d = state.duplicate;
   state.matchId = uid('m');
+  state.createdAt = new Date().toISOString();
   state.role = 't1';
   state.captainUnlocked = false;
   d.boards = {};
@@ -927,6 +1030,11 @@ function applyJoinPayload(payload) {
   state.duplicate.vpScale = Number(m.vpScale) || 20;
   state.duplicate.boards = {};
   state.duplicate.players = { t1:{N:'',S:'',E:'',W:''}, t2:{N:'',S:'',E:'',W:''} };
+  state.ui = state.ui || {};
+  state.ui.lastActiveMode = 'duplicate';
+  state.ui.dupSubtab = 'entry';
+  state.ui.currentBoard = 1;
+  state.ui.onboarded = true;
   saveState();
   renderAll();
   applyMode();
@@ -1269,6 +1377,8 @@ function saveWizardSettings() {
     state.mode = 'duplicate';
     state.ui = state.ui || {};
     state.ui.lastActiveMode = 'duplicate';
+    state.ui.dupSubtab = 'entry';
+    state.ui.currentBoard = 1;
     state.matchId = flowTarget.matchId || state.matchId;
     state.createdAt = flowTarget.createdAt || state.createdAt || new Date().toISOString();
     state.role = el('wizard-role').value;

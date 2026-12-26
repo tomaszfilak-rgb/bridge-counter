@@ -31,21 +31,26 @@
     <section class="card role-card" id="role-card">
       <div class="role-row">
         <div>
-          <h2 id="role-title">Mecz</h2>
-          <p class="muted" id="match-meta">Mecz lokalny.</p>
+          <h2 id="role-title">Aktywny mecz</h2>
+          <p class="muted" id="match-meta">Szybki wpis wyników.</p>
         </div>
         <div class="role-actions">
           <button id="btn-setup-match" class="btn btn-ghost" title="Ustawienia i skład">Ustawienia meczu</button>
-          <label class="field-label" for="role-select">Widok
-            <select id="role-select" class="input">
-              <option value="t1">Stół 1 (wpis)</option>
-              <option value="t2">Stół 2 (wpis)</option>
-              <option value="captain">Kapitan (wyniki)</option>
-            </select>
-          </label>
+          <details class="role-more">
+            <summary class="btn btn-ghost role-more-summary">Widok / rola</summary>
+            <div class="role-more-body">
+              <label class="field-label" for="role-select">Widok
+                <select id="role-select" class="input">
+                  <option value="t1">Stół 1 (wpis)</option>
+                  <option value="t2">Stół 2 (wpis)</option>
+                  <option value="captain">Kapitan (wyniki)</option>
+                </select>
+              </label>
+              <p class="muted small-note" id="role-note">Widok stołu pokazuje tylko Twoje wpisy.</p>
+            </div>
+          </details>
         </div>
       </div>
-      <p class="muted small-note" id="role-note">Widok stołu pokazuje tylko Twoje wpisy.</p>
     </section>
 
     <!-- HOME / WELCOME MODE -->
@@ -87,7 +92,23 @@
       </nav>
 
       <div class="subpanel active" id="dup-sub-entry">
-        <div class="card">
+        <div class="card entry-focus-card">
+          <div id="player-name-reminder" class="player-reminder" style="display:none;">
+            <div class="player-reminder-row">
+              <span class="muted">Brakuje nazwisk graczy (opcjonalne).</span>
+              <button id="btn-fill-names" class="btn btn-ghost player-reminder-btn" type="button">Uzupełnij</button>
+            </div>
+            <div id="player-name-inline" style="display:none; margin-top:10px;">
+              <div class="muted" id="player-name-inline-title" style="margin-bottom:4px;">Nazwiska graczy (Ten stół)</div>
+              <div class="muted" id="player-name-inline-teams" style="margin-bottom:8px;"></div>
+              <div class="players-grid" style="grid-template-columns:repeat(4, minmax(0,1fr));">
+                <label class="field-label">N (NS)<input id="entry-p-N" class="input" placeholder="N"></label>
+                <label class="field-label">S (NS)<input id="entry-p-S" class="input" placeholder="S"></label>
+                <label class="field-label">E (EW)<input id="entry-p-E" class="input" placeholder="E"></label>
+                <label class="field-label">W (EW)<input id="entry-p-W" class="input" placeholder="W"></label>
+              </div>
+            </div>
+          </div>
           <div class="entry-head">
             <button id="entry-prev" class="btn btn-ghost nav-btn" aria-label="Poprzednie">‹</button>
             <div class="entry-center">
@@ -102,6 +123,7 @@
         <div class="card entry-card">
           <h2>Wpis wyniku</h2>
           <p class="muted" id="entry-hint">Wybierz kontrakt i rezultat. Zapis jest automatyczny.</p>
+          <p class="save-feedback" id="entry-save-feedback" aria-live="polite">Zapisano automatycznie.</p>
           <div class="entry-form">
             <div class="entry-row">
               <label class="field-label">Poziom
@@ -217,21 +239,23 @@
           </div>
           <div class="players-section">
             <div class="players-table" id="players-t1-box">
-              <div class="players-title">Stół 1 — zawodnicy <span class="muted">(A: NS, B: EW)</span></div>
+              <div class="players-title">Stół 1 — zawodnicy</div>
+              <div class="pair-hint" style="margin:0 0 8px;">NS = <span id="players-t1-ns-team">Drużyna A</span> • EW = <span id="players-t1-ew-team">Drużyna B</span></div>
               <div class="players-grid">
-                <label class="field-label">N<input id="p-t1-N" class="input" placeholder="N"></label>
-                <label class="field-label">S<input id="p-t1-S" class="input" placeholder="S"></label>
-                <label class="field-label">E<input id="p-t1-E" class="input" placeholder="E"></label>
-                <label class="field-label">W<input id="p-t1-W" class="input" placeholder="W"></label>
+                <label class="field-label">N (NS)<input id="p-t1-N" class="input" placeholder="N"></label>
+                <label class="field-label">S (NS)<input id="p-t1-S" class="input" placeholder="S"></label>
+                <label class="field-label">E (EW)<input id="p-t1-E" class="input" placeholder="E"></label>
+                <label class="field-label">W (EW)<input id="p-t1-W" class="input" placeholder="W"></label>
               </div>
             </div>
             <div class="players-table" id="players-t2-box">
-              <div class="players-title">Stół 2 — zawodnicy <span class="muted">(B: NS, A: EW)</span></div>
+              <div class="players-title">Stół 2 — zawodnicy</div>
+              <div class="pair-hint" style="margin:0 0 8px;">NS = <span id="players-t2-ns-team">Drużyna B</span> • EW = <span id="players-t2-ew-team">Drużyna A</span></div>
               <div class="players-grid">
-                <label class="field-label">N<input id="p-t2-N" class="input" placeholder="N"></label>
-                <label class="field-label">S<input id="p-t2-S" class="input" placeholder="S"></label>
-                <label class="field-label">E<input id="p-t2-E" class="input" placeholder="E"></label>
-                <label class="field-label">W<input id="p-t2-W" class="input" placeholder="W"></label>
+                <label class="field-label">N (NS)<input id="p-t2-N" class="input" placeholder="N"></label>
+                <label class="field-label">S (NS)<input id="p-t2-S" class="input" placeholder="S"></label>
+                <label class="field-label">E (EW)<input id="p-t2-E" class="input" placeholder="E"></label>
+                <label class="field-label">W (EW)<input id="p-t2-W" class="input" placeholder="W"></label>
               </div>
             </div>
           </div>
