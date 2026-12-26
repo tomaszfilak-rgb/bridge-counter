@@ -2,6 +2,29 @@
 
 Instrukcje dla OpenCode i innych agentów kodujących w `/home/tfilak/Project/bridge-counter`.
 
+## Task size and scope
+
+### Small tasks
+Examples: CSS adjustments, HTML layout changes, labels, spacing, minor UI improvements.
+- Inspect only files directly related to the requested change.
+- Do not read the entire SPEC.md, BACKLOG.md or docs/architecture.md.
+- Do not create a detailed implementation plan.
+- Make the smallest possible change.
+- Do not modify unrelated files.
+- Do not refactor or improve anything else.
+- Run only checks relevant to the change.
+- Give a short report.
+If the task is limited to CSS, prefer CSS-only changes.
+
+### Medium and large tasks
+Follow the existing full workflow in AGENTS.md, including specification review, planning, testing and documentation where appropriate.
+- Keep all existing project rules and compatibility requirements.
+- Do not delete or weaken existing safety rules.
+- Do not rewrite the entire AGENTS.md.
+- Avoid duplicating existing instructions.
+- Resolve any conflicts between the new rules and existing instructions so that small tasks do not accidentally trigger the full workflow.
+- Preserve the document's Polish language.
+
 ## Zanim zmienisz kod
 
 1. Przeczytaj `SPEC.md` oraz `docs/architecture.md` (stan faktyczny implementacji), a gdy zadanie wynika ze zgłoszenia — odpowiedni wpis w `BACKLOG.md`.
