@@ -67,7 +67,7 @@ Statyczna PWA bez buildu i backendu; cała logika w jednym `app.js`. Spis plikó
 ## Stan obecny
 
 Zaimplementowane:
-- duplicate 2 stoły / 8 graczy: nawigacja w pasku górnym (**Wpis** / **Wynik** / **Dane_meczu**), widoczna przy aktywnym meczu; ekran wpisu (pojedyncze rozdanie, pasek numerów, założenia/rozdający 1–16), ekran wyników (IMP/VP w widoku kapitana + „Pierniczek”), dane meczu (ustawienia, zawodnicy N/S/E/W, QR, reset);
+- duplicate 2 stoły / 8 graczy: nawigacja w pasku górnym (**Wpis** / **Wynik** / **Dane meczu**), widoczna przy aktywnym meczu; ekran wpisu (pojedyncze rozdanie, pasek numerów, założenia/rozdający 1–16), ekran wyników (IMP/VP w widoku kapitana + „Pierniczek”), dane meczu (ustawienia, zawodnicy N/S/E/W, QR, reset);
 - widok milton (PC, oczekiwany zapis, IMP, tabela referencyjna);
 - wpis wyniku (PASS/kontrakt/rezultat), auto-save w `localStorage`;
 - role Stół 1 / Stół 2 / Kapitan z ostrzeżeniem i ograniczeniem widoczności;

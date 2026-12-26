@@ -27,6 +27,7 @@ body {
 .header {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
   margin-bottom: 18px;
+  border-radius: var(--radius);
 }
 .eyebrow {
   margin: 0 0 4px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
@@ -299,6 +300,91 @@ select.input { cursor: pointer; }
 .entry-outcome-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .entry-nav-row { margin-top: 16px; display:flex; }
 .entry-nav-row .btn { width: 100%; min-height: 48px; font-size: 16px; }
+
+/* Compact horizontal navigation row for score entry */
+.compact-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  /* Prevent horizontal scroll */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Make each child shrink-to-fit but not grow beyond available space */
+.compact-nav-row > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Prev/Next navigation buttons - compact */
+.compact-nav-row .nav-btn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-size: 16px;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+/* Board number display - clickable, center-aligned */
+.compact-nav-row .board-number {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  min-width: 48px;
+  text-align: center;
+}
+
+/* Vulnerability badge */
+.compact-nav-row .badge-vul {
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+/* Dealer chip */
+.compact-nav-row .dealer-chip {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: #666;
+  font-weight: 600;
+  margin-left: 3px;
+  white-space: nowrap;
+}
+
+/* Board selector overlay */
+.board-selector-overlay {
+  position: fixed;
+  z-index: 2000;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.board-selector-overlay .board-selector-item {
+  padding: 6px 12px;
+  margin: 2px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+.board-selector-overlay .board-selector-item:hover,
+.board-selector-overlay .board-selector-item.selected {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.board-selector-overlay .board-selector-item.active {
+  background: var(--green);
+  color: #fff;
+}
 
 /* entry form choice buttons (click groups instead of dropdowns) */
 .entry-choice-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }

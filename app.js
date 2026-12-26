@@ -190,8 +190,9 @@ function getCurrentBoard() {
 }
 
 function renderBoardStrip() {
-  const d = state.duplicate;
   const strip = el('board-strip');
+  if (!strip) return; // strip removed from DOM; board selection via clickable number
+  const d = state.duplicate;
   strip.innerHTML = '';
   const cur = getCurrentBoard();
   const active = getActiveTable();
@@ -209,17 +210,35 @@ function renderBoardStrip() {
 function renderEntryForm() {
   const b = getCurrentBoard();
   const d = state.duplicate;
+  const maxB = Number(d.boardsCount) || 1;
   const meta = getBoardMeta(b);
   const active = getActiveTable();
   const entry = ensureBoardEntry('duplicate', b);
   const c = entry[active] || emptyContract();
 
-  el('entry-board-num').textContent = b;
+  // Update board number display (clickable for direct selection)
+  const boardNumEl = el('entry-board-num');
+  if (boardNumEl) {
+    boardNumEl.textContent = `Board ${b}/${maxB}`;
+    // Make board number clickable for direct selection
+    boardNumEl.onclick = (e) => {
+      e.stopPropagation();
+      // Show small board selector
+      showBoardSelector(b, maxB);
+    };
+    boardNumEl.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showBoardSelector(b, maxB);
+      }
+    };
+  }
+
   const vul = el('entry-vul');
   vul.textContent = VUL_LABELS[meta.vulnerability];
   vul.className = `badge-vul ${VUL_CLASSES[meta.vulnerability]}`;
-  el('entry-dealer').textContent = `Rozd. ${meta.dealer}`;
-  el('entry-table-label').textContent = isCaptainView() ? 'Widok kapitana (tylko odczyt)' : (active === 't1' ? 'Stół 1' : 'Stół 2');
+  el('entry-dealer').textContent = meta.dealer;
+  // Table label removed from here; visible in application header already
 
   // fill form
   setEntryChoice('level', c.level || '');
@@ -240,13 +259,13 @@ function renderEntryForm() {
   if (resSel) resSel.disabled = disabled;
   el('entry-hint').textContent = isCaptainView()
     ? 'W widoku kapitana edycja jest wyłączona. Przełącz na Stół 1/2, aby wpisać wynik.'
-    : `Stół ${active === 't1' ? '1' : '2'} • rozdanie ${b}/${Number(state.duplicate.boardsCount)}. Zapis jest automatyczny.`;
+    : 'Wybierz kontrakt i rezultat.';
   const fb = el('entry-save-feedback');
   if (fb) {
     clearTimeout(saveFeedbackTimer);
     if (disabled) { fb.textContent = ''; fb.classList.remove('visible', 'muted-state'); }
     else {
-      fb.textContent = hasContractData(c) ? 'Wpis zapisany lokalnie.' : 'Wybierz kontrakt, aby zapisać wynik.';
+      fb.textContent = hasContractData(c) ? 'Wpis zapisany.' : 'Wybierz kontrakt, aby zapisać wynik.';
       fb.classList.add('visible', 'muted-state');
     }
   }
@@ -298,7 +317,7 @@ function showSaveFeedback(msg) {
   node.classList.add('visible');
   node.classList.remove('muted-state');
   clearTimeout(saveFeedbackTimer);
-  saveFeedbackTimer = setTimeout(() => { node.classList.add('muted-state'); node.textContent = 'Zapisano lokalnie.'; }, 1800);
+  saveFeedbackTimer = setTimeout(() => { node.classList.add('muted-state'); node.textContent = 'Zapisano.'; }, 1800);
 }
 
 function readEntryFormToState() {
@@ -719,6 +738,13 @@ function applyMode() {
     if (b) b.style.display = showTopNav ? '' : 'none';
   });
 
+  // Show/hide the entire top bar header (Aktywny mecz + role + match meta)
+  // only in duplicate mode; hide it on the home screen.
+  const header = document.querySelector('.app .header');
+  if (header) {
+    header.style.display = showTopNav ? '' : 'none';
+  }
+
   // When leaving Match Data mode, reset subtab state
   if (!state.ui.matchDataVisible || isHome) {
     state.ui.mdSubtab = 'exchange';
@@ -887,6 +913,81 @@ function updateRoleUI() {
     // Append date/time if available
     if (when) meta.textContent += ` • ${when}`;
   }
+}
+
+/**
+ * Show a small board number selector for direct board selection.
+ * Renders a temporary inline selector beneath the entry head.
+ */
+function showBoardSelector(currentBoard, maxBoard) {
+  const existing = document.querySelector('.board-selector-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'board-selector-overlay';
+  overlay.style.position = 'absolute';
+  overlay.style.left = el('entry-board-num')?.offsetLeft + 'px' || '0';
+  overlay.style.top = (el('entry-board-num')?.offsetTop || 0) + el('entry-board-num')?.offsetHeight + 4 + 'px';
+  overlay.style.zIndex = '1000';
+  overlay.style.background = '#fffdf9';
+  overlay.style.border = '1px solid #d8ddd3';
+  overlay.style.borderRadius = '14px';
+  overlay.style.padding = '8px';
+  overlay.style.minWidth = '120px';
+  overlay.style.boxShadow = '0 8px 24px rgba(31, 42, 31, 0.06)';
+  overlay.style.fontFamily = 'inherit';
+
+  const html = [
+    `<div style="font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:700;">Wybierz rozdanie</div>`,
+    `<div style="display:flex; flex-direction:column; gap:2px;">`
+  ];
+  for (let b = 1; b <= maxBoard; b++) {
+    const sel = b === currentBoard
+      ? `style="background:var(--green); color:#fff; border-radius:4px;"`
+      : `style="border:1px solid var(--line); border-radius:4px; padding:2px 6px;"`
+    html.push(`<div ${sel} class="board-selector-item" data-board="${b}" style="cursor:pointer;${sel}">${b}</div>`);
+  }
+  html.push('</div>');
+  html.push(`<div style="margin-top:6px; font-size:11px; color:var(--muted);"><span style="float:left;">Anuluj: Esc</span><span style="float:right; margin-right:-4px;">Zapisz: Enter</span></div>`);
+  overlay.innerHTML = html.join('');
+
+  // Add click handlers for board selection
+  overlay.querySelectorAll('.board-selector-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const newBoard = Number(item.dataset.board);
+      state.ui.currentBoard = newBoard;
+      saveState();
+      renderBoardStrip();
+      renderEntryForm();
+      renderScoreSheet();
+      renderDuplicateTotals();
+      // Remove overlay after selection
+      overlay.remove();
+    });
+    // Also handle Enter key
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const newBoard = Number(item.dataset.board);
+        state.ui.currentBoard = newBoard;
+        saveState();
+        renderBoardStrip();
+        renderEntryForm();
+        renderScoreSheet();
+        renderDuplicateTotals();
+        overlay.remove();
+      }
+    });
+  });
+
+  // Handle Escape to close
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      overlay.remove();
+    }
+  });
+
+  document.body.appendChild(overlay);
 }
 
 /* ---------- QR / sync ---------- */

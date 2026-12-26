@@ -15,18 +15,18 @@
 <!-- Top bar: Home + Aktywny mecz + navigation buttons -->
     <header class="header" style="padding: 6px 0; margin-bottom: 0; border-bottom: 1px solid var(--line); background: var(--card);">
       <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-        <button id="btn-goto-home" class="btn btn-ghost" style="padding: 6px 12px; font-size: 12px;">Start / Home</button>
-
         <div style="flex: 1; min-width: 0;">
-          <h2 id="role-title" style="margin: 0 0 4px; font-size: 14px;">Aktywny mecz</h2>
+          <h2 id="role-title" style="margin: 0 0 4px 12px; font-size: 14px;">Aktywny mecz</h2>
           <p id="match-meta" class="muted" style="margin: 0; font-size: 12px;">Szybki wpis wyników.</p>
         </div>
 
         <div style="display: flex; gap: 4px;">
           <button id="top-wpis" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 60px;">Wpis</button>
           <button id="top-wyniki" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 60px;">Wyniki</button>
-          <button id="top-dane" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 80px;">Dane_meczu</button>
+          <button id="top-dane" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 80px;">Dane meczu</button>
         </div>
+
+        <button id="btn-goto-home" class="btn btn-ghost" style="padding: 6px 12px; font-size: 12px; margin-left: auto; border-radius: var(--radius);">Ekran startowy</button>
       </div>
     </header>
 
@@ -86,21 +86,21 @@
               </div>
             </div>
           </div>
-          <div class="entry-head">
+          <!-- Compact horizontal navigation row: prev/board/next/vuln/dealer -->
+          <div class="entry-head compact-nav-row" role="navigation" aria-label="Nawigacja rozdania">
             <button id="entry-prev" class="btn btn-ghost nav-btn" aria-label="Poprzednie">‹</button>
-            <div class="entry-center">
-              <div class="entry-board">Rozdanie <span id="entry-board-num">1</span></div>
-              <div class="entry-meta"><span id="entry-vul" class="badge-vul vul-none">—</span><span id="entry-dealer" class="dealer-chip">N</span><span id="entry-table-label" class="entry-table-label"></span></div>
-            </div>
+            <div class="board-number" id="entry-board-num" role="button" tabindex="0" aria-label="Wybierz rozdanie">Board 1/8</div>
             <button id="entry-next" class="btn btn-ghost nav-btn" aria-label="Następne">›</button>
+            <span id="entry-vul" class="badge-vul vul-none">—</span>
+            <span id="entry-dealer" class="dealer-chip">N</span>
           </div>
-          <div class="board-strip" id="board-strip"></div>
+          <!-- Board strip removed; board selection is via the clickable board number -->
         </div>
 
         <div class="card entry-card">
           <h2>Wpis wyniku</h2>
-          <p class="muted" id="entry-hint">Wybierz kontrakt i rezultat. Zapis jest automatyczny.</p>
-          <p class="save-feedback" id="entry-save-feedback" aria-live="polite">Zapisano automatycznie.</p>
+          <p class="muted" id="entry-hint">Wybierz kontrakt i rezultat.</p>
+          <p class="save-feedback" id="entry-save-feedback" aria-live="polite">Zapisano.</p>
           <div class="entry-actions">
             <button id="entry-btn-match-data" class="btn btn-ghost">Dane meczu</button>
           </div>
