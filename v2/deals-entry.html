@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#075B3C">
+  <title>Bridge Counter V2 – Wpis wyniku</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='48' height='48' fill='%23075B3C'/%3E%3C/text x='50%' y='50%' fill='%23fff' font-size='18' font-weight='bold' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <h1>Bridge Counter</h1>
+        <div class="eyebrow">V2 – Wpis wyniku</div>
+      </div>
+      <div class="top-nav">
+        <button class="btn btn-ghost" id="home-link">Strona główna</button>
+        <button class="btn btn-ghost" id="match-data-link">Dane meczu</button>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main>
+      <!-- No active match message -->
+      <div class="no-match" id="no-match">
+        <h2>Brak aktywnego meczu</h2>
+        <p>Najpierw założyć mecz na ekranie startowym lub zaimportować istniejący.</p>
+      </div>
+
+      <!-- Deals Entry Screen -->
+      <div class="entry-screen" id="deals-entry" style="display:none;">
+        <!-- Active match information -->
+        <div class="match-info">
+          <div class="row">
+            <span class="label">Mecz</span>
+            <span class="value" id="match-name">—</span>
+          </div>
+          <div class="row">
+            <span class="label">Po partii</span>
+            <span class="badge-vul" id="entry-vul">—</span>
+            <span class="dealer-chip" id="entry-dealer">N</span>
+          </div>
+        </div>
+
+        <!-- Deal navigation -->
+        <div class="deal-nav">
+          <button class="nav-btn btn btn-ghost" id="entry-prev" aria-label="Poprzednie">&lt;</button>
+          <div class="board-number" id="entry-board-num">Board 1/8</div>
+          <button class="nav-btn btn btn-ghost" id="entry-next" aria-label="Następne">&gt;</button>
+          <span class="badge-vul" id="entry-vul-mobile">—</span>
+          <span class="dealer-chip" id="entry-dealer-mobile">N</span>
+        </div>
+
+        <!-- Result entry card -->
+        <div class="entry-card">
+          <h2>Wpis wyniku</h2>
+          <p class="muted" id="entry-hint">Wybierz kontrakt i rezultat.</p>
+
+          <div class="entry-form">
+            <!-- Contract level -->
+            <div class="contract-row">
+              <span class="field-label">Poziom</span>
+              <div class="level-group" id="entry-level-group" role="radiogroup" aria-label="Poziom">
+                <button type="button" class="choice pass" data-value="PASS">PASS</button>
+                <button type="button" class="choice" data-value="1">1</button>
+                <button type="button" class="choice" data-value="2">2</button>
+                <button type="button" class="choice" data-value="3">3</button>
+                <button type="button" class="choice" data-value="4">4</button>
+                <button type="button" class="choice" data-value="5">5</button>
+                <button type="button" class="choice" data-value="6">6</button>
+                <button type="button" class="choice" data-value="7">7</button>
+              </div>
+            </div>
+
+            <!-- Contract details (strain, double, declarer) - shown when level is selected -->
+            <div id="entry-contract-details" class="entry-contract-details" hidden>
+              <div class="contract-row">
+                <span class="field-label">Miano</span>
+                <div class="strain-group" id="entry-strain-group" role="radiogroup" aria-label="Miano">
+                  <button type="button" class="choice suit" data-value="C" aria-label="Trefl">♣</button>
+                  <button type="button" class="choice suit red-suit" data-value="D" aria-label="Karo">♦</button>
+                  <button type="button" class="choice suit red-suit" data-value="H" aria-label="Kier">♥</button>
+                  <button type="button" class="choice suit" data-value="S" aria-label="Pik">♠</button>
+                  <button type="button" class="choice suit nt" data-value="NT" aria-label="Bez atu">NT</button>
+                </div>
+                <span class="field-label">Kontra</span>
+                <div class="dbl-group" id="entry-dbl-group" role="radiogroup" aria-label="Kontra">
+                  <button type="button" class="choice" data-value="">bez</button>
+                  <button type="button" class="choice x" data-value="X">X</button>
+                  <button type="button" class="choice xx" data-value="XX">XX</button>
+                </div>
+              </div>
+
+              <div class="contract-row">
+                <span class="field-label">Rozgrywał</span>
+                <div class="decl-group" id="entry-decl-group" role="radiogroup" aria-label="Rozgrywający">
+                  <button type="button" class="choice player" data-value="N">N</button>
+                  <button type="button" class="choice player" data-value="E">E</button>
+                  <button type="button" class="choice player" data-value="S">S</button>
+                  <button type="button" class="choice player" data-value="W">W</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Result -->
+            <div class="contract-row">
+              <span class="field-label">Wynik</span>
+              <select id="entry-result" class="result-select">
+                <option value="">—</option>
+                <option value="=">=</option>
+                <option value="+1">+1</option>
+                <option value="+2">+2</option>
+                <option value="+3">+3</option>
+                <option value="+4">+4</option>
+                <option value="+5">+5</option>
+                <option value="+6">+6</option>
+                <option value="-1">-1</option>
+                <option value="-2">-2</option>
+                <option value="-3">-3</option>
+                <option value="-4">-4</option>
+                <option value="-5">-5</option>
+                <option value="-6">-6</option>
+                <option value="-7">-7</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Score preview -->
+          <div class="score-preview">
+            <span class="label">Zapis (NS)</span>
+            <span class="value" id="entry-score">—</span>
+          </div>
+
+          <!-- Main button -->
+          <button class="main-btn" id="entry-save-next">Zapisz i następne</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script src="js/deals-entry.js"></script>
+</body>
+</html>

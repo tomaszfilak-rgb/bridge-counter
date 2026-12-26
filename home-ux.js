@@ -25,10 +25,8 @@ function initHomeFlows() {
   const btnHome = el('btn-goto-home');
   if (btnHome) {
     btnHome.addEventListener('click', () => {
-      if (state.mode && state.mode !== 'home') {
-        state.ui = state.ui || {};
-        state.ui.lastActiveMode = state.mode;
-      }
+      state.ui = state.ui || {};
+      state.ui.lastActiveMode = state.mode;
       state.mode = 'home';
       saveState();
       applyMode();
