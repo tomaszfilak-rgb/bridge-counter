@@ -81,6 +81,7 @@ main { margin-top: 16px; }
 .vul-ns { background: #ffeef0; color: #b33a2b; }
 .vul-ew { background: #ffeef0; color: #b33a2b; }
 .vul-none { background: #eef2ee; color: #557055; }
+.vul-both { background: #ffe2e2; color: #9b2b2b; }
 
 /* Result entry form */
 .entry-form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
@@ -92,9 +93,7 @@ main { margin-top: 16px; }
 /* Level buttons */
 .level-group { display: flex; gap: 4px; flex-wrap: wrap; }
 .level-group .choice { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
-.level-group .choice.selected { background: var(--green); color: #fff; border-color: var(--green); }
 .level-group .choice.pass { background: #e2e6e2; }
-.level-group .choice.pass.selected { background: #4a5a4d; color: #fff; }
 
 /* Strain buttons */
 .strain-group { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -105,7 +104,7 @@ main { margin-top: 16px; }
 
 /* Double buttons */
 .dbl-group { display: flex; gap: 4px; flex-wrap: wrap; }
-.dbl-group .choice { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: picker; }
+.dbl-group .choice { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .dbl-group .choice.x { min-width: 40px; }
 .dbl-group .choice.xx { min-width: 44px; }
 
@@ -113,6 +112,11 @@ main { margin-top: 16px; }
 .decl-group { display: flex; gap: 4px; flex-wrap: wrap; }
 .decl-group .choice { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .decl-group .choice.player { min-width: 32px; }
+
+/* Selected choice across all groups (level, strain, double, declarer) */
+.entry-form .choice.selected { background: var(--green); color: #fff; border-color: var(--green); }
+.entry-form .choice.pass.selected { background: #4a5a4d; color: #fff; border-color: #4a5a4d; }
+.entry-form .choice.red-suit.selected { color: #fff; }
 
 /* Result selector */
 .result-select { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); font-size: 14px; min-height: 40px; width: 100%; }
@@ -146,3 +150,709 @@ main { margin-top: 16px; }
 .save-feedback { margin: -2px 0 8px; font-size: 12px; color: var(--green); font-weight: 600; min-height: 1.2em; opacity: 0.95; }
 .save-feedback.muted-state { color: var(--muted); font-weight: 500; }
 .save-feedback:not(.visible) { visibility: hidden; }
+
+/* ==========================================================================
+   Active Duplicate screen (v2/deals-entry.html)
+   Scoped to .deals-page so other screens keep their existing appearance.
+   ========================================================================== */
+.deals-page {
+  --page-bg: #F8F5E9;
+  --page-card: #FFFDF6;
+  --page-cream: #FCF8EC;
+  --page-soft: #E7F0D8;
+  --page-green: #075B3C;
+  --page-deep: #06452F;
+  --page-ink: #202522;
+  --page-muted: #62645F;
+  --page-line: #E3E7DB;
+  --page-shadow: 0 8px 22px rgba(6, 69, 47, 0.07), 0 1px 3px rgba(6, 69, 47, 0.05);
+  --page-radius: 18px;
+  background: var(--page-bg);
+  color: var(--page-ink);
+}
+
+.deals-page [hidden] { display: none !important; }
+
+.deals-page .app {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 12px 20px;
+}
+
+.deals-page .icon { width: 22px; height: 22px; display: block; }
+.deals-page main { margin-top: 10px; }
+
+/* Compact forest-green header */
+.deals-page .header {
+  margin-bottom: 0;
+  padding: 10px 12px;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+  border-radius: 16px;
+  background: linear-gradient(140deg, var(--page-green) 0%, var(--page-deep) 100%);
+  box-shadow: 0 6px 16px rgba(6, 69, 47, 0.18);
+}
+
+.deals-page .header-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+
+.deals-page .brand-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  background: rgba(231, 240, 216, 0.15);
+  color: var(--page-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.deals-page .brand-mark .icon { width: 21px; height: 21px; }
+
+.deals-page .brand-text { min-width: 0; }
+.deals-page .brand-text h1 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--page-card);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deals-page .brand-text p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+  color: rgba(231, 240, 216, 0.82);
+}
+
+.deals-page .header-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+.deals-page .icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 253, 246, 0.12);
+  color: var(--page-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.deals-page .icon-btn .icon { width: 19px; height: 19px; }
+.deals-page .icon-btn:hover { background: rgba(255, 253, 246, 0.22); }
+
+.deals-page .header-pill {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--page-soft);
+  color: var(--page-deep);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.deals-page .header-pill:hover { background: #F1F7E5; }
+
+/* Active match card */
+.deals-page .match-info {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: var(--page-radius);
+  background: var(--page-cream);
+  border: 1px solid rgba(6, 69, 47, 0.05);
+  box-shadow: var(--page-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deals-page .active-match-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+.deals-page .round-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 50%;
+  background: var(--page-green);
+  color: var(--page-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -2px 6px rgba(6, 69, 47, 0.35);
+}
+.deals-page .round-icon .icon { width: 23px; height: 23px; }
+
+.deals-page .active-match-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--page-ink);
+  white-space: nowrap;
+}
+.deals-page .match-meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--page-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deals-page .match-badges { display: flex; gap: 7px; flex: 0 0 auto; }
+.deals-page .match-badge {
+  min-width: 60px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: var(--page-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+}
+.deals-page .badge-label {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--page-muted);
+  white-space: nowrap;
+}
+.deals-page .match-badge .badge-vul,
+.deals-page .match-badge .dealer-chip {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--page-deep);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Board navigation card */
+.deals-page .deal-nav {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: var(--page-radius);
+  background: var(--page-card);
+  border: 1px solid rgba(6, 69, 47, 0.05);
+  box-shadow: var(--page-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+.deals-page .deal-nav .nav-btn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--page-soft);
+  color: var(--page-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.deals-page .deal-nav .nav-btn .icon { width: 20px; height: 20px; }
+.deals-page .deal-nav .nav-btn:hover:not(:disabled) { background: #D8E7C2; }
+.deals-page .deal-nav .nav-btn:disabled { opacity: 0.45; cursor: default; }
+.deals-page .deal-nav .board-number {
+  flex: 1 1 auto;
+  max-width: 200px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--page-ink);
+}
+
+/* Result entry card */
+.deals-page .entry-card {
+  padding: 16px;
+  border-radius: var(--page-radius);
+  background: var(--page-card);
+  border: 1px solid rgba(6, 69, 47, 0.05);
+  box-shadow: var(--page-shadow);
+}
+.deals-page .entry-card-head { display: flex; align-items: center; gap: 12px; }
+.deals-page .entry-card-title { min-width: 0; }
+.deals-page .entry-card-title h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--page-ink);
+}
+.deals-page .entry-card-title .muted {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--page-muted);
+}
+.deals-page .entry-divider { height: 1px; margin: 14px 0; background: var(--page-line); }
+
+.deals-page .entry-form { display: flex; flex-direction: column; gap: 12px; margin-top: 0; }
+.deals-page .contract-row { display: flex; flex-direction: column; gap: 6px; }
+.deals-page .contract-row .field-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--page-muted);
+  letter-spacing: 0.02em;
+}
+
+.deals-page .level-group {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.deals-page .strain-group,
+.deals-page .dbl-group,
+.deals-page .decl-group { display: flex; flex-wrap: nowrap; gap: 5px; }
+
+.deals-page .entry-form .choice {
+  min-width: 0;
+  height: 38px;
+  padding: 0 4px;
+  border: 1px solid #DCE3D3;
+  border-radius: 10px;
+  background: var(--page-card);
+  color: var(--page-ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.deals-page .level-group .choice { font-size: 13px; }
+.deals-page .level-group .choice.pass { font-size: 11px; background: #F2F5EA; }
+.deals-page .strain-group .choice { flex: 1 1 0; font-size: 16px; }
+.deals-page .strain-group .choice.nt { font-size: 13px; }
+.deals-page .dbl-group .choice { flex: 1 1 0; font-size: 13px; }
+.deals-page .decl-group .choice { flex: 1 1 0; font-size: 14px; }
+
+.deals-page .entry-form .choice.selected,
+.deals-page .entry-form .choice.pass.selected {
+  background: var(--page-green);
+  border-color: var(--page-green);
+  color: var(--page-card);
+}
+.deals-page .entry-form .choice.red-suit { color: #A63A2B; }
+.deals-page .entry-form .choice.red-suit.selected { color: var(--page-card); }
+
+.deals-page .result-select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #DCE3D3;
+  border-radius: 11px;
+  background: var(--page-soft);
+  color: var(--page-deep);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Score summary panel */
+.deals-page .score-preview {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--page-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.deals-page .score-preview .label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--page-muted);
+}
+.deals-page .score-preview .value {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--page-deep);
+}
+.deals-page .score-positive { color: var(--page-green); }
+.deals-page .score-negative { color: #9B3B2E; }
+.deals-page .score-zero { color: var(--page-ink); }
+
+.deals-page .save-feedback {
+  margin: 10px 0 0;
+  min-height: 16px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.deals-page .main-btn {
+  margin-top: 12px;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--page-green);
+  color: var(--page-card);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 14px rgba(7, 91, 60, 0.22);
+  cursor: pointer;
+}
+.deals-page .main-btn .icon { width: 18px; height: 18px; }
+.deals-page .main-btn:hover { background: var(--page-deep); }
+.deals-page .main-btn:active { background: #053B28; }
+
+/* Subtle card-suit decoration near the bottom */
+.deals-page .suit-decoration {
+  margin-top: 16px;
+  color: var(--page-soft);
+  opacity: 0.8;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.deals-page .suit-decoration svg { width: 100%; max-width: 320px; height: 48px; }
+
+@media (max-width: 380px) {
+  .deals-page .app { padding: 10px 10px 18px; }
+  .deals-page .header { padding: 9px 10px; }
+  .deals-page .brand-text h1 { font-size: 14px; }
+  .deals-page .header-pill { padding: 0 10px; font-size: 11px; }
+  .deals-page .match-info { padding: 10px 12px; gap: 8px; }
+  .deals-page .round-icon { width: 38px; height: 38px; flex: 0 0 38px; }
+  .deals-page .active-match-title { font-size: 14px; }
+  .deals-page .match-badge { min-width: 56px; padding: 5px 7px; }
+  .deals-page .entry-card { padding: 14px; }
+  .deals-page .level-group .choice { font-size: 12px; }
+  .deals-page .level-group .choice.pass { font-size: 10px; }
+}
+
+/* ==========================================================================
+   Home screen (v2/index.html) – visual design, scoped to .home-page
+   ========================================================================== */
+.home-page {
+  --page-bg: #F8F5E9;
+  --page-card: #FFFDF6;
+  --page-cream: #FCF8EC;
+  --page-soft: #E7F0D8;
+  --page-green: #075B3C;
+  --page-deep: #06452F;
+  --page-ink: #202522;
+  --page-muted: #62645F;
+  --page-line: #E3E7DB;
+  --page-shadow: 0 8px 22px rgba(6, 69, 47, 0.07), 0 1px 3px rgba(6, 69, 47, 0.05);
+  --page-radius: 18px;
+  --page-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --page-serif: "Iowan Old Style", "Palatino Nova", "Book Antiqua", Palatino, Georgia, serif;
+  background: var(--page-bg);
+  color: var(--page-ink);
+  font-family: var(--page-sans);
+}
+
+.home-page [hidden] { display: none !important; }
+.home-page .app { max-width: 420px; margin: 0 auto; padding: 12px 12px 16px; }
+.home-page .icon { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+.home-page main { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+.home-page .save-feedback {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--page-green);
+  text-align: center;
+}
+.home-page .save-feedback:not(.visible) { display: none; }
+
+/* Deep forest-green header */
+.home-page .header {
+  margin-bottom: 0;
+  padding: 10px 12px;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: nowrap;
+  border-radius: 16px;
+  background: linear-gradient(140deg, var(--page-green) 0%, var(--page-deep) 100%);
+  box-shadow: 0 6px 16px rgba(6, 69, 47, 0.18);
+}
+.home-page .header-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.home-page .brand-mark {
+  width: 40px; height: 40px; flex: 0 0 40px;
+  border-radius: 12px;
+  background: rgba(231, 240, 216, 0.15);
+  color: var(--page-soft);
+  display: flex; align-items: center; justify-content: center;
+}
+.home-page .brand-mark .icon { width: 24px; height: 24px; }
+.home-page .brand-text { min-width: 0; }
+.home-page .brand-eyebrow {
+  margin: 0 0 1px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(231, 240, 216, 0.85);
+  font-family: var(--page-sans);
+}
+.home-page .brand-text h1 {
+  margin: 0;
+  font-family: var(--page-serif);
+  font-size: 18px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--page-card);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-page .header-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(231, 240, 216, 0.6);
+  border-radius: 11px;
+  background: rgba(255, 253, 246, 0.06);
+  color: var(--page-card);
+  font-family: var(--page-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.home-page .header-export .icon { width: 16px; height: 16px; }
+.home-page .header-export:hover { background: rgba(231, 240, 216, 0.16); }
+
+/* Ivory welcome card */
+.home-page .home-welcome {
+  padding: 24px 18px 20px;
+  border-radius: 20px;
+  background: var(--page-card);
+  border: 1px solid rgba(6, 69, 47, 0.05);
+  box-shadow: var(--page-shadow);
+  text-align: center;
+}
+.home-page .welcome-eyebrow {
+  margin: 0 0 10px;
+  font-family: var(--page-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--page-green);
+}
+.home-page .welcome-title {
+  margin: 0 0 8px;
+  font-family: var(--page-serif);
+  font-size: 25px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--page-ink);
+}
+.home-page .welcome-desc {
+  margin: 0 auto;
+  max-width: 300px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--page-muted);
+}
+
+/* Prominent light-green continue inset */
+.home-page .home-continue {
+  margin-top: 18px;
+  padding: 15px 14px;
+  border-radius: 16px;
+  background: var(--page-soft);
+  border: 1px solid rgba(6, 69, 47, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 246, 0.7);
+  text-align: left;
+}
+.home-page .continue-title {
+  margin: 0 0 3px;
+  font-family: var(--page-serif);
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--page-deep);
+}
+.home-page .home-date {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--page-deep);
+}
+.home-page .home-meta {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--page-muted);
+  overflow-wrap: anywhere;
+}
+.home-page .main-btn {
+  margin-top: 12px;
+  height: 46px;
+  width: 100%;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--page-green);
+  color: var(--page-card);
+  font-family: var(--page-sans);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 14px rgba(7, 91, 60, 0.22);
+  cursor: pointer;
+}
+.home-page .main-btn .icon { width: 18px; height: 18px; }
+.home-page .main-btn:hover { background: var(--page-deep); }
+.home-page .main-btn:active { background: #053B28; }
+
+/* Balanced new-match cards */
+.home-page .home-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.home-page .option-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 11px 15px;
+  border: 1px solid rgba(6, 69, 47, 0.05);
+  border-radius: var(--page-radius);
+  background: var(--page-card);
+  box-shadow: var(--page-shadow);
+  font-family: var(--page-sans);
+  color: var(--page-ink);
+  text-align: center;
+  cursor: pointer;
+}
+.home-page .option-icon {
+  width: 46px; height: 46px; flex: 0 0 46px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--page-green) 0%, var(--page-deep) 100%);
+  color: var(--page-card);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 5px 12px rgba(7, 91, 60, 0.22);
+}
+.home-page .option-icon .icon { width: 24px; height: 24px; }
+.home-page .option-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.home-page .option-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--page-ink);
+}
+.home-page .option-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--page-muted);
+}
+.home-page .option-card:hover {
+  border-color: #C9D9BE;
+  box-shadow: 0 10px 24px rgba(6, 69, 47, 0.1), 0 1px 3px rgba(6, 69, 47, 0.05);
+}
+.home-page .option-card:active { transform: translateY(1px); }
+
+/* Wide join card */
+.home-page .home-join {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(6, 69, 47, 0.05);
+  border-radius: var(--page-radius);
+  background: var(--page-card);
+  box-shadow: var(--page-shadow);
+  font-family: var(--page-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.home-page .join-icon {
+  width: 44px; height: 44px; flex: 0 0 44px;
+  border-radius: 50%;
+  background: var(--page-soft);
+  color: var(--page-deep);
+  display: flex; align-items: center; justify-content: center;
+}
+.home-page .join-icon .icon { width: 23px; height: 23px; }
+.home-page .join-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.home-page .join-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--page-deep);
+}
+.home-page .join-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--page-muted);
+}
+.home-page .home-join:hover {
+  border-color: #C9D9BE;
+  box-shadow: 0 10px 24px rgba(6, 69, 47, 0.1), 0 1px 3px rgba(6, 69, 47, 0.05);
+}
+
+/* Subtle card-suit decoration near the bottom */
+.home-page .suit-decoration {
+  margin-top: 14px;
+  color: var(--page-soft);
+  opacity: 0.65;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.home-page .suit-decoration svg { width: 100%; max-width: 320px; height: 44px; }
+
+@media (max-width: 400px) {
+  .home-page .home-options { grid-template-columns: 1fr; }
+  .home-page .option-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    padding: 12px 14px;
+  }
+  .home-page .option-icon { flex: 0 0 40px; width: 40px; height: 40px; }
+  .home-page .option-text { align-items: flex-start; }
+}

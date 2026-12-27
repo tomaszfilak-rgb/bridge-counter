@@ -9,29 +9,27 @@ document.addEventListener('DOMContentLoaded', () => {
 function initDealsEntry() {
   // Show appropriate screen based on match state
   if (!state.matchId) {
-    // No active match: show message, do not load entry form
     showScreen('no-match');
+    bindNavigationEvents();
     return;
   }
   showScreen('deals-entry');
-
-  // Update UI based on state
+  state.ui = state.ui || {};
+  state.ui.lastActiveMode = 'duplicate';
+  const needsSave = !state.createdAt || state.mode === 'home';
+  if (!state.createdAt) state.createdAt = new Date().toISOString();
+  if (state.mode === 'home') state.mode = 'duplicate';
+  if (needsSave) saveState();
   updateEntryUI();
-
-  // Bind event listeners
   bindEntryEvents();
 }
 
 /* ---------- Screen management ---------- */
 function showScreen(screenName) {
-  // Hide all screens
   document.querySelectorAll('.entry-screen, .no-match').forEach(s => s.style.display = 'none');
-
-  // Show requested screen
   const screen = document.getElementById(screenName);
   if (screen) screen.style.display = 'block';
 
-  // Update match data visibility state
   if (screenName === 'deals-entry') {
     state.ui.matchDataVisible = false;
     state.ui.lastEntryBoard = state.ui.currentBoard;
@@ -43,252 +41,191 @@ function updateEntryUI() {
   const board = getCurrentBoard();
   const maxBoard = Number(state.duplicate.boardsCount) || 1;
   const meta = getBoardMeta(board);
+  const vulLabel = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[meta.vulnerability] || '—';
 
-  // Update match name
-  const matchNameEl = document.getElementById('match-name');
-  if (matchNameEl) {
-    matchNameEl.textContent = state.matchId ? 'Mecz ' + state.matchId : '—';
+  for (const id of ['match-name']) {
+    const node = document.getElementById(id);
+    if (node) node.textContent = state.matchId ? 'Mecz ' + state.matchId : '—';
   }
 
-  // Update vulnerability
-  const vulEl = document.getElementById('entry-vul');
-  if (vulEl) {
-    vulEl.textContent = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[meta.vulnerability] || '—';
-    vulEl.className = `badge-vul vul-${meta.vulnerability}`;
+  for (const id of ['entry-vul', 'entry-vul-mobile']) {
+    const node = document.getElementById(id);
+    if (node) {
+      node.textContent = vulLabel;
+      node.className = `badge-vul vul-${meta.vulnerability}`;
+    }
   }
 
-  // Update dealer
-  const dealerEl = document.getElementById('entry-dealer');
-  if (dealerEl) {
-    dealerEl.textContent = meta.dealer;
+  for (const id of ['entry-dealer', 'entry-dealer-mobile']) {
+    const node = document.getElementById(id);
+    if (node) node.textContent = meta.dealer;
   }
 
-  // Update mobile vulnerability
-  const vulElMobile = document.getElementById('entry-vul-mobile');
-  if (vulElMobile) {
-    vulElMobile.textContent = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[meta.vulnerability] || '—';
-    vulElMobile.className = `badge-vul vul-${meta.vulnerability}`;
-  }
-
-  // Update mobile dealer
-  const dealerElMobile = document.getElementById('entry-dealer-mobile');
-  if (dealerElMobile) {
-    dealerElMobile.textContent = meta.dealer;
-  }
-
-  // Update board number
   const boardNumEl = document.getElementById('entry-board-num');
-  if (boardNumEl) {
-    boardNumEl.textContent = `Board ${board}/${maxBoard}`;
-  }
+  if (boardNumEl) boardNumEl.textContent = `Board ${board}/${maxBoard}`;
 
-  // Populate form from current board entry
+  const prevBtn = document.getElementById('entry-prev');
+  if (prevBtn) prevBtn.disabled = board <= 1;
+  const nextBtn = document.getElementById('entry-next');
+  if (nextBtn) nextBtn.disabled = board >= maxBoard;
+
   populateForm(board);
-
-  // Calculate and show score preview
   updateScorePreview(board);
 }
 
 /* ---------- Populate form from state ---------- */
 function populateForm(board) {
   const entry = ensureBoardEntry(board);
-  const c = entry[state.role] || emptyContract();
+  const c = entry[activeEntryRole()] || emptyContract();
 
-  // Level radios
-  const levelGroup = document.getElementById('entry-level-group');
-  if (levelGroup) {
-    levelGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.level === 'PASS') {
-      levelGroup.querySelector('.choice.pass').classList.add('selected');
-    } else {
-      const levelBtn = levelGroup.querySelector(`.choice[data-value="${c.level}"]`);
-      if (levelBtn) levelBtn.classList.add('selected');
-    }
-  }
+  setSelectedInGroup('entry-level-group', c.level === 'PASS' ? 'PASS' : c.level);
+  setSelectedInGroup('entry-strain-group', c.strain);
+  setSelectedInGroup('entry-dbl-group', c.dbl || '');
+  setSelectedInGroup('entry-decl-group', c.decl);
 
-  // Show contract details when level is selected
   const contractDetails = document.getElementById('entry-contract-details');
-  if (contractDetails) {
-    const levelSelected = c.level && c.level !== 'PASS';
-    contractDetails.hidden = !levelSelected;
-  }
+  if (contractDetails) contractDetails.hidden = !c.level || c.level === 'PASS';
 
-  // Strain radios
-  const strainGroup = document.getElementById('entry-strain-group');
-  if (strainGroup) {
-    strainGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.strain) {
-      const strainBtn = strainGroup.querySelector(`.choice.suit[data-value="${c.strain}"]`);
-      if (strainBtn) strainBtn.classList.add('selected');
-    }
-  }
-
-  // Double radios
-  const dblGroup = document.getElementById('entry-dbl-group');
-  if (dblGroup) {
-    dblGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.dbl) {
-      const dblBtn = dblGroup.querySelector(`.choice.${c.dbl.toLowerCase()}`);
-      if (dblBtn) dblBtn.classList.add('selected');
-    }
-  }
-
-  // Declarer radios
-  const declGroup = document.getElementById('entry-decl-group');
-  if (declGroup) {
-    declGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.decl) {
-      const declBtn = declGroup.querySelector(`.choice.player[data-value="${c.decl}"]`);
-      if (declBtn) declBtn.classList.add('selected');
-    }
-  }
-
-  // Result selector
   const resultSel = document.getElementById('entry-result');
-  if (resultSel) {
-    resultSel.value = c.result || '';
-  }
+  if (resultSel) resultSel.value = c.result || '';
 
-  // Update hint
   const hintEl = document.getElementById('entry-hint');
   if (hintEl) {
-    const hasLevel = c.level && c.level !== 'PASS';
-    hintEl.textContent = hasLevel ? 'Uzupełnij kontrakt i wynik' : 'Wybierz kontrakt i rezultat';
+    hintEl.textContent = c.level && c.level !== 'PASS'
+      ? 'Uzupełnij kontrakt i wynik'
+      : 'Wybierz kontrakt i rezultat';
   }
+}
+
+function setSelectedInGroup(groupId, value) {
+  const group = document.getElementById(groupId);
+  if (!group) return;
+  group.querySelectorAll('.choice').forEach(btn => {
+    btn.classList.toggle('selected', value !== undefined && value !== null && btn.dataset.value === value);
+  });
+}
+
+/* ---------- Read current form selection ---------- */
+function contractFromForm() {
+  const level = getSelectedValue('entry-level-group');
+  if (level === 'PASS') {
+    return { level: 'PASS', strain: '', dbl: '', decl: '', result: '' };
+  }
+  const resultSel = document.getElementById('entry-result');
+  return {
+    level,
+    strain: getSelectedValue('entry-strain-group'),
+    dbl: getSelectedValue('entry-dbl-group'),
+    decl: getSelectedValue('entry-decl-group'),
+    result: resultSel ? resultSel.value : ''
+  };
 }
 
 /* ---------- Score preview ---------- */
 function updateScorePreview(board) {
-  const entry = ensureBoardEntry(board);
-  const c = entry[state.role] || emptyContract();
-  const score = contractToScore(c, board);
-
+  const score = contractToScore(contractFromForm(), board);
   const scoreEl = document.getElementById('entry-score');
-  if (scoreEl) {
-    if (score !== null && !Number.isNaN(score)) {
-      scoreEl.textContent = String(score);
-      scoreEl.className = `entry-outcome-value ${scoreClass(score)}`;
-    } else {
-      scoreEl.textContent = '—';
-      scoreEl.className = 'entry-outcome-value';
-    }
+  if (!scoreEl) return;
+  if (score !== null && !Number.isNaN(score)) {
+    scoreEl.textContent = String(score);
+    scoreEl.className = `entry-outcome-value ${scoreClass(score)}`;
+  } else {
+    scoreEl.textContent = '—';
+    scoreEl.className = 'entry-outcome-value';
   }
 }
 
 /* ---------- Event binding ---------- */
+function bindNavigationEvents() {
+  const homeLink = document.getElementById('home-link');
+  if (homeLink) {
+    homeLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.ui = state.ui || {};
+      state.ui.lastActiveMode = 'duplicate';
+      state.mode = 'home';
+      saveState();
+      window.location.href = 'index.html';
+    });
+  }
+
+  const matchDataLink = document.getElementById('match-data-link');
+  if (matchDataLink) {
+    matchDataLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      showSaveFeedback('Widok danych meczu nie jest jeszcze dostępny w V2.');
+    });
+  }
+}
+
 function bindEntryEvents() {
-  const board = getCurrentBoard();
-  const maxBoard = Number(state.duplicate.boardsCount) || 1;
+  bindNavigationEvents();
 
-  // Level selection
-  const levelGroup = document.getElementById('entry-level-group');
-  if (levelGroup) {
-    levelGroup.querySelectorAll('.choice').forEach(btn => {
+  const choiceGroups = [
+    { id: 'entry-level-group', label: 'poziom' },
+    { id: 'entry-strain-group', label: 'miano' },
+    { id: 'entry-dbl-group', label: 'kontrę' },
+    { id: 'entry-decl-group', label: 'rozgrywającego' }
+  ];
+
+  for (const { id, label } of choiceGroups) {
+    const group = document.getElementById(id);
+    if (!group) continue;
+    group.querySelectorAll('.choice').forEach(btn => {
       btn.addEventListener('click', () => {
-        const value = btn.dataset.value;
+        setSelectedInGroup(id, btn.dataset.value);
 
-        // Reset all level buttons
-        levelGroup.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
-
-        if (value === 'PASS') {
-          btn.classList.add('selected');
-          // Clear other contract fields
-          const strainGroup = document.getElementById('entry-strain-group');
-          if (strainGroup) strainGroup.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
-          const dblGroup = document.getElementById('entry-dbl-group');
-          if (dblGroup) dblGroup.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
-          const declGroup = document.getElementById('entry-decl-group');
-          if (declGroup) declGroup.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
-
-          const resultSel = document.getElementById('entry-result');
-          if (resultSel) resultSel.value = '';
-
-          const contractDetails = document.getElementById('entry-contract-details');
-          if (contractDetails) contractDetails.hidden = true;
-
-          updateScorePreview(board);
-          showSaveFeedback('Zapisano.');
-          return;
+        const details = document.getElementById('entry-contract-details');
+        if (id === 'entry-level-group') {
+          if (details) details.hidden = btn.dataset.value === 'PASS' || btn.dataset.value === '';
+          if (btn.dataset.value === 'PASS') {
+            setSelectedInGroup('entry-strain-group', '');
+            setSelectedInGroup('entry-dbl-group', '');
+            setSelectedInGroup('entry-decl-group', '');
+            const resultSel = document.getElementById('entry-result');
+            if (resultSel) resultSel.value = '';
+          }
         }
 
-        btn.classList.add('selected');
+        const hintEl = document.getElementById('entry-hint');
+        if (hintEl && id === 'entry-level-group') {
+          hintEl.textContent = btn.dataset.value === 'PASS'
+            ? 'Wybierz kontrakt i rezultat'
+            : 'Uzupełnij kontrakt i wynik';
+        }
 
-        // Show contract details when level is selected
-        const contractDetails = document.getElementById('entry-contract-details');
-        if (contractDetails) contractDetails.hidden = false;
-
-        updateScorePreview(board);
-        showSaveFeedback('Wybrano poziom.');
+        updateScorePreview(getCurrentBoard());
+        showSaveFeedback(`Wybrano ${label}.`);
       });
     });
   }
 
-  // Strain selection
-  const strainGroup = document.getElementById('entry-strain-group');
-  if (strainGroup) {
-    strainGroup.querySelectorAll('.choice').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.classList.toggle('selected', btn.dataset.value === getSelectedStrain());
-        updateScorePreview(board);
-        showSaveFeedback('Wybrano miano.');
-      });
-    });
-  }
-
-  // Double selection
-  const dblGroup = document.getElementById('entry-dbl-group');
-  if (dblGroup) {
-    dblGroup.querySelectorAll('.choice').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.classList.toggle('selected', btn.dataset.value === getSelectedDbl());
-        updateScorePreview(board);
-        showSaveFeedback('Wybrano kontrabę.');
-      });
-    });
-  }
-
-  // Declarer selection
-  const declGroup = document.getElementById('entry-decl-group');
-  if (declGroup) {
-    declGroup.querySelectorAll('.choice').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.classList.toggle('selected', btn.dataset.value === getSelectedDecl());
-        updateScorePreview(board);
-        showSaveFeedback('Wybrano rozgrywającego.');
-      });
-    });
-  }
-
-  // Result selector change
   const resultSel = document.getElementById('entry-result');
   if (resultSel) {
     resultSel.addEventListener('change', () => {
-      updateScorePreview(board);
+      updateScorePreview(getCurrentBoard());
       showSaveFeedback('Wybrano wynik.');
     });
   }
 
-  // Save and next button
   const saveNext = document.getElementById('entry-save-next');
   if (saveNext) {
-    saveNext.onclick = () => {
+    saveNext.addEventListener('click', () => {
       readEntryFormToState();
-
-      // Move to next board if not last
-      if (state.ui.currentBoard < maxBoard) {
-        state.ui.currentBoard += 1;
-      }
+      const maxBoard = Number(state.duplicate.boardsCount) || 1;
+      if (state.ui.currentBoard < maxBoard) state.ui.currentBoard += 1;
       saveState();
       updateEntryUI();
       showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
-    };
+    });
   }
 
-  // Previous deal button
   const prevBtn = document.getElementById('entry-prev');
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
+      const board = getCurrentBoard();
       if (board > 1) {
+        readEntryFormToState();
         state.ui.currentBoard = board - 1;
         saveState();
         updateEntryUI();
@@ -296,94 +233,32 @@ function bindEntryEvents() {
     });
   }
 
-  // Next deal button
   const nextBtn = document.getElementById('entry-next');
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
+      const board = getCurrentBoard();
+      const maxBoard = Number(state.duplicate.boardsCount) || 1;
       if (board < maxBoard) {
+        readEntryFormToState();
         state.ui.currentBoard = board + 1;
         saveState();
         updateEntryUI();
       }
     });
   }
-
-  // Home link
-  const homeLink = document.getElementById('home-link');
-  if (homeLink) {
-    homeLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      state.mode = 'home';
-      saveState();
-      render();
-    });
-  }
-
-  // Match data link
-  const matchDataLink = document.getElementById('match-data-link');
-  if (matchDataLink) {
-    matchDataLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      // Placeholder - navigate to match data
-      showSaveFeedback('Funkcja dostępna w widoku kapitana.');
-    });
-  }
 }
 
-/* ---------- Read form to state ---------- */
+/* ---------- Save form to state ---------- */
 function readEntryFormToState() {
+  if (!state.createdAt) state.createdAt = new Date().toISOString();
   const board = getCurrentBoard();
   const entry = ensureBoardEntry(board);
-  const active = state.role === 't1' || state.role === 't2' ? state.role : 't1';
-
-  entry[active] = {
-    ...entry[active],
-    level: getSelectedValue('entry-level-group'),
-    strain: getSelectedValue('entry-strain-group'),
-    dbl: getSelectedValue('entry-dbl-group'),
-    decl: getSelectedValue('entry-decl-group'),
-    result: document.getElementById('entry-result') ? document.getElementById('entry-result').value : '',
+  const role = activeEntryRole();
+  entry[role] = {
+    ...entry[role],
+    ...contractFromForm(),
     updatedAt: new Date().toISOString(),
     deviceId: state.deviceId
   };
   saveState();
-}
-
-/* ---------- Helper getters ---------- */
-function getSelectedValue(groupId) {
-  const group = document.getElementById(groupId);
-  if (!group) return '';
-  const selected = group.querySelector('.choice.selected');
-  return selected ? selected.dataset.value : '';
-}
-
-function getSelectedStrain() {
-  const group = document.getElementById('entry-strain-group');
-  if (!group) return '';
-  const selected = group.querySelector('.choice.selected');
-  return selected ? selected.dataset.value : '';
-}
-
-function getSelectedDbl() {
-  const group = document.getElementById('entry-dbl-group');
-  if (!group) return '';
-  const selected = group.querySelector('.choice.selected');
-  return selected ? selected.dataset.value : '';
-}
-
-function getSelectedDecl() {
-  const group = document.getElementById('entry-decl-group');
-  if (!group) return '';
-  const selected = group.querySelector('.choice.selected');
-  return selected ? selected.dataset.value : '';
-}
-
-/* ---------- Show save feedback ---------- */
-function showSaveFeedback(msg) {
-  const node = document.getElementById('entry-save-feedback');
-  if (!node) return;
-  node.textContent = msg;
-  node.classList.add('visible');
-  node.classList.remove('muted-state');
-  setTimeout(() => { node.classList.add('muted-state'); node.textContent = 'Zapisano.'; }, 1800);
 }

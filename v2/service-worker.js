@@ -1,11 +1,12 @@
-const CACHE = 'bridge-counter-v2';
+const CACHE = 'bridge-counter-v2-r4';
 const ASSETS = [
   './',
   './index.html',
   './deals-entry.html',
-  './style.css',
-  './app.js',
-  './deals-entry.js',
+  './css/style.css',
+  './js/app.js',
+  './js/home.js',
+  './js/deals-entry.js',
   './manifest.json'
 ];
 
@@ -19,9 +20,11 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
-    const copy = resp.clone();
-    caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+  e.respondWith(fetch(e.request).then(resp => {
+    if (resp.ok) {
+      const copy = resp.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+    }
     return resp;
-  }).catch(() => caches.match('./index.html'))));
+  }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
 });

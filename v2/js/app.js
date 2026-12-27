@@ -9,9 +9,10 @@ const defaultState = () => ({
   mode: 'duplicate',
   deviceId: uid('d'),
   role: 't1', // t1 | t2 | captain
+  captainUnlocked: false,
   matchId: uid('m'),
   createdAt: new Date().toISOString(),
-  ui: { currentBoard: 1, currentScreen: 'deals-entry', matchDataVisible: false, lastEntryBoard: 1 },
+  ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: false, matchDataVisible: false, lastEntryBoard: 1 },
   duplicate: {
     teamA: 'Drużyna A',
     teamB: 'Drużyna B',
@@ -46,16 +47,24 @@ function loadState() {
       const old = localStorage.getItem('bridge-counter-v1');
       if (old) { raw = old; localStorage.setItem(STORAGE_KEY, old); }
     }
-    if (!raw) return defaultState();
+    if (!raw) {
+      const fresh = defaultState();
+      fresh.createdAt = null; // no match exists until one is created
+      return fresh;
+    }
     const s = JSON.parse(raw);
     const hadCreatedAt = !!(s && s.createdAt);
     const merged = mergeDeep(defaultState(), s);
     if (!merged.deviceId) merged.deviceId = uid('d');
     if (!merged.matchId) merged.matchId = uid('m');
     if (!hadCreatedAt) merged.createdAt = null;
-    if (!merged.ui) merged.ui = { currentBoard: 1 };
+    if (!['t1', 't2', 'captain'].includes(merged.role)) merged.role = 't1';
+    if (!merged.duplicate.players) merged.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
+    merged.duplicate.players.t1 = normalizePlayers(merged.duplicate.players.t1);
+    merged.duplicate.players.t2 = normalizePlayers(merged.duplicate.players.t2);
+    if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
-    merged.ui.currentScreen = merged.ui.currentScreen || 'deals-entry';
+    if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
     return merged;
   } catch { return defaultState(); }
 }
@@ -281,139 +290,7 @@ function ensureBoardEntry(board) {
 
 function emptyContract() { return { level: '', strain: '', dbl: '', decl: '', result: '', updatedAt: null, deviceId: null }; }
 
-/* ---------- Rendering ---------- */
-
-/* Render the match info header */
-function renderMatchInfo() {
-  const meta = el('match-meta');
-  if (!meta) return;
-
-  const matchName = el('match-name');
-  if (matchName) {
-    matchName.textContent = state.matchId || '—';
-  }
-
-  const board = getCurrentBoard();
-  const maxBoard = Number(state.duplicate.boardsCount) || 1;
-  const metaInfo = getBoardMeta(board);
-
-  // Match name
-  if (el('match-name')) {
-    el('match-name').textContent = state.matchId ? 'Mecz ' + state.matchId : 'Brak meczu';
-  }
-
-  // Po partii (NS) and Dealer
-  const vulEl = el('entry-vul');
-  const dealerEl = el('entry-dealer');
-
-  if (vulEl) {
-    vulEl.textContent = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[metaInfo.vulnerability] || '—';
-    vulEl.className = `badge-vul vul-${metaInfo.vulnerability}`;
-  }
-
-  if (dealerEl) {
-    dealerEl.textContent = metaInfo.dealer;
-  }
-}
-
-/* Render entry form for current board */
-function renderEntryForm() {
-  const board = getCurrentBoard();
-  const maxBoard = Number(state.duplicate.boardsCount) || 1;
-  const entry = ensureBoardEntry(board);
-  const c = entry[state.role] || emptyContract();
-
-  // Board number display
-  const boardNumEl = el('entry-board-num');
-  if (boardNumEl) {
-    boardNumEl.textContent = `Board ${board}/${maxBoard}`;
-  }
-
-  // Vulnerability
-  const vulEl = el('entry-vul');
-  if (vulEl) {
-    vulEl.textContent = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[c.vulnerability || getBoardMeta(board).vulnerability] || '—';
-    vulEl.className = `badge-vul vul-${c.vulnerability || getBoardMeta(board).vulnerability}`;
-  }
-
-  // Dealer
-  const dealerEl = el('entry-dealer');
-  if (dealerEl) {
-    dealerEl.textContent = getBoardMeta(board).dealer;
-  }
-
-  // Fill form fields from current contract
-  // Level - use radio buttons
-  const levelGroup = el('entry-level-group');
-  if (levelGroup) {
-    if (c.level === 'PASS') {
-      levelGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-      levelGroup.querySelector('.choice.pass').classList.add('selected');
-    } else {
-      levelGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-      const levelBtn = levelGroup.querySelector(`.choice[data-value="${c.level}"]`);
-      if (levelBtn) levelBtn.classList.add('selected');
-    }
-  }
-
-  // Strain
-  const strainGroup = el('entry-strain-group');
-  if (strainGroup) {
-    strainGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.strain) {
-      const strainBtn = strainGroup.querySelector(`.choice.suit[data-value="${c.strain}"]`);
-      if (strainBtn) strainBtn.classList.add('selected');
-    }
-  }
-
-  // Double
-  const dblGroup = el('entry-dbl-group');
-  if (dblGroup) {
-    dblGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.dbl) {
-      const dblBtn = dblGroup.querySelector(`.choice.${c.dbl.toLowerCase()}`);
-      if (dblBtn) dblBtn.classList.add('selected');
-    }
-  }
-
-  // Declarer
-  const declGroup = el('entry-decl-group');
-  if (declGroup) {
-    declGroup.querySelectorAll('.choice').forEach(btn => btn.classList.remove('selected'));
-    if (c.decl) {
-      const declBtn = declGroup.querySelector(`.choice.player[data-value="${c.decl}"]`);
-      if (declBtn) declBtn.classList.add('selected');
-    }
-  }
-
-  // Result selector
-  const resultSel = el('entry-result');
-  if (resultSel) {
-    resultSel.value = c.result || '';
-  }
-
-  // Score preview
-  const score = contractToScore(c, board);
-  const scoreEl = el('entry-score');
-  if (scoreEl) {
-    scoreEl.textContent = score !== null && !Number.isNaN(score) ? String(score) : '—';
-    scoreEl.className = `entry-outcome-value ${scoreClass(score)}`;
-  }
-
-  // Main button
-  const mainBtn = el('entry-save-next');
-  if (mainBtn) {
-    mainBtn.disabled = false;
-  }
-
-  // Hint
-  const hintEl = el('entry-hint');
-  if (hintEl) {
-    hintEl.textContent = 'Wybierz kontrakt i rezultat.';
-  }
-}
-
-/* Score class */
+/* ---------- Shared UI helpers ---------- */
 function scoreClass(n) {
   if (n === null || n === undefined) return '';
   if (n > 0) return 'score-positive';
@@ -421,146 +298,26 @@ function scoreClass(n) {
   return 'score-zero';
 }
 
-/* Render the deals entry screen */
-function renderDealsEntry() {
-  const board = getCurrentBoard();
-  const maxBoard = Number(state.duplicate.boardsCount) || 1;
-
-  // Update match info
-  renderMatchInfo();
-
-  // Render entry form
-  renderEntryForm();
-
-  // Deal navigation buttons
-  const prevBtn = el('entry-prev');
-  const nextBtn = el('entry-next');
-  if (prevBtn) {
-    prevBtn.disabled = board <= 1;
-    prevBtn.onclick = () => {
-      if (board > 1) {
-        state.ui.currentBoard = board - 1;
-        saveState();
-        renderDealsEntry();
-      }
-    };
-  }
-  if (nextBtn) {
-    nextBtn.disabled = board >= maxBoard;
-    nextBtn.onclick = () => {
-      if (board < maxBoard) {
-        state.ui.currentBoard = board + 1;
-        saveState();
-        renderDealsEntry();
-      }
-    };
-  }
+/* Results are always entered for a playing table (captain view falls back to t1) */
+function activeEntryRole() {
+  return state.role === 't2' ? 't2' : 't1';
 }
 
-/* Initial render */
-function render() {
-  const homePanel = document.querySelector('#mode-home');
-  const dupPanel = document.querySelector('#mode-duplicate');
-
-  if (!homePanel || !dupPanel) return;
-
-  const isHome = state.mode === 'home';
-
-  // Hide all mode panels
-  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
-
-  if (isHome) {
-    if (homePanel) homePanel.classList.add('active');
-  } else {
-    if (dupPanel) dupPanel.classList.add('active');
-    renderDealsEntry();
+function startNewMatch(options = {}) {
+  const deviceId = state.deviceId;
+  const role = options.role || state.role;
+  state = defaultState();
+  state.deviceId = deviceId;
+  state.role = role;
+  if (options.boardsCount) {
+    state.duplicate.boardsCount = clampInt(options.boardsCount, 1, 16, 8);
   }
-
-  updateRoleUI();
-}
-
-function updateRoleUI() {
-  const meta = el('match-meta');
-  if (!meta) return;
-  const isHome = state.mode === 'home';
-  if (state.mode === 'milton') {
-    meta.textContent = 'Sesja lokalna';
-  } else if (isHome) {
-    meta.textContent = 'Wybierz działanie';
-  } else {
-    const who = state.role === 't1' ? 'Stół 1' : 'Stół 2';
-    meta.textContent = who;
-  }
-}
-
-/* ---------- Event binding ---------- */
-function bindEntryEvents() {
-  // Save and next
-  const saveNext = el('entry-save-next');
-  if (saveNext) {
-    saveNext.onclick = () => {
-      const board = getCurrentBoard();
-      readEntryFormToState();
-      if (state.ui.currentBoard < board) { /* shouldn't happen */ }
-      // Move to next board
-      if (state.ui.currentBoard < maxBoard) {
-        state.ui.currentBoard += 1;
-      }
-      saveState();
-      renderDealsEntry();
-      showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
-    };
-  }
-
-  // Previous deal
-  const prevBtn = el('entry-prev');
-  if (prevBtn) {
-    prevBtn.onclick = () => {
-      const b = getCurrentBoard();
-      if (b > 1) {
-        state.ui.currentBoard = b - 1;
-        saveState();
-        renderDealsEntry();
-      }
-    };
-  }
-  }
-
-  // Next deal
-  const nextBtn = el('entry-next');
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      const b = getCurrentBoard();
-      const maxB = Number(state.duplicate.boardsCount);
-      if (b < maxB) {
-        state.ui.currentBoard = b + 1;
-        saveState();
-        renderDealsEntry();
-      }
-    };
-  }
-}
-
-/* Read entry form to state */
-function readEntryFormToState() {
-  const board = getCurrentBoard();
-  const entry = ensureBoardEntry(board);
-  const active = 't1'; // always use t1 for V2 deals entry
-
-  entry[active] = {
-    ...entry[active],
-    level: el('entry-level') ? getSelectedValue('entry-level-group') : '',
-    strain: el('entry-strain') ? getSelectedValue('entry-strain-group') : '',
-    dbl: el('entry-dbl') ? getSelectedValue('entry-dbl-group') : '',
-    decl: el('entry-decl') ? getSelectedValue('entry-decl-group') : '',
-    result: el('entry-result') ? el('entry-result').value : '',
-    updatedAt: new Date().toISOString(),
-    deviceId: state.deviceId
-  };
+  if (options.teamA) state.duplicate.teamA = options.teamA;
+  if (options.teamB) state.duplicate.teamB = options.teamB;
   saveState();
+  return state;
 }
 
-/* Helper to get selected radio value */
 function getSelectedValue(groupId) {
   const group = el(groupId);
   if (!group) return '';
@@ -568,33 +325,15 @@ function getSelectedValue(groupId) {
   return selected ? selected.dataset.value : '';
 }
 
-/* Show save feedback */
 function showSaveFeedback(msg) {
-  const node = el('entry-save-feedback');
+  const node = el('entry-save-feedback') || el('home-feedback');
   if (!node) return;
   node.textContent = msg;
   node.classList.add('visible');
   node.classList.remove('muted-state');
-  setTimeout(() => { node.classList.add('muted-state'); node.textContent = 'Zapisano.'; }, 1800);
+  clearTimeout(node._feedbackTimer);
+  node._feedbackTimer = setTimeout(() => {
+    node.classList.add('muted-state');
+    node.textContent = '';
+  }, 1800);
 }
-
-/* ---------- Initialize ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  // Detect which page is loading
-  const hasModeHome = !!document.querySelector('#mode-home');
-  const hasDealsEntry = !!document.getElementById('deals-entry');
-
-  if (hasDealsEntry) {
-    // On Deals Entry screen: do not initialize here; deals-entry.js handles it
-    return;
-  }
-
-  if (hasModeHome) {
-    // On V1-style home screen: apply mode rendering
-    render();
-    bindEntryEvents();
-  } else {
-    // Default: try to render whatever is available
-    render();
-  }
-});
