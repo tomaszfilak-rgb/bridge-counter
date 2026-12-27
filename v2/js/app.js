@@ -50,6 +50,7 @@ function loadState() {
     if (!raw) {
       const fresh = defaultState();
       fresh.createdAt = null; // no match exists until one is created
+      fresh.matchId = null; // no active match until one is created
       return fresh;
     }
     const s = JSON.parse(raw);
@@ -66,7 +67,12 @@ function loadState() {
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
     if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
     return merged;
-  } catch { return defaultState(); }
+  } catch {
+    const fresh = defaultState();
+    fresh.createdAt = null;
+    fresh.matchId = null;
+    return fresh;
+  }
 }
 
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }

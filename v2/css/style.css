@@ -410,7 +410,7 @@ main { margin-top: 16px; }
 .deals-page .entry-divider { height: 1px; margin: 14px 0; background: var(--page-line); }
 
 .deals-page .entry-form { display: flex; flex-direction: column; gap: 12px; margin-top: 0; }
-.deals-page .contract-row { display: flex; flex-direction: column; gap: 6px; }
+.deals-page .contract-row { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .deals-page .contract-row .field-label {
   font-size: 11px;
   font-weight: 700;
@@ -855,4 +855,54 @@ main { margin-top: 16px; }
   }
   .home-page .option-icon { flex: 0 0 40px; width: 40px; height: 40px; }
   .home-page .option-text { align-items: flex-start; }
+}
+
+/* New match page (v2/new-match.html) */
+.new-match-page [hidden] { display: none !important; }
+
+.new-match-page .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.new-match-page .card h2 { margin: 0 0 6px; font-size: 18px; color: var(--green-deep); }
+.new-match-page .card .muted { margin: 0 0 12px; font-size: 13px; }
+
+.new-match-page .nm-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.new-match-page .nm-field > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.new-match-page .nm-field input,
+.new-match-page .nm-field select {
+  padding: 8px 9px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.new-match-page .nm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.new-match-page .nm-actions .btn { padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.new-match-page .nm-actions .btn:hover { background: var(--bg-accent); }
+.new-match-page .nm-actions .btn-primary { background: var(--green); color: #fff; border-color: var(--green); }
+.new-match-page .nm-actions .btn-primary:hover { background: var(--green-deep); }
+.new-match-page .nm-actions .btn-ghost { background: transparent; }
+
+.new-match-page .qr-visual { margin: 12px 0; display: flex; justify-content: center; min-height: 24px; }
+.new-match-page .qr-visual svg,
+.new-match-page .qr-visual img { max-width: 280px; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px; }
+
+.new-match-page textarea.export-text {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid #ccd6c9;
+  border-radius: 8px;
+  padding: 12px;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+  background: #fbfcfa;
+  resize: vertical;
 }

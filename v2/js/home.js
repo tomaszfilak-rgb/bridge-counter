@@ -61,11 +61,11 @@ function bindHomeEvents() {
   }
 
   const startDuplicate = () => {
-    startNewMatch({ role: 't1' });
     state.ui = state.ui || {};
     state.ui.lastActiveMode = 'duplicate';
+    state.mode = 'duplicate';
     saveState();
-    window.location.href = 'deals-entry.html';
+    window.location.href = 'new-match.html';
   };
 
   for (const id of ['btn-new-dup', 'btn-start-dup']) {
