@@ -310,11 +310,12 @@ function activeEntryRole() {
 }
 
 function startNewMatch(options = {}) {
-  const deviceId = state.deviceId;
-  const role = options.role || state.role;
+  const deviceId = state.deviceId || uid('d');
+  const role = options.role || state.role || 't1';
   state = defaultState();
   state.deviceId = deviceId;
   state.role = role;
+  if (!state.matchId) state.matchId = uid('m');
   if (options.boardsCount) {
     state.duplicate.boardsCount = clampInt(options.boardsCount, 1, 16, 8);
   }
