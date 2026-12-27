@@ -78,6 +78,12 @@ function renderMatchQr(kind = 'results') {
   if (!visual || !textarea) return;
   visual.innerHTML = '';
 
+  // Need match data to generate QR
+  if (!state.matchId) {
+    el('md-import-status').textContent = 'Brak aktywnego meczu – najpierw założyć mecz.';
+    return;
+  }
+
   let payload;
   if (kind === 'join') {
     payload = {
@@ -91,9 +97,20 @@ function renderMatchQr(kind = 'results') {
       }
     };
   } else {
+    // For results QR, need at least some boards entered
+    const boardsCount = Number(state.duplicate.boardsCount) || 8;
+    let hasData = false;
+    for (let b = 1; b <= boardsCount && !hasData; b++) {
+      const entry = state.duplicate.boards?.[b]?.[state.role === 't2' ? 't2' : 't1'];
+      if (entry && entry.level) hasData = true;
+    }
+    if (!hasData) {
+      el('md-import-status').textContent = 'Brak zapisanych rozdania – najpierw wpisz kontrakty w Widoku/Wpis.';
+      return;
+    }
+
     const tableId = state.role === 't2' ? 't2' : 't1';
     const results = [];
-    const boardsCount = Number(state.duplicate.boardsCount) || 8;
     for (let b = 1; b <= boardsCount; b++) {
       const entry = state.duplicate.boards?.[b]?.[tableId];
       if (entry && entry.level) {
@@ -112,21 +129,23 @@ function renderMatchQr(kind = 'results') {
   textarea.value = jsonStr;
   textarea.style.display = 'block';
 
-  if (typeof QRCode !== 'undefined') {
-    try {
-      new QRCode(visual, {
-        text: jsonStr,
-        width: 180,
-        height: 180,
-        colorDark: '#075B3C',
-        colorLight: '#FFFDF6',
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    } catch (e) {
-      visual.textContent = 'Błąd generowania QR.';
+  // Generate QR code – use identical pattern to new-match.js
+  try {
+    if (typeof qrcode !== 'function') throw new Error('Brak biblioteki QR');
+    // choose type number automatically; try a few sizes
+    let qr = null;
+    for (let type = 0; type <= 40; type++) {
+      try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
     }
-  } else {
-    visual.textContent = 'Brak biblioteki QR.';
+    if (!qr) throw new Error('Kod QR za duży');
+    visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    // Clear status on success
+    el('md-import-status').textContent = '';
+  } catch (e) {
+    // Library not available or error generating QR - show textarea fallback
+    visual.innerHTML = `<p class="muted">Nie udało się wygenerować QR (${esc(e.message)}). Użyj kodu tekstowego poniżej.</p>`;
+    el('md-import-status').textContent = 'Skaner niedostępny – wklej kod JSON poniżej';
+    textarea.style.display = 'block';
   }
 }
 
