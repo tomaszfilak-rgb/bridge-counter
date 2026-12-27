@@ -100,7 +100,12 @@ function bindHomeEvents() {
   const joinBtn = document.getElementById('btn-join-match');
   if (joinBtn) {
     joinBtn.addEventListener('click', () => {
-      showSaveFeedback('Dołączanie do meczu nie jest jeszcze dostępne w V2.');
+      // Create fresh match or prompt to join via scan dialog
+      const fresh = startNewMatch({ role: 't2' });
+      fresh.createdAt = new Date().toISOString();
+      fresh.matchId = uid('m');
+      saveState();
+      window.location.href = 'match-details.html';
     });
   }
 }

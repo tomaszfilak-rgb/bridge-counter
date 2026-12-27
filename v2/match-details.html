@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#075B3C">
+  <title>Bridge Counter V2 – Dane meczu</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='48' height='48' fill='%23075B3C'/%3E%3C/text x='50%25' y='50%25' fill='%23fff' font-size='18' font-weight='bold' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="match-data-page">
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+    <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3" width="13" height="17" rx="2" transform="rotate(-8 4 3)"/>
+      <rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 8 4)"/>
+      <path d="M14.5 9.5c-1.3-1.5-3.4.2-1.5 1.8 1.9-1.6 0-3.3-1.5-1.8Z"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m3 10 9-7 9 7"/>
+      <path d="M5 9.5V21h14V9.5"/>
+      <path d="M9 21v-7h6v7"/>
+    </symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m15 18-6-6 6-6"/>
+    </symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1"/>
+      <rect x="5" y="5" width="3" height="3"/>
+      <rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="16" y="5" width="3" height="3"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/>
+      <rect x="5" y="16" width="3" height="3"/>
+      <path d="M14 14h2v2h-2zM18 14h3M18 17h3M14 19h2v2h-2zM18 20h3"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+    <header class="header">
+      <div class="header-main">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-cards"></use></svg>
+        </div>
+        <div class="brand-text">
+          <h1>Dane meczu</h1>
+          <p>Bridge Counter V2</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="entry-link" type="button" aria-label="Wpis wyników">
+          <svg class="icon"><use href="#i-chevron-left"></use></svg>
+          <span>Wpis</span>
+        </button>
+        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna">
+          <svg class="icon"><use href="#i-home"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <main style="display:flex; flex-direction:column; gap:16px;">
+      <div class="save-feedback" id="entry-save-feedback" aria-live="polite"></div>
+
+      <!-- 1. Podsumowanie meczu -->
+      <section class="card">
+        <h2>Podsumowanie meczu</h2>
+        <div class="big-score" style="display:flex; justify-content:space-around; align-items:center; margin:12px 0; text-align:center; flex-wrap:wrap; gap:16px;">
+          <div class="big-score-side team-a-color">
+            <div class="big-score-name" id="md-score-name-a" style="font-weight:700; font-size:16px;">Drużyna A</div>
+            <div class="big-score-vp" id="md-vp-a" style="font-size:32px; font-weight:700; color:var(--green);">—</div>
+            <div class="big-score-sub"><span id="md-imp-a">0</span> IMP</div>
+          </div>
+          <div class="big-score-divider" style="border-left:1px solid var(--line); padding-left:16px;">
+            <div class="vp-label" style="font-size:12px; color:var(--muted); text-transform:uppercase;">VP</div>
+            <div class="big-score-boards" style="font-size:13px; font-weight:600;"><span id="md-played-count">0</span> / <span id="md-total-count">8</span> rozdań</div>
+          </div>
+          <div class="big-score-side team-b-color">
+            <div class="big-score-name" id="md-score-name-b" style="font-weight:700; font-size:16px;">Drużyna B</div>
+            <div class="big-score-vp" id="md-vp-b" style="font-size:32px; font-weight:700; color:var(--green);">—</div>
+            <div class="big-score-sub"><span id="md-imp-b">0</span> IMP</div>
+          </div>
+        </div>
+        <div class="imp-diff-line" id="md-diff-line" style="text-align:center; font-weight:600; color:var(--muted); margin-top:8px;">Różnica: 0 IMP</div>
+      </section>
+
+      <!-- 2. Zawodnicy -->
+      <section class="card">
+        <h2>Zawodnicy</h2>
+        <p class="muted">Każdy stół zarządza swoimi własnymi zawodnikami.</p>
+        <div class="players-table" id="players-md-t1-box" style="margin-top:12px;">
+          <div class="players-title" style="font-weight:600; margin-bottom:4px;">Stół 1 — zawodnicy</div>
+          <div class="pair-hint" style="margin:0 0 8px; font-size:12px; color:var(--muted);">NS = <span id="players-md-t1-ns-team">Drużyna A</span> • EW = <span id="players-md-t1-ew-team">Drużyna B</span></div>
+          <div class="players-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;">
+            <label class="field-label">N (NS)<input id="md-p-t1-N" class="input" placeholder="N"></label>
+            <label class="field-label">S (NS)<input id="md-p-t1-S" class="input" placeholder="S"></label>
+            <label class="field-label">E (EW)<input id="md-p-t1-E" class="input" placeholder="E"></label>
+            <label class="field-label">W (EW)<input id="md-p-t1-W" class="input" placeholder="W"></label>
+          </div>
+        </div>
+        <div class="players-table" id="players-md-t2-box" style="margin-top:16px;">
+          <div class="players-title" style="font-weight:600; margin-bottom:4px;">Stół 2 — zawodnicy</div>
+          <div class="pair-hint" style="margin:0 0 8px; font-size:12px; color:var(--muted);">NS = <span id="players-md-t2-ns-team">Drużyna B</span> • EW = <span id="players-md-t2-ew-team">Drużyna A</span></div>
+          <div class="players-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;">
+            <label class="field-label">N (NS)<input id="md-p-t2-N" class="input" placeholder="N"></label>
+            <label class="field-label">S (NS)<input id="md-p-t2-S" class="input" placeholder="S"></label>
+            <label class="field-label">E (EW)<input id="md-p-t2-E" class="input" placeholder="E"></label>
+            <label class="field-label">W (EW)<input id="md-p-t2-W" class="input" placeholder="W"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Rozdania (Deals Status Table) -->
+      <section class="card">
+        <h2>Rozdania</h2>
+        <p class="muted">Wyniki rozdań na obu stołach oraz różnica IMP.</p>
+        <div id="md-board-status-table" style="margin-top:12px; overflow-x:auto;">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- 4. Bottom action buttons (3 buttons) -->
+      <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <h2>Wymiana wyników i dołączenie</h2>
+        <div class="modal-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="md-btn-share-our-qr" class="btn btn-primary">Udostępnij swój QR wyników</button>
+          <button id="md-btn-join-qr" class="btn">Pokaż QR dołączenia</button>
+          <button id="md-btn-import-qr" class="btn">Importuj QR wyników drugiego stołu</button>
+        </div>
+        <div id="md-qr-visual" class="qr-visual" style="margin:12px 0; min-height:80px; text-align:center;"></div>
+        <textarea id="md-qr-text" class="export-text qr-text" readonly style="font-size:11px; margin-top:8px; width:100%; height:80px; display:none;"></textarea>
+        <div class="muted" id="md-import-status" style="margin-top:8px;"></div>
+      </div>
+    </main>
+
+    <!-- Scan / Import / Join Modal -->
+    <dialog id="scan-dialog" class="modal" style="border:none; border-radius:var(--radius); padding:20px; background:var(--card); max-width:500px; width:90%; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+      <div class="modal-card" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 id="scan-title" style="margin:0; font-size:18px; color:var(--green-deep);">Dołącz / import</h2>
+          <button id="scan-close" class="btn btn-ghost" type="button" style="padding:4px 8px;">Zamknij</button>
+        </div>
+        <p class="muted" id="scan-desc" style="margin:0; font-size:13px;">Zeskanuj kod QR lub wklej kod JSON poniżej.</p>
+        <div class="scan-video-wrap" style="position:relative; width:100%; max-height:240px; background:#000; border-radius:8px; overflow:hidden;">
+          <video id="scan-video" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+          <canvas id="scan-canvas" class="scan-canvas" style="display:none;"></canvas>
+        </div>
+        <div class="modal-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="scan-start" class="btn" type="button">Uruchom kamerę</button>
+          <button id="scan-stop" class="btn btn-ghost" type="button">Stop</button>
+          <label class="btn file-btn" style="cursor:pointer; display:inline-flex; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card);">Wczytaj plik JSON<input id="scan-file" type="file" accept="application/json,.json,.txt" hidden></label>
+        </div>
+        <label class="field-label" style="display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:var(--muted);">Kod / JSON
+          <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..." style="width:100%; height:80px; font-size:11px; font-family:monospace; padding:8px; border:1px solid var(--line); border-radius:6px;"></textarea>
+        </label>
+        <div class="modal-actions" style="display:flex; justify-content:flex-end;">
+          <button id="scan-apply" class="btn btn-primary" type="button">Zastosuj</button>
+        </div>
+        <p class="muted" id="scan-status" style="margin:0; font-size:12px;"></p>
+      </div>
+    </dialog>
+  </div>
+
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/jsqr.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/match-details.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>

@@ -153,7 +153,7 @@ function bindNavigationEvents() {
   if (matchDataLink) {
     matchDataLink.addEventListener('click', (e) => {
       e.preventDefault();
-      showSaveFeedback('Widok danych meczu nie jest jeszcze dostępny w V2.');
+      window.location.href = 'match-details.html';
     });
   }
 }

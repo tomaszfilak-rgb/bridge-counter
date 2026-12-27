@@ -1,4 +1,4 @@
-const CACHE = 'bridge-counter-v2-r4';
+const CACHE = 'bridge-counter-v2-r7';
 const ASSETS = [
   './',
   './index.html',
