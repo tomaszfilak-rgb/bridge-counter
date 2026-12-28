@@ -1118,6 +1118,8 @@ body {
   color: var(--page-ink);
 }
 
+.milton-page .icon-definitions { display: none; }
+
 /* New match screen (new-match.html) – visual design, scoped to .new-match-page */
 .new-match-page {
   background: var(--color-cream);
@@ -1325,9 +1327,34 @@ body {
 /* Settings */
 .milton-page .milton-settings {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
 }
+.milton-page .milton-registration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.milton-page .milton-registration-grid .field-label { min-width: 0; }
+.milton-page .milton-registration-grid .input {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.milton-page .milton-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.milton-page .milton-form-actions .btn { flex: 0 1 180px; min-height: 44px; }
+.milton-page .milton-form-status {
+  min-height: 18px;
+  margin: 0;
+  color: var(--page-green);
+  font-size: 12px;
+}
+.milton-page .milton-form-status.is-error { color: #9B3B2E; }
 .milton-page .field-label {
   display: block;
   font-size: 11px;
@@ -1501,10 +1528,16 @@ body {
 
 @media (max-width: 640px) {
   .milton-page .milton-settings { grid-template-columns: 1fr; gap: 8px; }
+  .milton-page .milton-registration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+  .milton-page .milton-form-actions { align-items: stretch; flex-direction: column; }
+  .milton-page .milton-form-actions .btn { flex: 1 1 auto; width: 100%; }
   .milton-page .milton-card { padding: 14px; }
   .milton-page .big-score-vp { font-size: 26px; }
   .milton-page .big-score-divider { flex: 1 1 80px; padding-left: 10px; }
   .new-match-page .card { padding: 14px 16px; }
+}
+@media (max-width: 360px) {
+  .milton-page .milton-registration-grid { grid-template-columns: 1fr; }
 }
 
 /* ==========================================================================

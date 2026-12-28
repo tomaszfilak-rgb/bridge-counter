@@ -84,19 +84,35 @@ function miltonBoardCalc(board) {
   return { entry, meta, expected, actual, diff, nsImp, ewImp };
 }
 
+function miltonBoardNumbers() {
+  const boards = state.milton.boards || {};
+  return Object.keys(boards)
+    .map(Number)
+    .filter((board) => Number.isInteger(board) && board > 0 && hasMiltonBoardData(boards[board]))
+    .sort((a, b) => a - b);
+}
+
+function hasMiltonBoardData(entry) {
+  if (!entry || typeof entry !== 'object') return false;
+  return ['hcp', 'level', 'strain', 'dbl', 'decl', 'result', 'updatedAt', 'deviceId']
+    .some((field) => entry[field] !== '' && entry[field] !== null && entry[field] !== undefined);
+}
+
+function nextMiltonBoardNumber() {
+  const boards = miltonBoardNumbers();
+  return boards.length ? boards[boards.length - 1] + 1 : 1;
+}
+
 /* ---------- Board table ---------- */
 function renderMilton() {
   const m = state.milton;
-  const boardsCount = Number(m.boardsCount) || 8;
-  el('milton-boards').value = boardsCount;
   el('milton-ns-name').value = m.nsName;
   el('milton-ew-name').value = m.ewName;
-  el('milton-total-count').textContent = boardsCount;
   updateMiltonNames();
 
   const tbody = el('milton-tbody');
   tbody.innerHTML = '';
-  for (let b = 1; b <= boardsCount; b++) {
+  for (const b of miltonBoardNumbers()) {
     const { entry, meta, expected, actual, diff, nsImp, ewImp } = miltonBoardCalc(b);
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -125,7 +141,8 @@ function updateMiltonNames() {
 function updateMiltonTotals() {
   const m = state.milton;
   let impNS = 0, impEW = 0, played = 0;
-  for (let b = 1; b <= Number(m.boardsCount); b++) {
+  const boards = miltonBoardNumbers();
+  for (const b of boards) {
     const { nsImp, ewImp } = miltonBoardCalc(b);
     if (nsImp !== null) {
       impNS += nsImp;
@@ -136,13 +153,13 @@ function updateMiltonTotals() {
   el('milton-imp-ns').textContent = impNS;
   el('milton-imp-ew').textContent = impEW;
   el('milton-played-count').textContent = played;
+  el('milton-total-count').textContent = boards.length;
   const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName || 'NS') : (m.ewName || 'EW'));
   el('milton-diff-line').textContent = !leader ? 'Saldo: 0 IMP' : `Saldo: ${leader} +${Math.abs(impNS)} IMP`;
 }
 
 function recalcMilton() {
-  const boardsCount = Number(state.milton.boardsCount) || 8;
-  for (let b = 1; b <= boardsCount; b++) {
+  for (const b of miltonBoardNumbers()) {
     const { expected, actual, diff, nsImp, ewImp } = miltonBoardCalc(b);
     setMiltonCell(`milton-expected-${b}`, expected === null ? '—' : String(expected), '');
     setMiltonCell(`milton-actual-${b}`, fmtScore(actual), scoreClass(actual));
@@ -182,12 +199,11 @@ function bindMiltonEvents() {
     });
   }
 
-  const boardsInp = el('milton-boards');
-  if (boardsInp) {
-    boardsInp.addEventListener('change', (e) => {
-      state.milton.boardsCount = clampInt(e.target.value, 1, 16, 8);
-      saveState();
-      renderMilton();
+  const registrationForm = el('milton-register-form');
+  if (registrationForm) {
+    registrationForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      registerMiltonDeal(registrationForm);
     });
   }
 
@@ -225,4 +241,55 @@ function bindMiltonEvents() {
     saveState();
     recalcMilton();
   });
+}
+
+function registerMiltonDeal(form) {
+  const hcpInput = el('milton-register-hcp');
+  const levelInput = el('milton-register-level');
+  const strainInput = el('milton-register-strain');
+  const dblInput = el('milton-register-dbl');
+  const declarerInput = el('milton-register-decl');
+  const resultInput = el('milton-register-result');
+  const status = el('milton-register-status');
+  const hcp = Number(hcpInput.value);
+  const level = levelInput.value;
+  const validLevels = ['PASS', '1', '2', '3', '4', '5', '6', '7'];
+  const validStrains = ['C', 'D', 'H', 'S', 'NT'];
+  const validDeclarers = ['N', 'E', 'S', 'W'];
+  const validResults = ['=', '+1', '+2', '+3', '+4', '+5', '+6', '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13'];
+
+  const fail = (message) => {
+    status.textContent = message;
+    status.classList.add('is-error');
+    hcpInput.focus();
+    return false;
+  };
+  if (hcpInput.value.trim() === '' || !Number.isInteger(hcp) || hcp < 0 || hcp > 40) {
+    return fail('Enter a whole number of NS points from 0 to 40.');
+  }
+  if (!validLevels.includes(level)) return fail('Select a contract level.');
+  if (level !== 'PASS') {
+    if (!validStrains.includes(strainInput.value)) return fail('Select a strain.');
+    if (!['', 'X', 'XX'].includes(dblInput.value)) return fail('Select a valid double option.');
+    if (!validDeclarers.includes(declarerInput.value)) return fail('Select a declarer.');
+    if (!validResults.includes(resultInput.value)) return fail('Select a result.');
+  }
+
+  const board = nextMiltonBoardNumber();
+  const entry = ensureMiltonBoardEntry(board);
+  entry.hcp = String(hcp);
+  entry.level = level;
+  entry.strain = level === 'PASS' ? '' : strainInput.value;
+  entry.dbl = level === 'PASS' ? '' : dblInput.value;
+  entry.decl = level === 'PASS' ? '' : declarerInput.value;
+  entry.result = level === 'PASS' ? '' : resultInput.value;
+  entry.updatedAt = new Date().toISOString();
+  entry.deviceId = state.deviceId;
+  saveState();
+  form.reset();
+  status.textContent = `Deal ${board} registered.`;
+  status.classList.remove('is-error');
+  renderMilton();
+  hcpInput.focus();
+  return true;
 }

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="milton-page">
-  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4" y="3" width="13" height="17" rx="2" transform="rotate(-8 4 3)"/>
       <rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 8 4)"/>
@@ -43,12 +43,9 @@
 
     <main>
       <section class="milton-card">
-        <h2>Ustawienia</h2>
+        <h2>Ustawienia par</h2>
         <p class="muted">Zapis miltonowy: wynik porównywany z tabelą oczekiwaną dla liczby PC. Różnica przeliczana na IMP.</p>
         <div class="milton-settings">
-          <label class="field-label" for="milton-boards">Liczba rozdań
-            <input id="milton-boards" class="input" type="number" min="1" max="16" value="8">
-          </label>
           <label class="field-label" for="milton-ns-name">Para NS
             <input id="milton-ns-name" class="input" value="NS">
           </label>
@@ -80,8 +77,88 @@
       </section>
 
       <section class="milton-card">
+        <h2>Register next deal</h2>
+        <p class="muted">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
+        <form id="milton-register-form" novalidate>
+          <div class="milton-registration-grid">
+            <label class="field-label" for="milton-register-hcp">NS High Card Points (PC)
+              <input id="milton-register-hcp" class="input" type="number" min="0" max="40" step="1" inputmode="numeric" required>
+            </label>
+            <label class="field-label" for="milton-register-level">Contract level
+              <select id="milton-register-level" class="input" required>
+                <option value="">Select</option>
+                <option value="PASS">PASS</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+              </select>
+            </label>
+            <label class="field-label" for="milton-register-strain">Strain
+              <select id="milton-register-strain" class="input">
+                <option value="">Select</option>
+                <option value="C">♣</option>
+                <option value="D">♦</option>
+                <option value="H">♥</option>
+                <option value="S">♠</option>
+                <option value="NT">NT</option>
+              </select>
+            </label>
+            <label class="field-label" for="milton-register-dbl">Double / redouble
+              <select id="milton-register-dbl" class="input">
+                <option value="">None</option>
+                <option value="X">X</option>
+                <option value="XX">XX</option>
+              </select>
+            </label>
+            <label class="field-label" for="milton-register-decl">Declarer
+              <select id="milton-register-decl" class="input">
+                <option value="">Select</option>
+                <option value="N">N</option>
+                <option value="E">E</option>
+                <option value="S">S</option>
+                <option value="W">W</option>
+              </select>
+            </label>
+            <label class="field-label" for="milton-register-result">Result
+              <select id="milton-register-result" class="input">
+                <option value="">Select</option>
+                <option value="=">Equal (=)</option>
+                <option value="+1">+1</option>
+                <option value="+2">+2</option>
+                <option value="+3">+3</option>
+                <option value="+4">+4</option>
+                <option value="+5">+5</option>
+                <option value="+6">+6</option>
+                <option value="-1">-1</option>
+                <option value="-2">-2</option>
+                <option value="-3">-3</option>
+                <option value="-4">-4</option>
+                <option value="-5">-5</option>
+                <option value="-6">-6</option>
+                <option value="-7">-7</option>
+                <option value="-8">-8</option>
+                <option value="-9">-9</option>
+                <option value="-10">-10</option>
+                <option value="-11">-11</option>
+                <option value="-12">-12</option>
+                <option value="-13">-13</option>
+              </select>
+            </label>
+          </div>
+          <div class="milton-form-actions">
+            <button class="btn btn-primary" type="submit">Register deal</button>
+            <p class="milton-form-status muted" id="milton-register-status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="milton-card">
         <h2>Rozdania</h2>
-        <p class="muted">Wpisz PC pary NS, kontrakt i wynik. Założenia i rozdający z numeru pudełka. Oczekiwany zapis liczony jest dla NS wg założeń rozdania.</p>
+        <p class="muted">Zarejestrowane rozdania. Założenia i rozdający wynikają z automatycznego numeru pudełka; oczekiwany zapis liczony jest dla NS.</p>
         <div class="milton-table-wrap">
           <table class="milton-table" id="milton-table">
             <thead>
