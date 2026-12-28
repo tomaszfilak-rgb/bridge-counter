@@ -33,7 +33,7 @@ function renderHome() {
   const maxBoard = Number(mode === 'milton' ? state.milton.boardsCount : state.duplicate.boardsCount) || 1;
   const board = clampInt(state.ui?.currentBoard || 1, 1, maxBoard, 1);
 
-  if (title) title.textContent = 'Kontynuuj mecz';
+  if (title) title.textContent = mode === 'milton' ? 'Kontynuuj sesję Milton' : 'Kontynuuj mecz';
   if (date) {
     const formatted = formatMatchDate(state.createdAt);
     if (formatted) {
@@ -76,15 +76,12 @@ function bindHomeEvents() {
   const cont = document.getElementById('btn-continue-match');
   if (cont) {
     cont.addEventListener('click', () => {
-      if (activeHomeMode() === 'milton') {
-        showSaveFeedback('Widok Milton nie jest jeszcze dostępny w V2.');
-        return;
-      }
-      state.mode = 'duplicate';
+      const isMilton = activeHomeMode() === 'milton';
+      state.mode = isMilton ? 'milton' : 'duplicate';
       state.ui = state.ui || {};
-      state.ui.lastActiveMode = 'duplicate';
+      state.ui.lastActiveMode = state.mode;
       saveState();
-      window.location.href = 'deals-entry.html';
+      window.location.href = isMilton ? 'milton.html' : 'deals-entry.html';
     });
   }
 
@@ -92,7 +89,8 @@ function bindHomeEvents() {
     const btn = document.getElementById(id);
     if (btn) {
       btn.addEventListener('click', () => {
-        showSaveFeedback('Sesja Milton nie jest jeszcze dostępna w V2.');
+        startNewMiltonSession();
+        window.location.href = 'milton.html';
       });
     }
   }

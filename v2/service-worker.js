@@ -1,12 +1,14 @@
-const CACHE = 'bridge-counter-v2-r7';
+const CACHE = 'bridge-counter-v2-r8';
 const ASSETS = [
   './',
   './index.html',
   './deals-entry.html',
+  './milton.html',
   './css/style.css',
   './js/app.js',
   './js/home.js',
   './js/deals-entry.js',
+  './js/milton.js',
   './manifest.json'
 ];
 
@@ -15,10 +17,10 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  // Bridge Counter v2 service worker — cache r7
+  // Bridge Counter v2 service worker — cache r8
   // Bridge Counter v2 service worker — clear old caches, take control
   console.log("[Bridge Counter v2 SW] Activated, cleared old caches, taking control")
-  console.log("[Bridge Counter v2 SW] Installed, cache r7")
+  console.log("[Bridge Counter v2 SW] Installed, cache r8")
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 

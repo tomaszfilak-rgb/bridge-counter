@@ -106,6 +106,8 @@ function clampInt(v, min, max, def) {
 /* ---------- Board metadata (same as V1 scoring.js) ---------- */
 const VUL_CYCLE = ['none', 'NS', 'EW', 'both', 'NS', 'EW', 'both', 'none', 'EW', 'both', 'none', 'NS', 'both', 'none', 'NS', 'EW'];
 const DEALER_CYCLE = ['N', 'E', 'S', 'W'];
+const VUL_LABELS = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' };
+const VUL_CLASSES = { none: 'vul-none', NS: 'vul-ns', EW: 'vul-ew', both: 'vul-both' };
 
 function getBoardMeta(board) {
   const i = ((Number(board) - 1) % 16 + 16) % 16;
@@ -294,6 +296,11 @@ function ensureBoardEntry(board) {
   return state.duplicate.boards[board];
 }
 
+function ensureMiltonBoardEntry(board) {
+  if (!state.milton.boards[board]) state.milton.boards[board] = { hcp: '', ...emptyContract() };
+  return state.milton.boards[board];
+}
+
 function emptyContract() { return { level: '', strain: '', dbl: '', decl: '', result: '', updatedAt: null, deviceId: null }; }
 
 /* ---------- Shared UI helpers ---------- */
@@ -321,6 +328,19 @@ function startNewMatch(options = {}) {
   }
   if (options.teamA) state.duplicate.teamA = options.teamA;
   if (options.teamB) state.duplicate.teamB = options.teamB;
+  saveState();
+  return state;
+}
+
+function startNewMiltonSession() {
+  // Keep the existing Duplicate match intact; only reset the Milton session.
+  state.mode = 'milton';
+  state.ui = state.ui || {};
+  state.ui.lastActiveMode = 'milton';
+  state.ui.currentBoard = 1;
+  if (!state.matchId) state.matchId = uid('m');
+  if (!state.createdAt) state.createdAt = new Date().toISOString();
+  state.milton.boards = {};
   saveState();
   return state;
 }

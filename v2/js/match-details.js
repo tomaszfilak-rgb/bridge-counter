@@ -234,7 +234,7 @@ function renderBoardStatusTable() {
   const teamA = d.teamA || 'Drużyna A';
   const teamB = d.teamB || 'Drużyna B';
 
-  let html = `<table style="width:100%; border-collapse:collapse; font-size:11px; text-align:center;">
+  let html = `<table style="width:100%; border-collapse:collapse; table-layout: fixed; font-size:11px; text-align:center;">
     <thead>
       <tr style="border-bottom:2px solid var(--line);">
         <th style="padding:6px; text-align:left;" rowspan="2">Rozd.</th>
