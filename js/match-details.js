@@ -85,7 +85,7 @@ function buildShareText() {
   const teamB = d.teamB || 'Drużyna B';
   const boardsCount = Number(d.boardsCount) || 8;
   const lines = [];
-  lines.push(`Bridge Counter — ${teamA} vs ${teamB}`);
+  lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
   const date = d.createdAt ? new Date(d.createdAt) : null;
   lines.push(`Data: ${date ? date.toLocaleDateString('pl-PL') : '—'}`);
   lines.push(`Gra: Duplicate · ${boardsCount} rozdań`);
@@ -141,7 +141,7 @@ async function shareMatchResults() {
     return;
   }
   const text = buildShareText();
-  const nav = { title: 'Bridge Counter — wyniki meczu', text };
+  const nav = { title: 'ePierniczek — wyniki meczu', text };
   try {
     if (typeof navigator.share === 'function') {
       try {
