@@ -853,14 +853,14 @@ body {
   text-overflow: ellipsis;
 }
 
-.home-page .header-export {
+.home-page .header-language { position: relative; flex: 0 0 auto; }
+.home-page .header-language-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 11px;
-  flex: 0 0 auto;
+  padding: 0 10px;
   border: 1px solid rgba(231, 240, 216, 0.6);
   border-radius: 11px;
   background: rgba(255, 253, 246, 0.06);
@@ -870,8 +870,43 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
-.home-page .header-export .icon { width: 16px; height: 16px; }
-.home-page .header-export:hover { background: rgba(231, 240, 216, 0.16); }
+.home-page .header-language-btn:hover { background: rgba(231, 240, 216, 0.16); }
+.home-page .flag-icon {
+  display: block;
+  width: 20px;
+  height: 15px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(6, 69, 47, 0.25);
+}
+.home-page .language-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 136px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--page-card);
+  box-shadow: var(--page-shadow), 0 0 0 1px var(--page-line);
+  z-index: 20;
+}
+.home-page .language-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--page-ink);
+  font-family: var(--page-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.home-page .language-option:hover { background: var(--page-bg); }
 
 /* Ivory welcome card */
 .home-page .home-welcome {

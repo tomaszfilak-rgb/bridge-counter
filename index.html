@@ -15,10 +15,6 @@
       <rect x="3.5" y="4" width="12" height="16" rx="2" transform="rotate(-9 3.5 4)"/>
       <rect x="9" y="3" width="12" height="16" rx="2" transform="rotate(9 9 3)"/>
     </symbol>
-    <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 3v12M7 8l5-5 5 5"/>
-      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
-    </symbol>
     <symbol id="i-continue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M5 12h14M13 6l6 6-6 6"/>
     </symbol>
@@ -53,10 +49,24 @@
           <h1>ePierniczek</h1>
         </div>
       </div>
-      <button class="header-export" id="btn-export" type="button">
-        <svg class="icon" aria-hidden="true"><use href="#i-export"></use></svg>
-        <span>Eksport</span>
-      </button>
+      <div class="header-language">
+        <button class="header-language-btn" id="btn-language" type="button" aria-label="Język: Polski" title="Język" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu">
+          <svg class="flag-icon" viewBox="0 0 24 18" aria-hidden="true">
+            <rect width="24" height="9" fill="#FFFFFF"/>
+            <rect y="9" width="24" height="9" fill="#DC143C"/>
+          </svg>
+          <span>PL</span>
+        </button>
+        <div class="language-menu" id="language-menu" role="menu" aria-labelledby="btn-language" hidden>
+          <button class="language-option" type="button" role="menuitemradio" aria-checked="true" data-lang="pl">
+            <svg class="flag-icon" viewBox="0 0 24 18" aria-hidden="true">
+              <rect width="24" height="9" fill="#FFFFFF"/>
+              <rect y="9" width="24" height="9" fill="#DC143C"/>
+            </svg>
+            <span>Polski</span>
+          </button>
+        </div>
+      </div>
     </header>
 
     <main>
@@ -65,7 +75,7 @@
       <section class="home-welcome">
         <p class="welcome-eyebrow">Your Mobile BridgeMate</p>
         <h2 class="welcome-title">Wybierz działanie</h2>
-        <p class="welcome-desc">Wznowienie istniejącej gry lub rozpoczęcie nowej rozgrywki bez utraty danych.</p>
+        <p class="welcome-desc">Wznowienie istniejącej gry, dołączenie lub rozpoczęcie nowej rozgrywki</p>
 
         <div class="home-continue" id="home-continue" hidden>
           <h3 class="continue-title" id="home-continue-title">Kontynuuj mecz</h3>
@@ -84,8 +94,8 @@
             <svg class="icon"><use href="#i-trophy"></use></svg>
           </span>
           <span class="option-text">
-            <span class="option-title">Nowy mecz Duplicate</span>
-            <span class="option-desc">Rozgrywka dwustołowa (Stół 1 / Stół 2, IMP i VP).</span>
+            <span class="option-title">Nowy mecz</span>
+            <span class="option-desc">Mecz na dwóch stołach, IMP i VP</span>
           </span>
         </button>
 
@@ -105,7 +115,7 @@
           <svg class="icon"><use href="#i-qr"></use></svg>
         </span>
         <span class="join-text">
-          <span class="join-title">Dołącz do meczu (Duplicate)</span>
+          <span class="join-title">Dołącz do meczu</span>
           <span class="join-desc">Skanuj kod QR lub wklej kod dołączenia dla Stół 2.</span>
         </span>
       </button>
@@ -121,7 +131,7 @@
     </div>
 
     <section class="duplicate-guide" aria-labelledby="duplicate-guide-title">
-      <img class="duplicate-guide-illustration" src="duplicate_guide.png" alt="Schemat meczu duplicate na dwóch stołach" loading="lazy">
+      <img class="duplicate-guide-illustration" src="duplicate_guide.png" alt="Schemat meczu na dwóch stołach" loading="lazy">
       <header class="duplicate-guide-header">
         <p class="duplicate-guide-kicker">Duplicate</p>
         <h2 id="duplicate-guide-title">Jak działa mecz na dwóch stołach?</h2>

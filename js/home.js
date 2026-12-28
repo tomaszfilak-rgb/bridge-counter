@@ -70,11 +70,11 @@ function confirmNewGame(mode, action) {
 
   const title = document.getElementById('new-game-warning-title');
   const message = document.getElementById('new-game-warning-message');
-  if (title) title.textContent = mode === 'milton' ? 'Nowa sesja Milton — uwaga' : 'Nowy mecz Duplicate — uwaga';
+  if (title) title.textContent = mode === 'milton' ? 'Nowa sesja Milton — uwaga' : 'Nowy mecz — uwaga';
   if (message) {
     message.textContent = mode === 'milton'
       ? 'Rozpoczęcie nowej sesji Milton usunie zapisane rozdania i wyniki poprzedniej sesji na tym urządzeniu. Czy chcesz kontynuować, czy anulować?'
-      : 'Rozpoczęcie nowego meczu Duplicate usunie zapisane rozdania, wyniki i ustawienia poprzedniej gry na tym urządzeniu. Czy chcesz kontynuować, czy anulować?';
+      : 'Rozpoczęcie nowego meczu usunie zapisane rozdania, wyniki i ustawienia poprzedniej gry na tym urządzeniu. Czy chcesz kontynuować, czy anulować?';
   }
 
   pendingNewGameAction = action;
@@ -84,10 +84,27 @@ function confirmNewGame(mode, action) {
 }
 
 function bindHomeEvents() {
-  const exportBtn = document.getElementById('btn-export');
-  if (exportBtn) {
-    exportBtn.addEventListener('click', () => {
-      showSaveFeedback('Eksport nie jest jeszcze dostępny w V2.');
+  const langBtn = document.getElementById('btn-language');
+  const langMenu = document.getElementById('language-menu');
+  if (langBtn && langMenu) {
+    const closeLangMenu = () => {
+      langMenu.hidden = true;
+      langBtn.setAttribute('aria-expanded', 'false');
+    };
+    langBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = langMenu.hidden;
+      langMenu.hidden = !open;
+      langBtn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', (e) => {
+      if (!langMenu.hidden && !langMenu.contains(e.target)) closeLangMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !langMenu.hidden) closeLangMenu();
+    });
+    langMenu.querySelectorAll('.language-option').forEach((opt) => {
+      opt.addEventListener('click', closeLangMenu);
     });
   }
 
