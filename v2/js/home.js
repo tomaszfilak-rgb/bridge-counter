@@ -33,7 +33,7 @@ function renderHome() {
   const maxBoard = Number(mode === 'milton' ? state.milton.boardsCount : state.duplicate.boardsCount) || 1;
   const board = clampInt(state.ui?.currentBoard || 1, 1, maxBoard, 1);
 
-  if (title) title.textContent = mode === 'milton' ? 'Kontynuuj sesję Milton' : 'Kontynuuj mecz';
+  if (title) title.textContent = 'Kontynuuj mecz';
   if (date) {
     const formatted = formatMatchDate(state.createdAt);
     if (formatted) {
