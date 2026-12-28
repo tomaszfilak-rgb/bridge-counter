@@ -186,6 +186,30 @@ function renderMiltonRef() {
 }
 
 /* ---------- Event binding ---------- */
+function setMiltonRegistrationChoice(groupId, value) {
+  const group = el(groupId);
+  if (!group) return;
+
+  group.querySelectorAll('.choice').forEach((button) => {
+    button.classList.toggle('selected', value !== null && value !== undefined && button.dataset.value === value);
+  });
+  const valueInput = el(group.dataset.input);
+  if (valueInput) valueInput.value = value || '';
+}
+
+function resetMiltonRegistrationChoices() {
+  for (const groupId of [
+    'milton-register-level-group',
+    'milton-register-strain-group',
+    'milton-register-dbl-group',
+    'milton-register-decl-group',
+  ]) {
+    setMiltonRegistrationChoice(groupId, null);
+  }
+  const details = el('milton-register-contract-details');
+  if (details) details.hidden = true;
+}
+
 function bindMiltonEvents() {
   const homeLink = el('home-link');
   if (homeLink) {
@@ -204,6 +228,33 @@ function bindMiltonEvents() {
     registrationForm.addEventListener('submit', (e) => {
       e.preventDefault();
       registerMiltonDeal(registrationForm);
+    });
+  }
+
+  for (const groupId of [
+    'milton-register-level-group',
+    'milton-register-strain-group',
+    'milton-register-dbl-group',
+    'milton-register-decl-group',
+  ]) {
+    const group = el(groupId);
+    if (!group) continue;
+    group.querySelectorAll('.choice').forEach((button) => {
+      button.addEventListener('click', () => {
+        const value = button.dataset.value;
+        setMiltonRegistrationChoice(groupId, value);
+
+        if (groupId !== 'milton-register-level-group') return;
+        const details = el('milton-register-contract-details');
+        if (details) details.hidden = value === 'PASS' || value === '';
+        if (value === 'PASS') {
+          setMiltonRegistrationChoice('milton-register-strain-group', null);
+          setMiltonRegistrationChoice('milton-register-dbl-group', null);
+          setMiltonRegistrationChoice('milton-register-decl-group', null);
+          const resultInput = el('milton-register-result');
+          if (resultInput) resultInput.value = '';
+        }
+      });
     });
   }
 
@@ -287,6 +338,7 @@ function registerMiltonDeal(form) {
   entry.deviceId = state.deviceId;
   saveState();
   form.reset();
+  resetMiltonRegistrationChoices();
   status.textContent = `Deal ${board} registered.`;
   status.classList.remove('is-error');
   renderMilton();

@@ -12,6 +12,7 @@ function createNode(id = '') {
   return {
     id,
     value: '',
+    dataset: {},
     textContent: '',
     innerHTML: '',
     className: '',
@@ -20,6 +21,11 @@ function createNode(id = '') {
     classList: {
       add(name) { classes.add(name); },
       remove(name) { classes.delete(name); },
+      toggle(name, force) {
+        if (force) classes.add(name);
+        else classes.delete(name);
+        return classes.has(name);
+      },
       contains(name) { return classes.has(name); },
     },
     addEventListener(type, handler) { this.listeners[type] = handler; },
@@ -40,6 +46,26 @@ function createNode(id = '') {
 }
 
 const nodes = new Map();
+function createChoiceGroup(id, inputId, values) {
+  const group = createNode(id);
+  group.dataset.input = inputId;
+  group.buttons = values.map((value) => {
+    const button = createNode();
+    button.dataset.value = value;
+    return button;
+  });
+  group.querySelectorAll = () => group.buttons;
+  group.clickValue = (value) => {
+    const button = group.buttons.find((candidate) => candidate.dataset.value === value);
+    assert.ok(button, `${id} has a ${value} button`);
+    button.listeners.click();
+  };
+  group.selectedValues = () => group.buttons
+    .filter((button) => button.classList.contains('selected'))
+    .map((button) => button.dataset.value);
+  return group;
+}
+
 function setup(initialState) {
   nodes.clear();
   for (const id of [
@@ -48,8 +74,29 @@ function setup(initialState) {
     'milton-imp-ew', 'milton-played-count', 'milton-diff-line', 'milton-ref-body',
     'milton-register-form', 'milton-register-hcp', 'milton-register-level',
     'milton-register-strain', 'milton-register-dbl', 'milton-register-decl',
-    'milton-register-result', 'milton-register-status',
+    'milton-register-result', 'milton-register-status', 'milton-register-contract-details',
   ]) nodes.set(id, createNode(id));
+  nodes.get('milton-register-contract-details').hidden = true;
+  nodes.set('milton-register-level-group', createChoiceGroup(
+    'milton-register-level-group',
+    'milton-register-level',
+    ['PASS', '1', '2', '3', '4', '5', '6', '7'],
+  ));
+  nodes.set('milton-register-strain-group', createChoiceGroup(
+    'milton-register-strain-group',
+    'milton-register-strain',
+    ['C', 'D', 'H', 'S', 'NT'],
+  ));
+  nodes.set('milton-register-dbl-group', createChoiceGroup(
+    'milton-register-dbl-group',
+    'milton-register-dbl',
+    ['', 'X', 'XX'],
+  ));
+  nodes.set('milton-register-decl-group', createChoiceGroup(
+    'milton-register-decl-group',
+    'milton-register-decl',
+    ['N', 'E', 'S', 'W'],
+  ));
 
   const tbody = nodes.get('milton-tbody');
   Object.defineProperty(tbody, 'innerHTML', {
@@ -111,10 +158,12 @@ function emptyLegacyBoards(count) {
 
 function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '', decl = 'N', result = '=' } = {}) {
   nodes.get('milton-register-hcp').value = hcp;
-  nodes.get('milton-register-level').value = level;
-  nodes.get('milton-register-strain').value = strain;
-  nodes.get('milton-register-dbl').value = dbl;
-  nodes.get('milton-register-decl').value = decl;
+  nodes.get('milton-register-level-group').clickValue(level);
+  if (level !== 'PASS') {
+    nodes.get('milton-register-strain-group').clickValue(strain);
+    nodes.get('milton-register-dbl-group').clickValue(dbl);
+    nodes.get('milton-register-decl-group').clickValue(decl);
+  }
   nodes.get('milton-register-result').value = result;
   nodes.get('milton-register-form').listeners.submit({ preventDefault() {} });
 }
@@ -128,11 +177,41 @@ const initialState = {
 
 const app = setup(initialState);
 const { context } = app;
+const levelGroup = nodes.get('milton-register-level-group');
+levelGroup.clickValue('1');
+levelGroup.clickValue('4');
+assert.deepEqual(levelGroup.selectedValues(), ['4'], 'only one contract level remains selected');
+assert.equal(nodes.get('milton-register-level').value, '4', 'level button updates the saved value');
+assert.equal(nodes.get('milton-register-contract-details').hidden, false, 'numbered level shows contract details');
+nodes.get('milton-register-strain-group').clickValue('H');
+nodes.get('milton-register-strain-group').clickValue('S');
+assert.deepEqual(nodes.get('milton-register-strain-group').selectedValues(), ['S'], 'only one strain remains selected');
+nodes.get('milton-register-dbl-group').clickValue('X');
+nodes.get('milton-register-dbl-group').clickValue('XX');
+assert.deepEqual(nodes.get('milton-register-dbl-group').selectedValues(), ['XX'], 'only one double option remains selected');
+nodes.get('milton-register-decl-group').clickValue('E');
+nodes.get('milton-register-decl-group').clickValue('W');
+assert.deepEqual(nodes.get('milton-register-decl-group').selectedValues(), ['W'], 'only one declarer remains selected');
+nodes.get('milton-register-result').value = '=';
+levelGroup.clickValue('PASS');
+assert.deepEqual(levelGroup.selectedValues(), ['PASS'], 'PASS is selected');
+assert.equal(nodes.get('milton-register-contract-details').hidden, true, 'PASS hides contract details');
+for (const [groupId, valueId] of [
+  ['milton-register-strain-group', 'milton-register-strain'],
+  ['milton-register-dbl-group', 'milton-register-dbl'],
+  ['milton-register-decl-group', 'milton-register-decl'],
+]) {
+  assert.deepEqual(nodes.get(groupId).selectedValues(), [], `${groupId} selection clears for PASS`);
+  assert.equal(nodes.get(valueId).value, '', `${valueId} clears for PASS`);
+}
+assert.equal(nodes.get('milton-register-result').value, '', 'result clears for PASS');
 let writesBeforeInvalid = JSON.stringify(context.state);
 submitDeal(context, { hcp: '41' });
 assert.equal(JSON.stringify(context.state), writesBeforeInvalid, 'invalid HCP must not persist a deal');
 
-for (let board = 1; board <= 20; board++) submitDeal(context);
+submitDeal(context, { level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' });
+submitDeal(context, { level: '2', strain: 'S', dbl: 'XX', decl: 'W', result: '=' });
+for (let board = 3; board <= 20; board++) submitDeal(context);
 const registered = context.state.milton.boards;
 let expectedTotalImp = 0;
 for (let board = 1; board <= 20; board++) {
@@ -148,6 +227,12 @@ for (let board = 1; board <= 20; board++) {
   assert.equal(result.nsImp, scoring.impFromDiff(actual - expected), `deal ${board} IMP`);
   expectedTotalImp += result.nsImp;
 }
+assert.equal(registered[1].level, '4', 'button selection saves the contract level');
+assert.equal(registered[1].strain, 'H', 'button selection saves the strain');
+assert.equal(registered[1].dbl, 'X', 'button selection saves X');
+assert.equal(registered[1].decl, 'S', 'button selection saves the declarer');
+assert.equal(registered[2].dbl, 'XX', 'button selection saves XX');
+assert.equal(registered[2].decl, 'W', 'button selection saves West');
 assert.equal(nodes.get('milton-total-count').textContent, 20, 'registered total includes deal 20');
 assert.equal(nodes.get('milton-played-count').textContent, 20, 'all registered deals are scored');
 assert.equal(nodes.get('milton-tbody').children.length, 20, 'table renders all 20 deals');
@@ -158,6 +243,9 @@ assert.equal(nodes.get('milton-register-status').textContent, 'Deal 20 registere
 
 const restored = setup(JSON.parse(app.persisted()));
 assert.equal(restored.context.state.milton.boards[20].hcp, '24', 'deal 20 survives reload');
+assert.equal(restored.context.state.milton.boards[1].dbl, 'X', 'registered X survives reload');
+assert.equal(restored.context.state.milton.boards[2].dbl, 'XX', 'registered XX survives reload');
+assert.equal(restored.context.state.milton.boards[2].decl, 'W', 'registered declarer survives reload');
 assert.equal(nodes.get('milton-tbody').children.length, 20, 'reload renders all 20 saved deals');
 submitDeal(restored.context);
 assert.equal(restored.context.state.milton.boards[21].hcp, '24', 'registration continues after reload');
@@ -165,4 +253,4 @@ submitDeal(restored.context, { hcp: '20', level: 'PASS' });
 assert.equal(restored.context.state.milton.boards[22].level, 'PASS', 'PASS can be registered');
 assert.equal(restored.context.miltonBoardCalc(22).actual, 0, 'PASS actual score is zero');
 
-console.log('Milton registration: 20 deals, metadata/scoring, validation, reload persistence, deal 21+ and PASS passed.');
+console.log('Milton registration: button choices, PASS, X/XX, declarers, 20+ deals, scoring and reload persistence passed.');

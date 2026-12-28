@@ -629,24 +629,31 @@ body {
 .deals-page .entry-divider { height: 1px; margin: 14px 0; background: var(--page-line); }
 
 .deals-page .entry-form { display: flex; flex-direction: column; gap: 12px; margin-top: 0; }
-.deals-page .contract-row { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.deals-page .contract-row .field-label {
+.deals-page .contract-row,
+.milton-page .contract-row { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.deals-page .contract-row .field-label,
+.milton-page .contract-row .field-label {
   font-size: 11px;
   font-weight: 700;
   color: var(--page-muted);
   letter-spacing: 0.02em;
 }
 
-.deals-page .level-group {
+.deals-page .level-group,
+.milton-page .level-group {
   display: grid;
   grid-template-columns: 1.35fr repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
 .deals-page .strain-group,
 .deals-page .dbl-group,
-.deals-page .decl-group { display: flex; flex-wrap: nowrap; gap: 5px; }
+.deals-page .decl-group,
+.milton-page .strain-group,
+.milton-page .dbl-group,
+.milton-page .decl-group { display: flex; flex-wrap: nowrap; gap: 5px; }
 
-.deals-page .entry-form .choice {
+.deals-page .entry-form .choice,
+.milton-page .milton-registration-form .choice {
   min-width: 0;
   height: 38px;
   padding: 0 4px;
@@ -661,21 +668,31 @@ body {
   justify-content: center;
   cursor: pointer;
 }
-.deals-page .level-group .choice { font-size: 13px; }
-.deals-page .level-group .choice.pass { background: #F2F5EA; }
-.deals-page .strain-group .choice { flex: 1 1 0; font-size: 16px; }
-.deals-page .strain-group .choice.nt { font-size: 13px; }
-.deals-page .dbl-group .choice { flex: 1 1 0; font-size: 13px; }
-.deals-page .decl-group .choice { flex: 1 1 0; font-size: 14px; }
+.deals-page .level-group .choice,
+.milton-page .level-group .choice { font-size: 13px; }
+.deals-page .level-group .choice.pass,
+.milton-page .level-group .choice.pass { background: #F2F5EA; }
+.deals-page .strain-group .choice,
+.milton-page .strain-group .choice { flex: 1 1 0; font-size: 16px; }
+.deals-page .strain-group .choice.nt,
+.milton-page .strain-group .choice.nt { font-size: 13px; }
+.deals-page .dbl-group .choice,
+.milton-page .dbl-group .choice { flex: 1 1 0; font-size: 13px; }
+.deals-page .decl-group .choice,
+.milton-page .decl-group .choice { flex: 1 1 0; font-size: 14px; }
 
 .deals-page .entry-form .choice.selected,
-.deals-page .entry-form .choice.pass.selected {
+.deals-page .entry-form .choice.pass.selected,
+.milton-page .milton-registration-form .choice.selected,
+.milton-page .milton-registration-form .choice.pass.selected {
   background: var(--page-green);
   border-color: var(--page-green);
   color: var(--page-card);
 }
-.deals-page .entry-form .choice.red-suit { color: #A63A2B; }
-.deals-page .entry-form .choice.red-suit.selected { color: var(--page-card); }
+.deals-page .entry-form .choice.red-suit,
+.milton-page .milton-registration-form .choice.red-suit { color: #A63A2B; }
+.deals-page .entry-form .choice.red-suit.selected,
+.milton-page .milton-registration-form .choice.red-suit.selected { color: var(--page-card); }
 
 .deals-page .result-select {
   width: 100%;
@@ -766,8 +783,10 @@ body {
   .deals-page .active-match-title { font-size: 14px; }
   .deals-page .match-badge { min-width: 56px; padding: 5px 7px; }
   .deals-page .entry-card { padding: 14px; }
-  .deals-page .level-group .choice { font-size: 12px; }
-  .deals-page .level-group .choice.pass { font-size: 10px; }
+  .deals-page .level-group .choice,
+  .milton-page .level-group .choice { font-size: 12px; }
+  .deals-page .level-group .choice.pass,
+  .milton-page .level-group .choice.pass { font-size: 10px; }
 }
 
 /* ==========================================================================
@@ -1335,11 +1354,19 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
 }
+.milton-page .milton-registration-grid > .field-label { grid-column: 1 / -1; }
 .milton-page .milton-registration-grid .field-label { min-width: 0; }
 .milton-page .milton-registration-grid .input {
   box-sizing: border-box;
   min-width: 0;
 }
+.milton-page .milton-register-contract-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.milton-page .milton-register-contract-details > .contract-row:first-child { grid-column: 1 / -1; }
 .milton-page .milton-form-actions {
   display: flex;
   align-items: center;
@@ -1529,6 +1556,7 @@ body {
 @media (max-width: 640px) {
   .milton-page .milton-settings { grid-template-columns: 1fr; gap: 8px; }
   .milton-page .milton-registration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+  .milton-page .milton-register-contract-details { gap: 10px 8px; }
   .milton-page .milton-form-actions { align-items: stretch; flex-direction: column; }
   .milton-page .milton-form-actions .btn { flex: 1 1 auto; width: 100%; }
   .milton-page .milton-card { padding: 14px; }
