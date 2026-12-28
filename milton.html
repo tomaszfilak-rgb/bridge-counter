@@ -126,31 +126,15 @@
                 <button type="button" class="choice player" data-value="W">W</button>
               </div>
             </div>
-            <label class="field-label" for="milton-register-result">Result
-              <select id="milton-register-result" class="input">
-                <option value="">Select</option>
-                <option value="=">Equal (=)</option>
-                <option value="+1">+1</option>
-                <option value="+2">+2</option>
-                <option value="+3">+3</option>
-                <option value="+4">+4</option>
-                <option value="+5">+5</option>
-                <option value="+6">+6</option>
-                <option value="-1">-1</option>
-                <option value="-2">-2</option>
-                <option value="-3">-3</option>
-                <option value="-4">-4</option>
-                <option value="-5">-5</option>
-                <option value="-6">-6</option>
-                <option value="-7">-7</option>
-                <option value="-8">-8</option>
-                <option value="-9">-9</option>
-                <option value="-10">-10</option>
-                <option value="-11">-11</option>
-                <option value="-12">-12</option>
-                <option value="-13">-13</option>
-              </select>
-            </label>
+            <div class="field-label milton-register-result-field">
+              <span>Result</span>
+              <div class="tricks-stepper">
+                <button type="button" class="choice" id="milton-register-result-down" aria-label="One trick fewer">−</button>
+                <output id="milton-register-result-display" aria-live="polite">=</output>
+                <button type="button" class="choice" id="milton-register-result-up" aria-label="One trick more">+</button>
+              </div>
+              <input type="hidden" id="milton-register-result" value="=">
+            </div>
           </div>
           <input type="hidden" id="milton-register-level">
           <input type="hidden" id="milton-register-strain">

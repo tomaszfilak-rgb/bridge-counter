@@ -4,6 +4,15 @@ document.addEventListener('DOMContentLoaded', () => {
   initMilton();
 });
 
+const MILTON_RESULT_VALUES = [
+  '=', '+1', '+2', '+3', '+4', '+5', '+6',
+  '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13',
+];
+const MILTON_RESULT_STEPS = [
+  '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
+  '=', '+1', '+2', '+3', '+4', '+5', '+6',
+];
+
 /* ---------- Initialisation ---------- */
 function initMilton() {
   state.mode = 'milton';
@@ -20,11 +29,7 @@ function initMilton() {
 
 /* ---------- Rendering helpers ---------- */
 function miltonResultOptions(selected) {
-  const opts = [
-    ['', '—'], ['=', '='], ['+1', '+1'], ['+2', '+2'], ['+3', '+3'], ['+4', '+4'], ['+5', '+5'], ['+6', '+6'],
-    ['-1', '-1'], ['-2', '-2'], ['-3', '-3'], ['-4', '-4'], ['-5', '-5'], ['-6', '-6'], ['-7', '-7'],
-    ['-8', '-8'], ['-9', '-9'], ['-10', '-10'], ['-11', '-11'], ['-12', '-12'], ['-13', '-13']
-  ];
+  const opts = [['', '—'], ...MILTON_RESULT_VALUES.map((value) => [value, value])];
   return opts.map(([v, label]) => `<option value="${v}" ${selected === v ? 'selected' : ''}>${label}</option>`).join('');
 }
 
@@ -197,6 +202,31 @@ function setMiltonRegistrationChoice(groupId, value) {
   if (valueInput) valueInput.value = value || '';
 }
 
+function updateMiltonRegistrationResult(value) {
+  const resultInput = el('milton-register-result');
+  const resultDisplay = el('milton-register-result-display');
+  if (!resultInput || !resultDisplay) return;
+
+  const selectedResult = MILTON_RESULT_STEPS.includes(value) ? value : '=';
+  const resultIndex = MILTON_RESULT_STEPS.indexOf(selectedResult);
+  resultInput.value = selectedResult;
+  resultDisplay.textContent = selectedResult;
+  const downButton = el('milton-register-result-down');
+  const upButton = el('milton-register-result-up');
+  if (downButton) downButton.disabled = resultIndex === 0;
+  if (upButton) upButton.disabled = resultIndex === MILTON_RESULT_STEPS.length - 1;
+}
+
+function changeMiltonRegistrationResult(step) {
+  const resultInput = el('milton-register-result');
+  const currentIndex = MILTON_RESULT_STEPS.indexOf(resultInput?.value);
+  const index = Math.max(0, Math.min(
+    MILTON_RESULT_STEPS.length - 1,
+    (currentIndex < 0 ? MILTON_RESULT_STEPS.indexOf('=') : currentIndex) + step,
+  ));
+  updateMiltonRegistrationResult(MILTON_RESULT_STEPS[index]);
+}
+
 function resetMiltonRegistrationChoices() {
   for (const groupId of [
     'milton-register-level-group',
@@ -208,6 +238,7 @@ function resetMiltonRegistrationChoices() {
   }
   const details = el('milton-register-contract-details');
   if (details) details.hidden = true;
+  updateMiltonRegistrationResult('=');
 }
 
 function bindMiltonEvents() {
@@ -230,6 +261,11 @@ function bindMiltonEvents() {
       registerMiltonDeal(registrationForm);
     });
   }
+  updateMiltonRegistrationResult(el('milton-register-result')?.value || '=');
+  const resultDownButton = el('milton-register-result-down');
+  if (resultDownButton) resultDownButton.addEventListener('click', () => changeMiltonRegistrationResult(-1));
+  const resultUpButton = el('milton-register-result-up');
+  if (resultUpButton) resultUpButton.addEventListener('click', () => changeMiltonRegistrationResult(1));
 
   for (const groupId of [
     'milton-register-level-group',
@@ -251,8 +287,7 @@ function bindMiltonEvents() {
           setMiltonRegistrationChoice('milton-register-strain-group', null);
           setMiltonRegistrationChoice('milton-register-dbl-group', null);
           setMiltonRegistrationChoice('milton-register-decl-group', null);
-          const resultInput = el('milton-register-result');
-          if (resultInput) resultInput.value = '';
+          updateMiltonRegistrationResult('=');
         }
       });
     });
@@ -307,7 +342,7 @@ function registerMiltonDeal(form) {
   const validLevels = ['PASS', '1', '2', '3', '4', '5', '6', '7'];
   const validStrains = ['C', 'D', 'H', 'S', 'NT'];
   const validDeclarers = ['N', 'E', 'S', 'W'];
-  const validResults = ['=', '+1', '+2', '+3', '+4', '+5', '+6', '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13'];
+  const validResults = MILTON_RESULT_VALUES;
 
   const fail = (message) => {
     status.textContent = message;

@@ -13,6 +13,7 @@ function createNode(id = '') {
     id,
     value: '',
     dataset: {},
+    disabled: false,
     textContent: '',
     innerHTML: '',
     className: '',
@@ -40,6 +41,7 @@ function createNode(id = '') {
         'milton-register-hcp', 'milton-register-level', 'milton-register-strain',
         'milton-register-dbl', 'milton-register-decl', 'milton-register-result',
       ]) nodes.get(fieldId).value = '';
+      nodes.get('milton-register-result').value = '=';
     },
     focus() {},
   };
@@ -74,8 +76,10 @@ function setup(initialState) {
     'milton-imp-ew', 'milton-played-count', 'milton-diff-line', 'milton-ref-body',
     'milton-register-form', 'milton-register-hcp', 'milton-register-level',
     'milton-register-strain', 'milton-register-dbl', 'milton-register-decl',
-    'milton-register-result', 'milton-register-status', 'milton-register-contract-details',
+    'milton-register-result', 'milton-register-result-display', 'milton-register-result-down',
+    'milton-register-result-up', 'milton-register-status', 'milton-register-contract-details',
   ]) nodes.set(id, createNode(id));
+  nodes.get('milton-register-result').value = '=';
   nodes.get('milton-register-contract-details').hidden = true;
   nodes.set('milton-register-level-group', createChoiceGroup(
     'milton-register-level-group',
@@ -164,7 +168,17 @@ function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '',
     nodes.get('milton-register-dbl-group').clickValue(dbl);
     nodes.get('milton-register-decl-group').clickValue(decl);
   }
-  nodes.get('milton-register-result').value = result;
+  const resultValues = [
+    '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
+    '=', '+1', '+2', '+3', '+4', '+5', '+6',
+  ];
+  while (nodes.get('milton-register-result').value !== result) {
+    const currentIndex = resultValues.indexOf(nodes.get('milton-register-result').value);
+    const targetIndex = resultValues.indexOf(result);
+    assert.notEqual(targetIndex, -1, `result ${result} is supported`);
+    nodes.get(currentIndex < targetIndex ? 'milton-register-result-up' : 'milton-register-result-down')
+      .listeners.click();
+  }
   nodes.get('milton-register-form').listeners.submit({ preventDefault() {} });
 }
 
@@ -177,6 +191,20 @@ const initialState = {
 
 const app = setup(initialState);
 const { context } = app;
+assert.equal(nodes.get('milton-register-result').value, '=', 'trick result defaults to made');
+assert.equal(nodes.get('milton-register-result-display').textContent, '=', 'default result is displayed');
+nodes.get('milton-register-result-down').listeners.click();
+assert.equal(nodes.get('milton-register-result').value, '-1', 'minus button steps down one trick');
+nodes.get('milton-register-result-up').listeners.click();
+assert.equal(nodes.get('milton-register-result').value, '=', 'plus button returns to made');
+for (let step = 0; step < 6; step++) nodes.get('milton-register-result-up').listeners.click();
+assert.equal(nodes.get('milton-register-result').value, '+6', 'plus button reaches the overtrick limit');
+assert.equal(nodes.get('milton-register-result-up').disabled, true, 'plus button disables at the maximum');
+for (let step = 0; step < 19; step++) nodes.get('milton-register-result-down').listeners.click();
+assert.equal(nodes.get('milton-register-result').value, '-13', 'minus button reaches the undertrick limit');
+assert.equal(nodes.get('milton-register-result-down').disabled, true, 'minus button disables at the minimum');
+for (let step = 0; step < 13; step++) nodes.get('milton-register-result-up').listeners.click();
+assert.equal(nodes.get('milton-register-result').value, '=', 'trick result can return to made');
 const levelGroup = nodes.get('milton-register-level-group');
 levelGroup.clickValue('1');
 levelGroup.clickValue('4');
@@ -204,13 +232,13 @@ for (const [groupId, valueId] of [
   assert.deepEqual(nodes.get(groupId).selectedValues(), [], `${groupId} selection clears for PASS`);
   assert.equal(nodes.get(valueId).value, '', `${valueId} clears for PASS`);
 }
-assert.equal(nodes.get('milton-register-result').value, '', 'result clears for PASS');
+assert.equal(nodes.get('milton-register-result').value, '=', 'result remains at its default for PASS');
 let writesBeforeInvalid = JSON.stringify(context.state);
 submitDeal(context, { hcp: '41' });
 assert.equal(JSON.stringify(context.state), writesBeforeInvalid, 'invalid HCP must not persist a deal');
 
 submitDeal(context, { level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' });
-submitDeal(context, { level: '2', strain: 'S', dbl: 'XX', decl: 'W', result: '=' });
+submitDeal(context, { level: '2', strain: 'S', dbl: 'XX', decl: 'W', result: '+1' });
 for (let board = 3; board <= 20; board++) submitDeal(context);
 const registered = context.state.milton.boards;
 let expectedTotalImp = 0;
@@ -233,6 +261,7 @@ assert.equal(registered[1].dbl, 'X', 'button selection saves X');
 assert.equal(registered[1].decl, 'S', 'button selection saves the declarer');
 assert.equal(registered[2].dbl, 'XX', 'button selection saves XX');
 assert.equal(registered[2].decl, 'W', 'button selection saves West');
+assert.equal(registered[2].result, '+1', 'stepper saves the overtrick value');
 assert.equal(nodes.get('milton-total-count').textContent, 20, 'registered total includes deal 20');
 assert.equal(nodes.get('milton-played-count').textContent, 20, 'all registered deals are scored');
 assert.equal(nodes.get('milton-tbody').children.length, 20, 'table renders all 20 deals');
@@ -246,6 +275,7 @@ assert.equal(restored.context.state.milton.boards[20].hcp, '24', 'deal 20 surviv
 assert.equal(restored.context.state.milton.boards[1].dbl, 'X', 'registered X survives reload');
 assert.equal(restored.context.state.milton.boards[2].dbl, 'XX', 'registered XX survives reload');
 assert.equal(restored.context.state.milton.boards[2].decl, 'W', 'registered declarer survives reload');
+assert.equal(restored.context.state.milton.boards[2].result, '+1', 'registered trick result survives reload');
 assert.equal(nodes.get('milton-tbody').children.length, 20, 'reload renders all 20 saved deals');
 submitDeal(restored.context);
 assert.equal(restored.context.state.milton.boards[21].hcp, '24', 'registration continues after reload');

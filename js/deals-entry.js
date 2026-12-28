@@ -1,5 +1,10 @@
 /* Bridge Counter V2 – Deals Entry screen functionality */
 
+const ENTRY_RESULT_STEPS = [
+  '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
+  '=', '+1', '+2', '+3', '+4', '+5', '+6',
+];
+
 /* ---------- On DOM load ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   initDealsEntry();
@@ -86,8 +91,7 @@ function populateForm(board) {
   const contractDetails = document.getElementById('entry-contract-details');
   if (contractDetails) contractDetails.hidden = !c.level || c.level === 'PASS';
 
-  const resultSel = document.getElementById('entry-result');
-  if (resultSel) resultSel.value = c.result || '';
+  setEntryResult(c.result || '=');
 
   const hintEl = document.getElementById('entry-hint');
   if (hintEl) {
@@ -105,11 +109,38 @@ function setSelectedInGroup(groupId, value) {
   });
 }
 
+function setEntryResult(value) {
+  const result = ENTRY_RESULT_STEPS.includes(value) ? value : '=';
+  const resultInput = document.getElementById('entry-result');
+  const resultDisplay = document.getElementById('entry-result-display');
+  if (resultInput) resultInput.value = result;
+  if (resultDisplay) resultDisplay.textContent = result;
+
+  const resultIndex = ENTRY_RESULT_STEPS.indexOf(result);
+  const downButton = document.getElementById('entry-result-down');
+  const upButton = document.getElementById('entry-result-up');
+  if (downButton) downButton.disabled = resultIndex === 0;
+  if (upButton) upButton.disabled = resultIndex === ENTRY_RESULT_STEPS.length - 1;
+}
+
+function changeEntryResult(step) {
+  const resultInput = document.getElementById('entry-result');
+  const currentIndex = ENTRY_RESULT_STEPS.indexOf(resultInput?.value);
+  const index = Math.max(0, Math.min(
+    ENTRY_RESULT_STEPS.length - 1,
+    (currentIndex < 0 ? ENTRY_RESULT_STEPS.indexOf('=') : currentIndex) + step,
+  ));
+  setEntryResult(ENTRY_RESULT_STEPS[index]);
+}
+
 /* ---------- Read current form selection ---------- */
 function contractFromForm() {
   const level = getSelectedValue('entry-level-group');
   if (level === 'PASS') {
     return { level: 'PASS', strain: '', dbl: '', decl: '', result: '' };
+  }
+  if (!level) {
+    return { level: '', strain: '', dbl: '', decl: '', result: '' };
   }
   const resultSel = document.getElementById('entry-result');
   return {
@@ -183,8 +214,7 @@ function bindEntryEvents() {
             setSelectedInGroup('entry-strain-group', '');
             setSelectedInGroup('entry-dbl-group', '');
             setSelectedInGroup('entry-decl-group', '');
-            const resultSel = document.getElementById('entry-result');
-            if (resultSel) resultSel.value = '';
+            setEntryResult('=');
           }
         }
 
@@ -201,9 +231,19 @@ function bindEntryEvents() {
     });
   }
 
-  const resultSel = document.getElementById('entry-result');
-  if (resultSel) {
-    resultSel.addEventListener('change', () => {
+  setEntryResult(document.getElementById('entry-result')?.value || '=');
+  const resultDownButton = document.getElementById('entry-result-down');
+  if (resultDownButton) {
+    resultDownButton.addEventListener('click', () => {
+      changeEntryResult(-1);
+      updateScorePreview(getCurrentBoard());
+      showSaveFeedback('Wybrano wynik.');
+    });
+  }
+  const resultUpButton = document.getElementById('entry-result-up');
+  if (resultUpButton) {
+    resultUpButton.addEventListener('click', () => {
+      changeEntryResult(1);
       updateScorePreview(getCurrentBoard());
       showSaveFeedback('Wybrano wynik.');
     });

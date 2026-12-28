@@ -168,24 +168,13 @@
 
             <!-- Result -->
             <div class="contract-row result-row">
-              <label class="field-label" for="entry-result">Wynik</label>
-              <select id="entry-result" class="result-select">
-                <option value="">—</option>
-                <option value="=">=</option>
-                <option value="+1">+1</option>
-                <option value="+2">+2</option>
-                <option value="+3">+3</option>
-                <option value="+4">+4</option>
-                <option value="+5">+5</option>
-                <option value="+6">+6</option>
-                <option value="-1">-1</option>
-                <option value="-2">-2</option>
-                <option value="-3">-3</option>
-                <option value="-4">-4</option>
-                <option value="-5">-5</option>
-                <option value="-6">-6</option>
-                <option value="-7">-7</option>
-              </select>
+              <span class="field-label">Wynik</span>
+              <div class="tricks-stepper">
+                <button type="button" class="choice" id="entry-result-down" aria-label="One trick fewer">−</button>
+                <output id="entry-result-display" aria-live="polite">=</output>
+                <button type="button" class="choice" id="entry-result-up" aria-label="One trick more">+</button>
+              </div>
+              <input type="hidden" id="entry-result" value="=">
             </div>
           </div>
 
