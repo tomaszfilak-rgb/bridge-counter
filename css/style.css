@@ -1125,6 +1125,7 @@ body {
   font-family: var(--font-sans);
 }
 
+.new-match-page .icon-definitions { display: none; }
 .new-match-page [hidden] { display: none !important; }
 .new-match-page .app { max-width: 460px; margin: 0 auto; padding: 12px 12px 20px; }
 .new-match-page .icon { width: 22px; height: 22px; display: block; }
@@ -1202,17 +1203,18 @@ body {
 }
 .new-match-page .nm-field { display: flex; flex-direction: column; gap: 6px; }
 .new-match-page .nm-field + .nm-field { margin-top: 12px; }
-.new-match-page .nm-field > span {
-  font-size: 12px;
+.new-match-page .field-label {
+  display: block;
+  font-size: 11px;
   font-weight: 700;
   color: var(--color-muted);
+  letter-spacing: 0.02em;
 }
 .new-match-page .nm-field .input {
   box-sizing: border-box;
   min-height: 40px;
 }
 .new-match-page .nm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.new-match-page .nm-actions .btn { flex: 1 1 130px; min-height: 44px; }
 .new-match-page .qr-visual {
   border-color: var(--color-line);
   background: var(--color-card);

@@ -11,7 +11,7 @@
 </head>
 <body class="new-match-page">
   <!-- Inline SVG icon set (adapted from icons/) -->
-  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4" y="3" width="13" height="17" rx="2" transform="rotate(-8 4 3)"/>
       <rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 8 4)"/>
@@ -63,19 +63,19 @@
         <h2>Nowy mecz Duplicate — Konfiguracja</h2>
         <p class="muted">Podaj parametry nowej rozgrywki. Drużyna A/B, liczba rozdań i skala VP.</p>
         <div class="nm-field">
-          <span>Drużyna A</span>
+          <label class="field-label" for="new-team-a">Drużyna A</label>
           <input id="new-team-a" class="input" value="Drużyna A">
         </div>
         <div class="nm-field">
-          <span>Drużyna B</span>
+          <label class="field-label" for="new-team-b">Drużyna B</label>
           <input id="new-team-b" class="input" value="Drużyna B">
         </div>
         <div class="nm-field">
-          <span>Liczba rozdań</span>
+          <label class="field-label" for="new-boards">Liczba rozdań</label>
           <input id="new-boards" class="input" type="number" min="1" max="16" value="8">
         </div>
         <div class="nm-field">
-          <span>Skala VP</span>
+          <label class="field-label" for="new-vp-scale">Skala VP</label>
           <select id="new-vp-scale" class="input">
             <option value="20">20 VP (8 rozdań)</option>
             <option value="30">30 VP</option>
