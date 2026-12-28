@@ -320,33 +320,34 @@ function renderBoardStatusTable() {
   const teamA = d.teamA || 'Drużyna A';
   const teamB = d.teamB || 'Drużyna B';
 
-  let html = `<table style="width:100%; border-collapse:collapse; table-layout: fixed; font-size:11px; text-align:center;">
+  let html = `<table class="match-results-table">
     <thead>
-      <tr style="border-bottom:2px solid var(--line);">
-        <th style="padding:6px; text-align:left;" rowspan="2">Rozd.</th>
-        <th style="padding:6px; text-align:left;" rowspan="2">Założenia</th>
-        <th style="padding:6px; background:var(--green-soft); border-left:1px solid var(--line);" colspan="5">Stół 1 (${teamA} NS / ${teamB} EW)</th>
-        <th style="padding:6px; background:#f0e7d8; border-left:1px solid var(--line);" colspan="5">Stół 2 (${teamB} NS / ${teamA} EW)</th>
-        <th style="padding:6px; border-left:1px solid var(--line);" rowspan="2">IMP</th>
+      <tr>
+        <th class="board-column" rowspan="2">Rozd.</th>
+        <th class="vulnerability-column" rowspan="2">Założenia</th>
+        <th class="table-one-heading table-one-start" colspan="5">Stół 1 (${esc(teamA)} NS / ${esc(teamB)} EW)</th>
+        <th class="table-two-heading table-two-start" colspan="5">Stół 2 (${esc(teamB)} NS / ${esc(teamA)} EW)</th>
+        <th class="imp-column" rowspan="2">IMP</th>
       </tr>
-      <tr style="border-bottom:2px solid var(--line);">
-        <th style="padding:4px; background:var(--green-soft); border-left:1px solid var(--line);">Kontrakt</th>
-        <th style="padding:4px; background:var(--green-soft);">Rozgr.</th>
-        <th style="padding:4px; background:var(--green-soft);">Rez.</th>
-        <th style="padding:4px; background:var(--green-soft);">NS Pkt</th>
-        <th style="padding:4px; background:var(--green-soft);">EW Pkt</th>
-        <th style="padding:4px; background:#f0e7d8; border-left:1px solid var(--line);">Kontrakt</th>
-        <th style="padding:4px; background:#f0e7d8;">Rozgr.</th>
-        <th style="padding:4px; background:#f0e7d8;">Rez.</th>
-        <th style="padding:4px; background:#f0e7d8;">NS Pkt</th>
-        <th style="padding:4px; background:#f0e7d8;">EW Pkt</th>
+      <tr>
+        <th class="table-one-heading table-one-start">Kontrakt</th>
+        <th class="table-one-heading">Rozgr.</th>
+        <th class="table-one-heading">Rez.</th>
+        <th class="table-one-heading">NS Pkt</th>
+        <th class="table-one-heading">EW Pkt</th>
+        <th class="table-two-heading table-two-start">Kontrakt</th>
+        <th class="table-two-heading">Rozgr.</th>
+        <th class="table-two-heading">Rez.</th>
+        <th class="table-two-heading">NS Pkt</th>
+        <th class="table-two-heading">EW Pkt</th>
       </tr>
     </thead>
     <tbody>`;
+  let cardsHtml = '<div class="match-result-cards">';
 
   for (let b = 1; b <= boardsCount; b++) {
     const meta = getBoardMeta(b);
-    const vulBadge = `<span class="badge-vul vul-${meta.vulnerability}" style="font-size:9px; padding:2px 4px; border-radius:4px;">${meta.vulnerability}</span>`;
+    const vulBadge = `<span class="badge-vul vul-${meta.vulnerability}">${esc(meta.vulnerability)}</span>`;
 
     const bEntry = d.boards?.[b] || { t1: emptyContract(), t2: emptyContract() };
     const c1 = bEntry.t1;
@@ -394,25 +395,51 @@ function renderBoardStatusTable() {
     const t2Ns = hasT1 ? fmtNs(c2, s2) : '—';
     const t2Ew = hasT1 ? fmtEw(c2, s2) : '—';
 
-    html += `<tr style="border-bottom:1px solid var(--line);">
-      <td style="padding:6px; text-align:left; font-weight:600;">${b}</td>
-      <td style="padding:6px; text-align:left;">${vulBadge}</td>
-      <td style="padding:6px; border-left:1px solid var(--line);">${esc(t1Contract)}</td>
-      <td style="padding:6px;">${esc(t1Decl)}</td>
-      <td style="padding:6px;">${esc(t1Res)}</td>
-      <td style="padding:6px;">${esc(t1Ns)}</td>
-      <td style="padding:6px;">${esc(t1Ew)}</td>
-      <td style="padding:6px; border-left:1px solid var(--line); color:${hasT1 ? 'inherit' : 'var(--muted)'};">${esc(t2Contract)}</td>
-      <td style="padding:6px; color:${hasT1 ? 'inherit' : 'var(--muted)'};">${esc(t2Decl)}</td>
-      <td style="padding:6px; color:${hasT1 ? 'inherit' : 'var(--muted)'};">${esc(t2Res)}</td>
-      <td style="padding:6px; color:${hasT1 ? 'inherit' : 'var(--muted)'};">${esc(t2Ns)}</td>
-      <td style="padding:6px; color:${hasT1 ? 'inherit' : 'var(--muted)'};">${esc(t2Ew)}</td>
-      <td style="padding:6px; border-left:1px solid var(--line); font-weight:600;">${esc(impStr)}</td>
+    const secondTableClass = hasT1 ? 'table-two-cell' : 'table-two-cell is-unplayed';
+    html += `<tr>
+      <td class="board-column">${b}</td>
+      <td class="vulnerability-column">${vulBadge}</td>
+      <td class="table-one-cell">${esc(t1Contract)}</td>
+      <td class="table-one-cell">${esc(t1Decl)}</td>
+      <td class="table-one-cell">${esc(t1Res)}</td>
+      <td class="table-one-cell">${esc(t1Ns)}</td>
+      <td class="table-one-cell">${esc(t1Ew)}</td>
+      <td class="${secondTableClass}">${esc(t2Contract)}</td>
+      <td class="${secondTableClass}">${esc(t2Decl)}</td>
+      <td class="${secondTableClass}">${esc(t2Res)}</td>
+      <td class="${secondTableClass}">${esc(t2Ns)}</td>
+      <td class="${secondTableClass}">${esc(t2Ew)}</td>
+      <td class="imp-column">${esc(impStr)}</td>
     </tr>`;
+
+    const cardFields = (values) => `
+      <dl class="match-result-fields">
+        <div><dt>Kontrakt</dt><dd>${esc(values.contract)}</dd></div>
+        <div><dt>Rozgrywający</dt><dd>${esc(values.declarer)}</dd></div>
+        <div><dt>Rezultat</dt><dd>${esc(values.result)}</dd></div>
+        <div><dt>Punkty NS</dt><dd>${esc(values.ns)}</dd></div>
+        <div><dt>Punkty EW</dt><dd>${esc(values.ew)}</dd></div>
+      </dl>`;
+    cardsHtml += `<article class="match-result-card">
+      <header class="match-result-card-header">
+        <h3>Rozdanie ${b}</h3>
+        ${vulBadge}
+      </header>
+      <section class="match-result-table-one">
+        <h4>Stół 1</h4>
+        ${cardFields({ contract: t1Contract, declarer: t1Decl, result: t1Res, ns: t1Ns, ew: t1Ew })}
+      </section>
+      <section class="match-result-table-two${hasT1 ? '' : ' is-unplayed'}">
+        <h4>Stół 2</h4>
+        ${cardFields({ contract: t2Contract, declarer: t2Decl, result: t2Res, ns: t2Ns, ew: t2Ew })}
+      </section>
+      <div class="match-result-imp"><span>Różnica IMP</span><strong>${esc(impStr)}</strong></div>
+    </article>`;
   }
 
   html += `</tbody></table>`;
-  container.innerHTML = html;
+  cardsHtml += '</div>';
+  container.innerHTML = html + cardsHtml;
 }
 
 /* ---------- Scan / Import / Join (shared dialog in js/app.js) ---------- */
