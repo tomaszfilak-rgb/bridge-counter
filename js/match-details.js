@@ -311,7 +311,7 @@ function renderPlayers() {
   }
 }
 
-/* ---------- Board Status Table (Separate columns for NS points and EW points per table) ---------- */
+/* ---------- Duplicate match results table ---------- */
 function renderBoardStatusTable() {
   const container = el('md-board-status-table');
   if (!container) return;
@@ -320,34 +320,55 @@ function renderBoardStatusTable() {
   const teamA = d.teamA || 'Drużyna A';
   const teamB = d.teamB || 'Drużyna B';
 
+  const vulnerabilityLabels = { none: 'None', NS: 'NS', EW: 'EW', both: 'Both' };
+  const formatContract = (contract) => {
+    if (!contract || !contract.level) return '—';
+    if (contract.level === 'PASS') return 'PASS · — · 0';
+    const strain = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' }[contract.strain] || contract.strain || '—';
+    const declarer = contract.decl || '—';
+    const target = 6 + Number(contract.level);
+    let tricks = '—';
+    if (contract.result === '=') tricks = String(target);
+    else if (/^[+-]\d+$/.test(String(contract.result || ''))) {
+      const made = target + Number(contract.result);
+      if (made >= 0 && made <= 13) tricks = String(made);
+    }
+    return `${contract.level}${strain}${contract.dbl || ''} ${declarer} · ${tricks}`;
+  };
+  const formatNsScore = (score, contract) => {
+    if (!contract || !contract.level || score === null) return '—';
+    return score > 0 ? `+${score}` : String(score);
+  };
+  const formatTableResult = (contract, score) => {
+    const summary = formatContract(contract);
+    const nsScore = formatNsScore(score, contract);
+    return summary === '—' ? '—' : `${summary} · ${nsScore}`;
+  };
+
   let html = `<table class="match-results-table">
+    <colgroup>
+      <col class="board-column">
+      <col class="table-result-column">
+      <col class="table-result-column">
+      <col class="team-imp-column">
+      <col class="team-imp-column">
+    </colgroup>
     <thead>
       <tr>
-        <th class="board-column" rowspan="2">Rozd.</th>
-        <th class="vulnerability-column" rowspan="2">Założenia</th>
-        <th class="table-one-heading table-one-start" colspan="5">Stół 1 (${esc(teamA)} NS / ${esc(teamB)} EW)</th>
-        <th class="table-two-heading table-two-start" colspan="5">Stół 2 (${esc(teamB)} NS / ${esc(teamA)} EW)</th>
-        <th class="imp-column" rowspan="2">IMP</th>
-      </tr>
-      <tr>
-        <th class="table-one-heading table-one-start">Kontrakt</th>
-        <th class="table-one-heading">Rozgr.</th>
-        <th class="table-one-heading">Rez.</th>
-        <th class="table-one-heading">NS Pkt</th>
-        <th class="table-one-heading">EW Pkt</th>
-        <th class="table-two-heading table-two-start">Kontrakt</th>
-        <th class="table-two-heading">Rozgr.</th>
-        <th class="table-two-heading">Rez.</th>
-        <th class="table-two-heading">NS Pkt</th>
-        <th class="table-two-heading">EW Pkt</th>
+        <th scope="col">Rozd.</th>
+        <th scope="col">Stół 1 <span class="results-team-name">(${esc(teamA)} NS / ${esc(teamB)} EW)</span></th>
+        <th scope="col">Stół 2 <span class="results-team-name">(${esc(teamB)} NS / ${esc(teamA)} EW)</span></th>
+        <th class="team-a-imp" scope="col">${esc(teamA)} IMP</th>
+        <th class="team-b-imp" scope="col">${esc(teamB)} IMP</th>
       </tr>
     </thead>
     <tbody>`;
-  let cardsHtml = '<div class="match-result-cards">';
+  let totalTeamAImp = 0;
+  let totalTeamBImp = 0;
 
   for (let b = 1; b <= boardsCount; b++) {
     const meta = getBoardMeta(b);
-    const vulBadge = `<span class="badge-vul vul-${meta.vulnerability}">${esc(meta.vulnerability)}</span>`;
+    const vulnerability = vulnerabilityLabels[meta.vulnerability] || meta.vulnerability;
 
     const bEntry = d.boards?.[b] || { t1: emptyContract(), t2: emptyContract() };
     const c1 = bEntry.t1;
@@ -355,91 +376,35 @@ function renderBoardStatusTable() {
 
     const hasT1 = c1 && c1.level !== '';
     const hasT2 = c2 && c2.level !== '';
-
     const s1 = contractToScore(c1, b);
     const s2 = contractToScore(c2, b);
 
-    let impStr = '—';
+    let teamAImp = null;
+    let teamBImp = null;
     if (s1 !== null && s2 !== null && hasT1 && hasT2) {
-      const net = s1 - s2;
-      impStr = fmtSigned(impFromDiff(net));
+      const signedTeamAImp = impFromDiff(s1 - s2);
+      teamAImp = Math.max(0, signedTeamAImp);
+      teamBImp = Math.max(0, -signedTeamAImp);
+      totalTeamAImp += teamAImp;
+      totalTeamBImp += teamBImp;
     }
 
-    const fmtContract = (c) => (!c || !c.level) ? '—' : (c.level === 'PASS' ? 'PAS' : `${c.level}${c.strain}${c.dbl || ''}`);
-    const fmtDecl = (c) => (!c || !c.level || c.level === 'PASS') ? '—' : (c.decl || '—');
-    const fmtRes = (c) => (!c || !c.level || c.level === 'PASS') ? '—' : (c.result || '—');
-    
-    const fmtNs = (c, score) => {
-      if (!c || !c.level) return '—';
-      if (c.level === 'PASS') return '0';
-      if (score === null) return '—';
-      return score > 0 ? `+${score}` : (score < 0 ? `${score}` : '0');
-    };
-
-    const fmtEw = (c, score) => {
-      if (!c || !c.level) return '—';
-      if (c.level === 'PASS') return '0';
-      if (score === null) return '—';
-      return score > 0 ? `-${score}` : (score < 0 ? `+${Math.abs(score)}` : '0');
-    };
-
-    const t1Contract = fmtContract(c1);
-    const t1Decl = fmtDecl(c1);
-    const t1Res = fmtRes(c1);
-    const t1Ns = fmtNs(c1, s1);
-    const t1Ew = fmtEw(c1, s1);
-
-    const t2Contract = hasT1 ? fmtContract(c2) : '—';
-    const t2Decl = hasT1 ? fmtDecl(c2) : '—';
-    const t2Res = hasT1 ? fmtRes(c2) : '—';
-    const t2Ns = hasT1 ? fmtNs(c2, s2) : '—';
-    const t2Ew = hasT1 ? fmtEw(c2, s2) : '—';
-
-    const secondTableClass = hasT1 ? 'table-two-cell' : 'table-two-cell is-unplayed';
+    const t2ForDisplay = hasT1 ? c2 : null;
     html += `<tr>
-      <td class="board-column">${b}</td>
-      <td class="vulnerability-column">${vulBadge}</td>
-      <td class="table-one-cell">${esc(t1Contract)}</td>
-      <td class="table-one-cell">${esc(t1Decl)}</td>
-      <td class="table-one-cell">${esc(t1Res)}</td>
-      <td class="table-one-cell">${esc(t1Ns)}</td>
-      <td class="table-one-cell">${esc(t1Ew)}</td>
-      <td class="${secondTableClass}">${esc(t2Contract)}</td>
-      <td class="${secondTableClass}">${esc(t2Decl)}</td>
-      <td class="${secondTableClass}">${esc(t2Res)}</td>
-      <td class="${secondTableClass}">${esc(t2Ns)}</td>
-      <td class="${secondTableClass}">${esc(t2Ew)}</td>
-      <td class="imp-column">${esc(impStr)}</td>
+      <td class="board-column"><span>${b} (${vulnerability})</span><small>Dealer ${meta.dealer}</small></td>
+      <td class="table-result-cell">${esc(formatTableResult(c1, s1))}</td>
+      <td class="table-result-cell">${esc(formatTableResult(t2ForDisplay, s2))}</td>
+      <td class="team-imp-cell team-a-imp">${teamAImp === null ? '—' : teamAImp}</td>
+      <td class="team-imp-cell team-b-imp">${teamBImp === null ? '—' : teamBImp}</td>
     </tr>`;
-
-    const cardFields = (values) => `
-      <dl class="match-result-fields">
-        <div><dt>Kontrakt</dt><dd>${esc(values.contract)}</dd></div>
-        <div><dt>Rozgrywający</dt><dd>${esc(values.declarer)}</dd></div>
-        <div><dt>Rezultat</dt><dd>${esc(values.result)}</dd></div>
-        <div><dt>Punkty NS</dt><dd>${esc(values.ns)}</dd></div>
-        <div><dt>Punkty EW</dt><dd>${esc(values.ew)}</dd></div>
-      </dl>`;
-    cardsHtml += `<article class="match-result-card">
-      <header class="match-result-card-header">
-        <h3>Rozdanie ${b}</h3>
-        ${vulBadge}
-      </header>
-      <section class="match-result-table-one">
-        <h4>Stół 1</h4>
-        ${cardFields({ contract: t1Contract, declarer: t1Decl, result: t1Res, ns: t1Ns, ew: t1Ew })}
-      </section>
-      <section class="match-result-table-two${hasT1 ? '' : ' is-unplayed'}">
-        <h4>Stół 2</h4>
-        ${cardFields({ contract: t2Contract, declarer: t2Decl, result: t2Res, ns: t2Ns, ew: t2Ew })}
-      </section>
-      <div class="match-result-imp"><span>Różnica IMP</span><strong>${esc(impStr)}</strong></div>
-    </article>`;
   }
 
-  html += `</tbody></table>`;
-  cardsHtml += '</div>';
-  container.innerHTML = html + cardsHtml;
+  html += `<tr class="results-total-row">
+    <th colspan="3" scope="row">Razem IMP</th>
+    <td class="team-imp-cell team-a-imp">${totalTeamAImp}</td>
+    <td class="team-imp-cell team-b-imp">${totalTeamBImp}</td>
+  </tr></tbody></table>`;
+  container.innerHTML = html;
 }
 
 /* ---------- Scan / Import / Join (shared dialog in js/app.js) ---------- */
