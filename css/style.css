@@ -1,16 +1,85 @@
 /* Bridge Counter V2 – Shared visual styles */
 
+/* Design tokens – single source of truth for visual identity */
+:root {
+  /* Design identity tokens */
+  --color-forest: #075B3C;
+  --color-deep: #06452F;
+  --color-light: #E7F0D8;
+  --color-cream: #F8F5E9;
+  --color-card: #FFFDF6;
+  --color-ink: #202522;
+  --color-muted: #62645F;
+  --color-line: #D8DDD3;
+  --shadow-card: 0 4px 12px rgba(6, 69, 47, 0.08);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Legacy aliases (existing rules and inline styles in HTML) */
+  --green: var(--color-forest);
+  --line: var(--color-line);
+  --muted: var(--color-muted);
+  --page-bg: var(--color-cream);
+  --page-card: var(--color-card);
+  --page-green: var(--color-forest);
+  --page-deep: var(--color-deep);
+  --page-ink: var(--color-ink);
+  --page-muted: var(--color-muted);
+  --page-soft: var(--color-light);
+  --page-line: #E3E7DB;
+  --page-shadow: 0 8px 22px rgba(6, 69, 47, 0.07), 0 1px 3px rgba(6, 69, 47, 0.05);
+  --page-radius: 18px;
+  --page-cream: #FCF8EC;
+}
+
 /* Page background */
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  color: #202522;
-  background: #F8F5E9;
+  color: var(--color-ink);
+  background: var(--color-cream);
   min-height: 100vh;
 }
 
 /* App container */
 .app { max-width: 1360px; margin: 0 auto; padding: 20px; }
+
+/* ============================
+   SHARED COMPONENT BASE STYLES
+=========================== */
+.card {
+  background: var(--color-card);
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary { background: var(--color-forest); color: #FFFFFF; }
+.btn-primary:hover { background: var(--color-deep); }
+.btn-ghost { background: var(--color-light); color: var(--color-deep); }
+.btn-ghost:hover { background: #D8E7C2; }
+
+.input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-family: var(--font-sans);
+}
+.input:focus { outline: none; border-color: var(--color-forest); box-shadow: 0 0 0 3px rgba(7, 91, 60, 0.1); }
 
 /* ============================
    HEADER – forest-green rounded bar (Match Details)
@@ -61,23 +130,29 @@ body {
 /* ============================
    MATCH SUMMARY CARD
 ============================ */
-.match-summary-card {
-  background: #FFFFFF;
+/* Card containers (shared pattern) */
+.match-summary-card,
+.players-card,
+.deals-table-card,
+.bottom-actions-card {
+  background: var(--color-card);
   border-radius: 12px;
   padding: 16px 20px;
-  box-shadow: 0 4px 12px rgba(6, 69, 47, 0.08);
+  box-shadow: var(--shadow-card);
   margin-bottom: 12px;
 }
 
-.match-summary-card h2 {
+.match-summary-card h2,
+.players-card h2 {
   margin: 0 0 12px;
   font-size: 20px;
   font-weight: 700;
-  color: #06452F;
+  color: var(--color-deep);
   display: flex;
   align-items: center; gap: 6px;
 }
-.match-summary-card h2 svg { width: 20px; height: 20px; color: #075B3C; }
+.match-summary-card h2 svg,
+.players-card h2 svg { width: 20px; height: 20px; color: var(--color-forest); }
 
 .match-info { margin: -4px 0 12px; }
 .meta-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
@@ -115,24 +190,6 @@ body {
 /* ============================
    PLAYERS CARD
 ============================ */
-.players-card {
-  background: #FFFFFF;
-  border-radius: 12px;
-  padding: 16px 20px;
-  box-shadow: 0 4px 12px rgba(6, 69, 47, 0.08);
-  margin-bottom: 12px;
-}
-
-.players-card h2 {
-  margin: 0 0 12px;
-  font-size: 20px;
-  font-weight: 700;
-  color: #06452F;
-  display: flex;
-  align-items: center; gap: 6px;
-}
-.players-card h2 svg { width: 20px; height: 20px; color: #075B3C; }
-
 .players-card .muted { margin: 0 0 12px; font-size: 13px; color: #62645F; }
 
 .players-team-head {
@@ -183,28 +240,20 @@ body {
 /* ============================
    DEALS TABLE CARD
 ============================ */
-.deals-table-card {
-  background: #FFFFFF;
-  border-radius: 12px;
-  padding: 16px 20px;
-  box-shadow: 0 4px 12px rgba(6, 69, 47, 0.08);
-  margin-bottom: 12px;
-}
-
 .deals-table-card h2 {
   margin: 0 0 8px;
   font-size: 20px;
   font-weight: 700;
-  color: #06452F;
+  color: var(--color-deep);
   display: flex;
   align-items: center; gap: 6px;
 }
-.deals-table-card h2 svg { width: 20px; height: 20px; color: #075B3C; }
+.deals-table-card h2 svg { width: 20px; height: 20px; color: var(--color-forest); }
 
 .deals-table-card .pale-green-subtitle {
   margin: 0 0 12px;
   font-size: 12px;
-  color: #075B3C;
+  color: var(--color-forest);
   font-weight: 600;
 }
 
@@ -265,30 +314,22 @@ body {
 /* IMP column – bold, green */
 .td-imp {
   font-weight: 700;
-  color: #075B3C;
+  color: var(--color-forest);
   padding-right: 8px;
 }
 
 /* ============================
    BOTTOM ACTION BUTTONS CARD
 ============================ */
-.bottom-actions-card {
-  background: #FFFFFF;
-  border-radius: 12px;
-  padding: 16px 20px;
-  box-shadow: 0 4px 12px rgba(6, 69, 47, 0.08);
-  margin-bottom: 12px;
-}
-
 .bottom-actions-card h2 {
   margin: 0 0 12px;
   font-size: 20px;
   font-weight: 700;
-  color: #06452F;
+  color: var(--color-deep);
   display: flex;
-  align-items: center; gap: 6x;
+  align-items: center; gap: 6px;
 }
-.bottom-actions-card h2 svg { width: 20px; height: 20px; color: #075B3C; }
+.bottom-actions-card h2 svg { width: 20px; height: 20px; color: var(--color-forest); }
 
 .modal-actions {
   display: flex;
@@ -348,17 +389,6 @@ body {
    Active Duplicate screen (deals-entry.html) – visual design, scoped to .deals-page
 ========================================================================== */
 .deals-page {
-  --page-bg: #F8F5E9;
-  --page-card: #FFFDF6;
-  --page-cream: #FCF8EC;
-  --page-soft: #E7F0D8;
-  --page-green: #075B3C;
-  --page-deep: #06452F;
-  --page-ink: #202522;
-  --page-muted: #62645F;
-  --page-line: #E3E7DB;
-  --page-shadow: 0 8px 22px rgba(6, 69, 47, 0.07), 0 1px 3px rgba(6, 69, 47, 0.05);
-  --page-radius: 18px;
   background: var(--page-bg);
   color: var(--page-ink);
 }
@@ -744,17 +774,6 @@ body {
    Home screen (index.html) – visual design, scoped to .home-page
 ========================================================================== */
 .home-page {
-  --page-bg: #F8F5E9;
-  --page-card: #FFFDF6;
-  --page-cream: #FCF8EC;
-  --page-soft: #E7F0D8;
-  --page-green: #075B3C;
-  --page-deep: #06452F;
-  --page-ink: #202522;
-  --page-muted: #62645F;
-  --page-line: #E3E7DB;
-  --page-shadow: 0 8px 22px rgba(6, 69, 47, 0.07), 0 1px 3px rgba(6, 69, 47, 0.05);
-  --page-radius: 18px;
   --page-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --page-serif: "Iowan Old Style", "Palatino Nova", "Book Antiqua", Palatino, Georgia, serif;
   background: var(--page-bg);
@@ -1095,17 +1114,21 @@ body {
     Milton screen (milton.html) – visual design, scoped to .milton-page
  ========================================================================== */
 .milton-page {
-  --page-bg: #F8F5E9;
-  --page-card: #FFFDF6;
-  --page-cream: #FCF8EC;
-  --page-soft: #E7F0D8;
-  --page-green: #075B3C;
-  --page-deep: #06452F;
-  --page-ink: #202522;
-  --page-muted: #62645F;
-  --page-line: #E3E7DB;
-  --page-shadow: 0 8px 22px rgba(6, 69, 47, 0.07), 0 1px 3px rgba(6, 69, 47, 0.05);
-  --page-radius: 18px;
+  background: var(--page-bg);
+  color: var(--page-ink);
+}
+
+/* New match screen (new-match.html) – visual design, scoped to .new-match-page */
+.new-match-page {
+  --page-bg: var(--color-cream);
+  --page-card: var(--color-card);
+  --page-green: var(--color-forest);
+  --page-deep: var(--color-deep);
+  --page-ink: var(--color-ink);
+  --page-muted: var(--color-muted);
+  --page-line: var(--color-line);
+  --page-shadow: var(--shadow-card);
+  --page-radius: 12px;
   background: var(--page-bg);
   color: var(--page-ink);
 }
@@ -1466,3 +1489,46 @@ body {
   resize: vertical;
 }
 .scan-dialog #scan-status { min-height: 18px; margin: 8px 0 0; }
+
+/* Entry confirmation dialog */
+.entry-confirm-dialog {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #FFFDF6;
+  color: #202522;
+  box-shadow: 0 12px 32px rgba(6, 69, 47, 0.22);
+  overflow: auto;
+}
+.entry-confirm-dialog::backdrop { background: rgba(6, 69, 47, 0.55); }
+.entry-confirm-dialog [hidden] { display: none !important; }
+.entry-confirm-dialog .modal-card { padding: 16px; }
+.entry-confirm-dialog .modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px;
+}
+.entry-confirm-dialog .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: #06452F; }
+.entry-confirm-dialog .muted { margin: 0 0 10px; font-size: 13px; color: #62645F; }
+.entry-confirm-dialog .confirm-contract { margin: 8px 0; font-size: 14px; color: #202522; }
+.entry-confirm-dialog .confirm-score { margin: 8px 0; font-size: 14px; color: #202522; }
+.entry-confirm-dialog .modal-actions {
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px;
+  margin: 10px 0;
+}
+.entry-confirm-dialog .btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.entry-confirm-dialog .btn-primary { background: #075B3C; color: #FFFFFF; }
+.entry-confirm-dialog .btn-primary:hover { background: #06452F; }
+.entry-confirm-dialog .btn-ghost { background: #E7F0D8; color: #06452F; }
+.entry-confirm-dialog .btn-ghost:hover { background: #D8E7C2; }

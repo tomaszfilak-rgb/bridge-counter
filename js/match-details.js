@@ -49,10 +49,112 @@ function initMatchDetails() {
   // Bind player inputs
   bindMatchDetailsPlayerInputs();
 
+  // Share via Web Share (Duplicate only)
+  const btnShareWhatsapp = document.getElementById('md-btn-share-whatsapp');
+  if (btnShareWhatsapp) {
+    btnShareWhatsapp.addEventListener('click', () => shareMatchResults());
+    if (state.mode !== 'duplicate') btnShareWhatsapp.hidden = true;
+  }
+  const fallbackClose = document.getElementById('md-share-fallback-close');
+  if (fallbackClose) {
+    fallbackClose.addEventListener('click', () => {
+      const dlg = el('md-share-fallback');
+      if (dlg && dlg.close) dlg.close();
+    });
+  }
+
   // Render sections
   renderOverview();
   renderPlayers();
   renderBoardStatusTable();
+}
+
+/* ---------- Share via Web Share (Duplicate only) ---------- */
+function fmtShareContract(c) {
+  if (!c || !c.level) return '—';
+  if (c.level === 'PASS') return 'PAS';
+  let s = `${c.level}${c.strain}${c.dbl || ''}`;
+  if (c.decl) s += ` (${c.decl})`;
+  s += ` ${c.result || '—'}`;
+  return s;
+}
+
+function buildShareText() {
+  const d = state.duplicate;
+  const teamA = d.teamA || 'Drużyna A';
+  const teamB = d.teamB || 'Drużyna B';
+  const boardsCount = Number(d.boardsCount) || 8;
+  const lines = [];
+  lines.push(`Bridge Counter — ${teamA} vs ${teamB}`);
+  const date = d.createdAt ? new Date(d.createdAt) : null;
+  lines.push(`Data: ${date ? date.toLocaleDateString('pl-PL') : '—'}`);
+  lines.push(`Gra: Duplicate · ${boardsCount} rozdań`);
+  const p1 = d.players?.t1 || {};
+  const p2 = d.players?.t2 || {};
+  lines.push('');
+  lines.push('Zawodnicy:');
+  lines.push(`Stół 1 (${teamA}): N: ${p1.N || '—'} S: ${p1.S || '—'} E: ${p1.E || '—'} W: ${p1.W || '—'}`);
+  lines.push(`Stół 2 (${teamB}): N: ${p2.N || '—'} S: ${p2.S || '—'} E: ${p2.E || '—'} W: ${p2.W || '—'}`);
+  lines.push('');
+  lines.push('Rozdania:');
+  for (let b = 1; b <= boardsCount; b++) {
+    const c1 = d.boards?.[b]?.t1;
+    const c2 = d.boards?.[b]?.t2;
+    lines.push(`${b}. ${fmtShareContract(c1)} | ${fmtShareContract(c2)}`);
+  }
+  let played = 0;
+  let impA = 0;
+  let impB = 0;
+  for (let b = 1; b <= boardsCount; b++) {
+    const be = d.boards?.[b];
+    if (!be || !be.t1 || !be.t1.level || !be.t2 || !be.t2.level) continue;
+    const s1 = contractToScore(be.t1, b);
+    const s2 = contractToScore(be.t2, b);
+    if (s1 === null || s2 === null) continue;
+    played++;
+    const imp = impFromDiff(s1 - s2);
+    impA += imp;
+    impB -= imp;
+  }
+  const diff = impA - impB;
+  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
+  lines.push('');
+  lines.push(`Podsumowanie: ${played}/${boardsCount} rozdań ukończonych; Różnica: ${fmtSigned(diff)} IMP dla ${diff >= 0 ? teamA : teamB}; WN: ${vpA.toFixed(1)} / ${(Number(d.vpScale) || 20) - vpA}`);
+  return lines.join('\n');
+}
+
+function showShareFallback(text) {
+  const ta = el('md-share-fallback-text');
+  if (ta) ta.value = text;
+  const dlg = el('md-share-fallback');
+  if (dlg && dlg.showModal) dlg.showModal();
+  else if (dlg) dlg.setAttribute('open', '');
+}
+
+async function shareMatchResults() {
+  if (!state.matchId) {
+    showSaveFeedback('Brak aktywnego meczu.');
+    return;
+  }
+  if (state.mode !== 'duplicate') {
+    showSaveFeedback('Udostępnianie tylko dla meczu Duplicate.');
+    return;
+  }
+  const text = buildShareText();
+  const nav = { title: 'Bridge Counter — wyniki meczu', text };
+  try {
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(nav);
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+  } catch (e) {
+    // fall through to fallback dialog
+  }
+  showShareFallback(text);
 }
 
 /* ---------- QR Payload Generation & Display ---------- */

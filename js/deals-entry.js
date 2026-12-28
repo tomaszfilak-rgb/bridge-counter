@@ -160,6 +160,7 @@ function bindNavigationEvents() {
 
 function bindEntryEvents() {
   bindNavigationEvents();
+  bindConfirmationEvents();
 
   const choiceGroups = [
     { id: 'entry-level-group', label: 'poziom' },
@@ -211,12 +212,7 @@ function bindEntryEvents() {
   const saveNext = document.getElementById('entry-save-next');
   if (saveNext) {
     saveNext.addEventListener('click', () => {
-      readEntryFormToState();
-      const maxBoard = Number(state.duplicate.boardsCount) || 1;
-      if (state.ui.currentBoard < maxBoard) state.ui.currentBoard += 1;
-      saveState();
-      updateEntryUI();
-      showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
+      showConfirmation();
     });
   }
 
@@ -246,6 +242,88 @@ function bindEntryEvents() {
       }
     });
   }
+}
+
+/* ---------- Suit symbols ---------- */
+const suitSymbols = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
+
+/* ---------- Show confirmation dialog ---------- */
+function showConfirmation() {
+  const form = contractFromForm();
+  const board = getCurrentBoard();
+  const meta = getBoardMeta(board);
+  const vulLabel = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[meta.vulnerability] || '—';
+
+  // Build contract summary with suit symbols
+  let contractText = '';
+  if (form.level && form.level !== 'PASS') {
+    const suitSym = suitSymbols[form.strain] || form.strain;
+    contractText = `${form.level}${form.dbl ? ' ' + form.dbl : ''}${suitSym}`;
+    if (form.decl) contractText += ` (${form.decl})`;
+  } else {
+    contractText = 'PASS';
+  }
+
+  document.getElementById('confirm-title').textContent = 'Potwierdź zapis';
+  document.getElementById('confirm-message').textContent = 'Czy na pewno chcesz zapisać ten kontrakt i wynik?';
+  document.getElementById('confirm-contract').innerHTML = `Kontrakt: ${contractText}`;
+  document.getElementById('confirm-score').innerHTML = `<span style="font-weight:600; font-size:16px;">${form.result || '—'}</span><div class="muted" style="font-size:12px; margin-top:4px;">${vulLabel}: punktacja zależna od rozdania</div>`;
+
+  const dlg = document.getElementById('entry-confirm-dialog');
+  dlg.hidden = false;
+  dlg.showModal();
+}
+
+/* ---------- Hide confirmation dialog and accept ---------- */
+function acceptConfirmation() {
+  readEntryFormToState();
+  const maxBoard = Number(state.duplicate.boardsCount) || 1;
+  if (state.ui.currentBoard < maxBoard) state.ui.currentBoard += 1;
+  saveState();
+  updateEntryUI();
+  // Hide dialog - using close() since it was shown with showModal()
+  const dlg = document.getElementById('entry-confirm-dialog');
+  if (dlg) dlg.close();
+  showSaveFeedback('Zapisano. Przejdź do następnego rozdania.');
+}
+
+/* ---------- Hide confirmation dialog and reject ---------- */
+function rejectConfirmation() {
+  const dlg = document.getElementById('entry-confirm-dialog');
+  if (dlg) dlg.close();
+  // Form state is already in memory; updateEntryUI() will redraw from state
+  updateEntryUI();
+}
+
+/* ---------- Wire up confirmation dialog events ---------- */
+function bindConfirmationEvents() {
+  const dlg = document.getElementById('entry-confirm-dialog');
+  if (!dlg) return;
+
+  // Accept button
+  const acceptBtn = document.getElementById('confirm-accept');
+  if (acceptBtn) {
+    acceptBtn.addEventListener('click', acceptConfirmation);
+  }
+
+  // Reject button
+  const rejectBtn = document.getElementById('confirm-reject');
+  if (rejectBtn) {
+    rejectBtn.addEventListener('click', rejectConfirmation);
+  }
+
+  // Close button (×)
+  const closeBtn = document.getElementById('confirm-close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', rejectConfirmation);
+  }
+
+  // Click outside dialog to reject
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) {
+      rejectConfirmation();
+    }
+  });
 }
 
 /* ---------- Save form to state ---------- */

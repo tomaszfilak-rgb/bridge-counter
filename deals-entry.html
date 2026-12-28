@@ -198,6 +198,25 @@
           <!-- Save feedback -->
           <div class="save-feedback" id="entry-save-feedback" aria-live="polite"></div>
 
+          <!-- Confirmation dialog -->
+          <dialog id="entry-confirm-dialog" class="entry-confirm-dialog" hidden>
+            <div class="modal-card">
+              <div class="modal-head">
+                <h2 id="confirm-title">Potwierdź zapis</h2>
+                <button id="confirm-close" class="btn btn-ghost" type="button" aria-label="Anuluj">×</button>
+              </div>
+              <div class="modal-body">
+                <p class="muted" id="confirm-message">Czy na pewno chcesz zapisać ten kontrakt i wynik?</p>
+                <div class="confirm-contract" id="confirm-contract"></div>
+                <div class="confirm-score" id="confirm-score"></div>
+              </div>
+              <div class="modal-actions">
+                <button id="confirm-reject" class="btn btn-ghost" type="button">Odrzuć</button>
+                <button id="confirm-accept" class="btn btn-primary" type="button">Zaakceptuj</button>
+              </div>
+            </div>
+          </dialog>
+
           <!-- Main button -->
           <button class="main-btn" id="entry-save-next" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>

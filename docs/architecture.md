@@ -19,7 +19,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `deals-entry.html` | Wpis wyniku pojedynczego rozdania Duplicate: aktywny mecz (założenia, rozdający), nawigacja po rozdaniach, wybór PASS/poziomu/miana/kontry/rozgrywającego/rezultatu, podgląd zapisu NS, „Zapisz i następne”. Ładuje `scoring.js`, `js/app.js`, `js/deals-entry.js`. |
 | `match-details.html` | Dane meczu: podsumowanie IMP/VP, zawodnicy obu stołów, tabela statusu rozdań, generowanie QR dołączenia/wyników, skaner/import QR (kamera, wklejenie JSON, plik). Ładuje `js/qrcode.min.js`, `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/match-details.js`. |
 | `milton.html` | Sesja Milton: ustawienia, tabela rozdań (PC NS, oczekiwany zapis, kontrakt, zapis NS, różnica, IMP NS/EW), tabela referencyjna. Ładuje `scoring.js`, `js/app.js`, `js/milton.js`. |
-| `css/style.css` | Style mobile-first i tokeny v2: forest green `#075B3C`, deep green `#06452F`, light green `#E7F0D8`, warm cream `#F8F5E9`, card ivory `#FFFDF6`, tekst `#202522`/`#62645F`; style per-strona (`.home-page`, `.deals-page`, `.milton-page`, `.match-data-page`, `.new-match-page`), karty, badge’e, dialogi, dekoracja kart. |
+| `css/style.css` | Style mobile-first i tokeny v2 jako custom properties w `:root` (forest green `#075B3C`, deep green `#06452F`, light green `#E7F0D8`, warm cream `#F8F5E9`, card `#FFFDF6`, tekst `#202522`/`#62645F`); style per-strona (`.home-page`, `.deals-page`, `.milton-page`, `.match-data-page`, `.new-match-page`), style współdzielone (`.card`, `.btn`, `.btn-primary`, `.btn-ghost`, `.input`), karty (wspólna reguła), header, badge’e, dialogi, dekoracja kart. |
 | `scoring.js` | Czyste stałe i funkcje scoringu bez zależności od DOM (`VUL_CYCLE`, `DEALER_CYCLE`, `VUL_LABELS`, `VUL_CLASSES`, `getBoardMeta`, `isVulnerable`, `IMP_TABLE`, `impFromDiff`, `VP_TABLE_20`, `vpFromImpDiff`, `scoreContract`, `contractToScore`, `MILTON_TABLE`, `miltonExpected`); UMD eksportuje do globalu lub `module.exports`. |
 | `js/app.js` | Wspólny stan (`defaultState`, `loadState`, `saveState`, `mergeDeep`, `normalizePlayers`), helpery DOM/formatowania, `ensureBoardEntry`, `ensureMiltonBoardEntry`, `emptyContract`, `startNewMatch`, `startNewMiltonSession`, `activeEntryRole`, `showSaveFeedback` oraz wspólny dialog skanera QR (`openScan`, `startScan`, `tickScan`, `applyScanInput`, `applyJoinPayload`, `bindScanDialogEvents`). Ładowany jako pierwszy skrypt aplikacyjny na każdej stronie. |
 | `js/home.js` | Renderowanie i zdarzenia ekranu startowego (`renderHome`, `bindHomeEvents`, `onJoinApplied`). |
@@ -35,6 +35,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
+| `docs/ui-design-system.md` | Definicja systemu UI: tokeny kolorów, zasady wyglądu (rounded cards, ciemne cienie, mobile-first) i wymogi dla nowych/zmodyfikowanych ekranów i komponentów. |
 | `tests/scoring.test.js` | Testy regresyjne scoringu (IMP WBF Law 78B, meta rozdania, kontrakt, VP, Milton), Node bez zależności. |
 
 ## 3. Stan i trwałość danych

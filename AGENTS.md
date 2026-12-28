@@ -63,11 +63,16 @@ The work mode (`conservative` or `full`) is an explicit local setting in `.openc
 - Changes to the saved data structure require a compatible migration.
 - Preserve existing QR, import, and match data functionality unless explicitly asked to change them.
 
+## UI Design System
+
+The full UI design system is documented in `docs/ui-design-system.md`. In short: all visual styling comes from `css/style.css` (the single source of truth), using the design tokens defined there. New or modified screens and components must reuse the shared classes and tokens; do not add page-specific style blocks or inline styles.
+
 ## Documentation
 
 - `SPEC.md` describes product requirements and important decisions.
 - `docs/architecture.md` describes the current implementation.
 - `BACKLOG.md` lists planned and unfinished work.
+- `docs/ui-design-system.md` defines the UI design system (design tokens and styling rules for all screens and components).
 - Do not read all documentation for a small UI task.
 - Update documentation only when requirements, user-facing instructions, or architecture actually change.
 - Never describe planned functionality as already implemented.
