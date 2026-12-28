@@ -631,6 +631,13 @@ body {
 .deals-page .entry-form { display: flex; flex-direction: column; gap: 12px; margin-top: 0; }
 .deals-page .contract-row,
 .milton-page .contract-row { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.deals-page .contract-row.result-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.deals-page .result-row > .field-label { flex: 0 0 auto; }
 .deals-page .contract-row .field-label,
 .milton-page .contract-row .field-label {
   font-size: 11px;
@@ -1357,13 +1364,23 @@ body {
   margin-top: 12px;
 }
 .milton-page .milton-register-contract-details > .contract-row:first-child { grid-column: 1 / -1; }
+.milton-page .milton-register-result-field {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.milton-page .milton-register-result-field > span { flex: 0 0 auto; }
 .deals-page .tricks-stepper,
 .milton-page .tricks-stepper {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   gap: 6px;
   align-items: center;
-  margin-top: 6px;
+  width: min(100%, 176px);
+  margin-top: 0;
+  flex: 0 1 176px;
 }
 .deals-page .tricks-stepper .choice,
 .milton-page .tricks-stepper .choice {
