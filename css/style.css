@@ -2088,6 +2088,11 @@ body {
 .match-data-page .match-results-table .board-column { width: 14%; }
 .match-data-page .match-results-table .table-result-column { width: 32%; }
 .match-data-page .match-results-table .team-imp-column { width: 11%; }
+.match-data-page .match-results-table thead tr,
+.match-data-page .match-results-table tbody tr {
+  display: table-row;
+  width: auto;
+}
 .match-data-page .match-results-table th,
 .match-data-page .match-results-table td {
   padding: 8px;
