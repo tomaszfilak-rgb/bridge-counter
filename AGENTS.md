@@ -4,23 +4,61 @@ Instructions for coding agents working on the Bridge Counter project.
 
 ## General Rules
 
-1. Do exactly what the user asks.
+These rules apply to every session regardless of the selected model or laptop.
+
+1. Do exactly what the user asks; keep changes small and focused.
 2. For small tasks, implement directly without lengthy analysis or planning.
-3. Read only the files and code sections needed for the task.
-4. Do not search the entire repository unless necessary.
-5. Do not refactor unrelated code.
-6. Do not update documentation for minor UI changes.
+3. Inspect and read only the files and code sections relevant to the requested task.
+4. Do not explore or search the entire repository unnecessarily.
+5. Do not introduce frameworks, dependencies, libraries, backends, or build tools without user approval.
+6. Do not redesign or refactor unrelated functionality; do not update documentation for minor UI changes.
 7. Do not use subagents unless explicitly requested by the user.
-8. Do not add frameworks, libraries, backends, or build tools without user approval.
+8. Validate JavaScript syntax after JavaScript changes (`node --check <changed-file.js>`).
+9. Run only relevant tests and checks.
+10. Clearly distinguish checks actually performed from checks not performed.
+
+## Local Environment and Work Modes
+
+- **Before planning or executing tests**, read `.opencode/local-environment.md` if it exists.
+- This file is machine-specific, local-only, and intentionally excluded from Git (via `.gitignore`). Never commit it and never copy its machine-specific values into shared project rules or application code.
+- **If `.opencode/local-environment.md` does not exist**, apply these conservative defaults:
+  - No browser testing.
+  - No headless browser.
+  - Do not attempt to install browsers or dependencies.
+  - Use static checks and existing automated tests only.
+- **When browser testing is unavailable** (not enabled in the local environment file, or file missing):
+  - Never attempt to launch Chrome, Chromium, Playwright, Puppeteer, or another headless browser.
+  - Do not search the machine for alternative browsers.
+  - Do not install browser packages.
+  - Do not repeatedly retry failed browser commands.
+  - Skip browser testing and state clearly in the final report that it was unavailable.
+- **When browser testing is explicitly available** in `.opencode/local-environment.md` (Chrome available and browser-based testing enabled), it may be used when relevant to the task, within the capabilities declared there (headed vs. headless).
+
+### Work Modes
+
+The work mode (`conservative` or `full`) is an explicit local setting in `.opencode/local-environment.md`. Do **not** attempt to automatically identify or infer the model to choose a mode. If the file or setting is missing, default to `conservative`.
+
+- **`conservative`** (for weaker or less reliable models, or unset):
+  - Prefer small, isolated changes.
+  - Avoid broad refactoring and unnecessary architectural decisions.
+  - Read only the relevant code.
+  - Do not create additional abstractions unless essential; prefer existing project patterns.
+  - Run only essential validation.
+  - If the task is too broad, split it into smaller independently verifiable tasks.
+- **`full`** (when explicitly selected for a stronger coding model):
+  - More extensive reasoning and investigation are allowed when necessary.
+  - Multi-step changes are allowed when justified.
+  - Still avoid unrelated repository exploration and unnecessary refactoring.
+  - All changes must be validated.
 
 ## Project Constraints
 
 - Bridge Counter is a static, mobile-first PWA hosted on GitHub Pages.
 - No backend, user accounts, or real-time cloud synchronization.
 - The application must continue to work offline.
-- Preserve existing Duplicate and Milton scoring rules (`scoring.js`).
+- Preserve existing data compatibility, plus the existing Duplicate and Milton scoring rules (`scoring.js`).
 - Preserve compatibility with saved matches:
-  - localStorage key: `bridge-counter-v2` (v1 and its migration were decommissioned)
+  - localStorage key: `bridge-counter-v2`
   - existing state migration through `mergeDeep()` and `defaultState()`.
 - Changes to the saved data structure require a compatible migration.
 - Preserve existing QR, import, and match data functionality unless explicitly asked to change them.
@@ -41,8 +79,8 @@ Run only relevant checks:
 - HTML/CSS-only changes: no JavaScript tests required.
 - JavaScript changes: `node --check <changed-file.js>` (e.g. `node --check js/app.js`).
 - Scoring or match-state changes: `node tests/scoring.test.js`.
-- For visible UI changes, perform a browser smoke test when possible.
-- If a browser test was not performed, state that clearly.
+- For visible UI changes, perform a browser smoke test only if browser testing is explicitly available in `.opencode/local-environment.md`; otherwise skip it per the rules above.
+- Clearly state which checks (including browser tests) were performed and which were not, and why.
 - Do not run unrelated tests just to demonstrate activity.
 
 ## Final Report

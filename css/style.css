@@ -1379,3 +1379,90 @@ body {
   .milton-page .big-score-vp { font-size: 26px; }
   .milton-page .big-score-divider { flex: 1 1 80px; padding-left: 10px; }
 }
+
+/* ==========================================================================
+   QR scan dialog (index.html, match-details.html)
+========================================================================== */
+.scan-dialog {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #FFFDF6;
+  color: #202522;
+  box-shadow: 0 12px 32px rgba(6, 69, 47, 0.22);
+  overflow: auto;
+}
+.scan-dialog::backdrop { background: rgba(6, 69, 47, 0.55); }
+.scan-dialog [hidden] { display: none !important; }
+.scan-dialog .modal-card { padding: 16px; }
+.scan-dialog .modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px;
+}
+.scan-dialog .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: #06452F; }
+.scan-dialog .muted { margin: 0 0 10px; font-size: 13px; color: #62645F; }
+
+.scan-dialog .scan-video-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 320px;
+  background: #0F2C22;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.scan-dialog .scan-video-wrap video,
+.scan-dialog .scan-video-wrap canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.scan-dialog .scan-canvas { display: none; }
+
+.scan-dialog .modal-actions {
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px;
+  margin: 10px 0;
+}
+.scan-dialog .btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-dialog .btn-primary { background: #075B3C; color: #FFFFFF; }
+.scan-dialog .btn-primary:hover { background: #06452F; }
+.scan-dialog .btn-ghost { background: #E7F0D8; color: #06452F; }
+.scan-dialog .btn-ghost:hover { background: #D8E7C2; }
+.scan-dialog .file-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.scan-dialog .file-btn input[type="file"] {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0; cursor: pointer;
+}
+.scan-dialog .field-label {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 13px; font-weight: 600; color: #06452F;
+}
+.scan-dialog .export-text {
+  width: 100%; box-sizing: border-box;
+  min-height: 72px; margin-top: 0;
+  background: #FFFFFF;
+  border: 1px solid #D8DDD3;
+  border-radius: 10px;
+  color: #202522;
+  font-size: 12px;
+  font-family: monospace;
+  padding: 8px;
+  resize: vertical;
+}
+.scan-dialog #scan-status { min-height: 18px; margin: 8px 0 0; }

@@ -14,18 +14,18 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 
 | Plik | Rola |
 | --- | --- |
-| `index.html` | Ekran startowy (Home): „Kontynuuj”, „Nowy mecz Duplicate”, „Nowa sesja Milton”, „Dołącz do meczu”, przycisk Eksport (placeholder), inline SVG sprite, rejestracja service workera. Ładuje `scoring.js`, `js/app.js`, `js/home.js`. |
+| `index.html` | Ekran startowy (Home): „Kontynuuj”, „Nowy mecz Duplicate”, „Nowa sesja Milton”, „Dołącz do meczu” (dialog skanera QR), przycisk Eksport (placeholder), inline SVG sprite, rejestracja service workera. Ładuje `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/home.js`. |
 | `new-match.html` | Kreator nowego meczu Duplicate (krok 1: drużyny, liczba rozdań, skala VP; krok 2: QR dołączenia dla Stołu 2). Ładuje `js/qrcode.min.js`, `scoring.js`, `js/app.js`, `js/new-match.js`. |
 | `deals-entry.html` | Wpis wyniku pojedynczego rozdania Duplicate: aktywny mecz (założenia, rozdający), nawigacja po rozdaniach, wybór PASS/poziomu/miana/kontry/rozgrywającego/rezultatu, podgląd zapisu NS, „Zapisz i następne”. Ładuje `scoring.js`, `js/app.js`, `js/deals-entry.js`. |
 | `match-details.html` | Dane meczu: podsumowanie IMP/VP, zawodnicy obu stołów, tabela statusu rozdań, generowanie QR dołączenia/wyników, skaner/import QR (kamera, wklejenie JSON, plik). Ładuje `js/qrcode.min.js`, `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/match-details.js`. |
 | `milton.html` | Sesja Milton: ustawienia, tabela rozdań (PC NS, oczekiwany zapis, kontrakt, zapis NS, różnica, IMP NS/EW), tabela referencyjna. Ładuje `scoring.js`, `js/app.js`, `js/milton.js`. |
 | `css/style.css` | Style mobile-first i tokeny v2: forest green `#075B3C`, deep green `#06452F`, light green `#E7F0D8`, warm cream `#F8F5E9`, card ivory `#FFFDF6`, tekst `#202522`/`#62645F`; style per-strona (`.home-page`, `.deals-page`, `.milton-page`, `.match-data-page`, `.new-match-page`), karty, badge’e, dialogi, dekoracja kart. |
 | `scoring.js` | Czyste stałe i funkcje scoringu bez zależności od DOM (`VUL_CYCLE`, `DEALER_CYCLE`, `VUL_LABELS`, `VUL_CLASSES`, `getBoardMeta`, `isVulnerable`, `IMP_TABLE`, `impFromDiff`, `VP_TABLE_20`, `vpFromImpDiff`, `scoreContract`, `contractToScore`, `MILTON_TABLE`, `miltonExpected`); UMD eksportuje do globalu lub `module.exports`. |
-| `js/app.js` | Wspólny stan (`defaultState`, `loadState`, `saveState`, `mergeDeep`, `normalizePlayers`), helpery DOM/formatowania, `ensureBoardEntry`, `ensureMiltonBoardEntry`, `emptyContract`, `startNewMatch`, `startNewMiltonSession`, `activeEntryRole`, `showSaveFeedback`. Ładowany jako pierwszy skrypt aplikacyjny na każdej stronie. |
-| `js/home.js` | Renderowanie i zdarzenia ekranu startowego (`renderHome`, `bindHomeEvents`). |
+| `js/app.js` | Wspólny stan (`defaultState`, `loadState`, `saveState`, `mergeDeep`, `normalizePlayers`), helpery DOM/formatowania, `ensureBoardEntry`, `ensureMiltonBoardEntry`, `emptyContract`, `startNewMatch`, `startNewMiltonSession`, `activeEntryRole`, `showSaveFeedback` oraz wspólny dialog skanera QR (`openScan`, `startScan`, `tickScan`, `applyScanInput`, `applyJoinPayload`, `bindScanDialogEvents`). Ładowany jako pierwszy skrypt aplikacyjny na każdej stronie. |
+| `js/home.js` | Renderowanie i zdarzenia ekranu startowego (`renderHome`, `bindHomeEvents`, `onJoinApplied`). |
 | `js/new-match.js` | Dwukrokowy kreator meczu, `buildJoinPayload`, `renderQrTo`. |
 | `js/deals-entry.js` | Renderowanie i zdarzenia ekranu wpisu (`initDealsEntry`, `populateForm`, `readEntryFormToState`, `updateScorePreview`). |
-| `js/match-details.js` | Podsumowanie meczu, tabela rozdań, zawodnicy, QR/import (`encodePayload`, `decodePayload`, `renderMatchQr`, `applyJoinPayload`, `applyResultsPayload`, `openScan`). |
+| `js/match-details.js` | Podsumowanie meczu, tabela rozdań, zawodnicy, QR/import (`renderMatchQr`, `applyResultsPayload`, `onJoinApplied`). |
 | `js/milton.js` | Renderowanie i przeliczanie sesji Milton (`initMilton`, `renderMilton`, `recalcMilton`, `renderMiltonRef`). |
 | `js/qrcode.min.js` | Vendored `qrcode-generator` (UMD: `qrcode(type, 'M')`), generuje SVG. |
 | `js/jsqr.js` | Vendored `jsqr` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
@@ -91,7 +91,7 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 
 ### Home (`index.html`, `js/home.js`)
 - `renderHome()` pokazuje sekcję „Kontynuuj”, gdy istnieją `state.matchId` i `state.createdAt`; kieruje do `deals-entry.html` (duplicate) lub `milton.html` (milton) wg `state.ui.lastActiveMode`.
-- „Nowy mecz Duplicate” → `new-match.html`; „Nowa sesja Milton” → `startNewMiltonSession()` i `milton.html`; „Dołącz do meczu” → `startNewMatch({ role: 't2' })` i `match-details.html` (w celu zeskanowania kodu).
+- „Nowy mecz Duplicate” → `new-match.html`; „Nowa sesja Milton” → `startNewMiltonSession()` i `milton.html`; „Dołącz do meczu” → `openScan('join')` (skaner QR / wklejenie JSON / plik), po dołączeniu jako Stół 2 przejście do `deals-entry.html`.
 - Przycisk Eksport wyświetla komunikat `Eksport nie jest jeszcze dostępny w V2.` — eksport tekst/CSV z v1 nie został przeniesiony.
 
 ### Kreator meczu (`new-match.html`, `js/new-match.js`)
@@ -105,7 +105,7 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 
 ### Dane meczu (`match-details.html`, `js/match-details.js`)
 - `renderOverview()` sumuje IMP dla kompletnych rozdań (`contractToScore(t1) - contractToScore(t2)` → `impFromDiff`) i liczy VP przez `vpFromImpDiff`; `renderPlayers()` i `renderBoardStatusTable()` pokazują zawodników i status rozdań.
-- `renderMatchQr('join' | 'results')` generuje QR/kod JSON; `openScan()` obsługuje kamerę (`jsQR`), wklejenie JSON i plik; `applyScanInput()` kieruje do `applyJoinPayload()` lub `applyResultsPayload()`.
+- `renderMatchQr('join' | 'results')` generuje QR/kod JSON; wspólny `openScan()` z `js/app.js` obsługuje kamerę (`jsQR`), wklejenie JSON i plik; `applyScanInput()` kieruje do `applyJoinPayload()` lub `applyResultsPayload()` (z `js/match-details.js`).
 - Import wyników nadpisuje wpisy dla `(matchId, boardNo, tableId)` danymi z payloadu, przy innym `matchId` wymaga potwierdzenia.
 
 ### Milton (`milton.html`, `js/milton.js`)
@@ -118,19 +118,19 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 
 ## 6. QR, dołączanie i ręczna synchronizacja
 
-Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `decodePayload()` = `JSON.parse` po `trim()`).
+Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `decodePayload()` = `JSON.parse` fragmentu `{...}` po `trim()`).
 
 - `buildJoinPayload()` (`js/new-match.js`): `{ kind: 'join', match: { id, teamA, teamB, boardsCount, vpScale } }`.
 - `renderMatchQr('results')` (`js/match-details.js`): `{ kind: 'results', matchId, tableId, results: [{ board, contract }, ...] }`.
 - `renderQrTo()` (w `js/new-match.js` i `js/match-details.js`): pętla `qrcode(type, 'M')` dla `type = 0..40`, `createSvgTag({ scalable: true, margin: 2 })`; przy błędzie komunikat i pole tekstowe z JSON-em.
-- `applyJoinPayload()` ustawia `matchId`, `mode='duplicate'`, `role='t2'` i konfigurację z payloadu, czyści `duplicate.boards`/`players`; nie dotyka Milton.
+- `applyJoinPayload()` (`js/app.js`) ustawia `matchId`, `mode='duplicate'`, `role='t2'` i konfigurację z payloadu, czyści `duplicate.boards`/`players`; nie dotyka Milton. Dalej wywołuje hook strony `onJoinApplied()` (odświeżenie danych meczu albo przejście do wpisu rozdań).
 - `startScan()` używa `navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })`, `tickScan()` co klatkę wywołuje `jsQR`; fallbackiem jest wklejenie JSON lub plik przez `handleScanFile()`. Kamera wymaga HTTPS/localhost.
 
 ## 7. PWA / offline
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; każda ze stron rejestruje `service-worker.js` (w `install` dodawany jest pełny zestaw ASSETS, w `activate` usuwane są stare cache).
 - `service-worker.js` jest network-first: przy braku sieci zwraca wpis z cache albo `./index.html`.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r9`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r10`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
 
 ## 8. Powiązane dokumenty
 

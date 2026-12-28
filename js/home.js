@@ -97,13 +97,10 @@ function bindHomeEvents() {
 
   const joinBtn = document.getElementById('btn-join-match');
   if (joinBtn) {
-    joinBtn.addEventListener('click', () => {
-      // Create fresh match or prompt to join via scan dialog
-      const fresh = startNewMatch({ role: 't2' });
-      fresh.createdAt = new Date().toISOString();
-      fresh.matchId = uid('m');
-      saveState();
-      window.location.href = 'match-details.html';
-    });
+    joinBtn.addEventListener('click', () => openScan('join'));
   }
+}
+
+function onJoinApplied() {
+  setTimeout(() => { window.location.href = 'deals-entry.html'; }, 800);
 }

@@ -1,9 +1,5 @@
 /* Bridge Counter V2 – Match Details functionality */
 
-let scanStream = null;
-let scanTimer = null;
-let scanMode = 'import'; // 'join' | 'import'
-
 document.addEventListener('DOMContentLoaded', () => {
   initMatchDetails();
 });
@@ -53,9 +49,6 @@ function initMatchDetails() {
   // Bind player inputs
   bindMatchDetailsPlayerInputs();
 
-  // Bind scan dialog events
-  bindScanDialogEvents();
-
   // Render sections
   renderOverview();
   renderPlayers();
@@ -63,15 +56,6 @@ function initMatchDetails() {
 }
 
 /* ---------- QR Payload Generation & Display ---------- */
-function encodePayload(payload) {
-  return JSON.stringify(payload);
-}
-
-function decodePayload(str) {
-  const clean = String(str || '').trim();
-  return JSON.parse(clean);
-}
-
 function renderMatchQr(kind = 'results') {
   const visual = document.getElementById('md-qr-visual');
   const textarea = document.getElementById('md-qr-text');
@@ -329,120 +313,11 @@ function renderBoardStatusTable() {
   container.innerHTML = html;
 }
 
-/* ---------- Scan / Import / Join Dialog ---------- */
-function openScan(mode = 'import') {
-  scanMode = mode;
-  el('scan-input').value = '';
-  el('scan-status').textContent = '';
-  el('scan-title').textContent = mode === 'join' ? 'Dołącz do meczu' : 'Importuj wyniki drugiego stołu';
-  el('scan-desc').textContent = mode === 'join'
-    ? 'Zeskanuj QR od założyciela meczu albo wklej kod JSON. Dołączysz jako Stół 2.'
-    : 'Zeskanuj QR / wklej kod JSON / wczytaj plik z wynikami drugiego stołu.';
-  const dlg = el('scan-dialog');
-  if (dlg && dlg.showModal) dlg.showModal();
-  else if (dlg) dlg.setAttribute('open', '');
-}
-
-function closeScan() {
-  stopScan();
-  const dlg = el('scan-dialog');
-  if (dlg && dlg.close) dlg.close();
-  else if (dlg) dlg.removeAttribute('open');
-}
-
-async function startScan() {
-  el('scan-status').textContent = 'Uruchamiam kamerę...';
-  try {
-    stopScan();
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    const video = el('scan-video');
-    video.srcObject = scanStream;
-    await video.play();
-    el('scan-status').textContent = 'Skieruj kamerę na kod QR.';
-    tickScan();
-  } catch (e) {
-    el('scan-status').textContent = 'Nie udało się uruchomić kamery. Użyj wklejenia kodu lub pliku JSON.';
-  }
-}
-
-function stopScan() {
-  if (scanTimer) { cancelAnimationFrame(scanTimer); scanTimer = null; }
-  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
-  const video = el('scan-video');
-  if (video) { video.srcObject = null; }
-}
-
-function tickScan() {
-  const video = el('scan-video');
-  if (!video || !scanStream) return;
-  if (video.readyState === video.HAVE_ENOUGH_DATA) {
-    const canvas = el('scan-canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const jsqrFn = (typeof jsQR !== 'undefined' ? jsQR : (window.jsQR || null));
-    if (jsqrFn) {
-      const code = jsqrFn(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-      if (code && code.data) {
-        el('scan-input').value = code.data;
-        el('scan-status').textContent = 'Odczytano kod QR.';
-        stopScan();
-        applyScanInput();
-        return;
-      }
-    } else {
-      el('scan-status').textContent = 'Brak biblioteki skanera. Wklej kod JSON ręcznie.';
-      stopScan();
-      return;
-    }
-  }
-  scanTimer = requestAnimationFrame(tickScan);
-}
-
-function handleScanFile(e) {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => { el('scan-input').value = String(reader.result || ''); el('scan-status').textContent = `Wczytano plik: ${file.name}`; };
-  reader.readAsText(file);
-  e.target.value = '';
-}
-
-function applyScanInput() {
-  try {
-    const payload = decodePayload(el('scan-input').value);
-    if (payload.kind === 'join') {
-      applyJoinPayload(payload);
-    } else if (payload.kind === 'results') {
-      applyResultsPayload(payload);
-    } else {
-      throw new Error('Nieznany typ payloadu.');
-    }
-  } catch (e) {
-    el('scan-status').textContent = `Błąd: ${e.message}`;
-  }
-}
-
-function applyJoinPayload(payload) {
-  if (!payload.match || !payload.match.id) throw new Error('Brak danych meczu.');
-  const m = payload.match;
-  state.matchId = m.id;
-  state.mode = 'duplicate';
-  state.role = 't2';
-  state.captainUnlocked = false;
-  state.duplicate.teamA = m.teamA || state.duplicate.teamA;
-  state.duplicate.teamB = m.teamB || state.duplicate.teamB;
-  state.duplicate.boardsCount = clampInt(m.boardsCount || 8, 1, 16, 8);
-  state.duplicate.vpScale = Number(m.vpScale) || 20;
-  state.duplicate.boards = {};
-  state.duplicate.players = { t1:{N:'',S:'',E:'',W:''}, t2:{N:'',S:'',E:'',W:''} };
-  saveState();
+/* ---------- Scan / Import / Join (shared dialog in js/app.js) ---------- */
+function onJoinApplied() {
   renderOverview();
   renderPlayers();
   renderBoardStatusTable();
-  el('scan-status').textContent = `Dołączono do meczu ${m.id} jako Stół 2.`;
   setTimeout(closeScan, 800);
 }
 
@@ -471,28 +346,4 @@ function applyResultsPayload(payload) {
   renderBoardStatusTable();
   el('scan-status').textContent = `Pomyślnie zaimportowano wyniki ze Stołu ${tableId === 't1' ? '1' : '2'}.`;
   setTimeout(closeScan, 800);
-}
-
-function bindScanDialogEvents() {
-  const closeBtn = el('scan-close');
-  if (closeBtn) closeBtn.addEventListener('click', closeScan);
-
-  const startBtn = el('scan-start');
-  if (startBtn) startBtn.addEventListener('click', startScan);
-
-  const stopBtn = el('scan-stop');
-  if (stopBtn) stopBtn.addEventListener('click', stopScan);
-
-  const fileInp = el('scan-file');
-  if (fileInp) fileInp.addEventListener('change', handleScanFile);
-
-  const applyBtn = el('scan-apply');
-  if (applyBtn) applyBtn.addEventListener('click', applyScanInput);
-
-  const dialog = el('scan-dialog');
-  if (dialog) {
-    dialog.addEventListener('click', (e) => {
-      e.target === dialog && closeScan();
-    });
-  }
 }

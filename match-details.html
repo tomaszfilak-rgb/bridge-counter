@@ -179,6 +179,32 @@
     </main>
   </div>
 
+  <dialog id="scan-dialog" class="scan-dialog">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="scan-title">Dołącz / import</h2>
+        <button id="scan-close" class="btn btn-ghost" type="button">Zamknij</button>
+      </div>
+      <p class="muted" id="scan-desc">Zeskanuj kod QR lub wklej kod JSON poniżej.</p>
+      <div class="scan-video-wrap" id="scan-video-wrap" hidden>
+        <video id="scan-video" autoplay playsinline muted></video>
+        <canvas id="scan-canvas" class="scan-canvas"></canvas>
+      </div>
+      <div class="modal-actions">
+        <button id="scan-start" class="btn btn-primary" type="button">Uruchom kamerę</button>
+        <button id="scan-stop" class="btn btn-ghost" type="button">Stop</button>
+        <label class="btn file-btn">Wczytaj plik JSON<input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
+      </div>
+      <label class="field-label">Kod / JSON
+        <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..."></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="scan-apply" class="btn btn-primary" type="button">Zastosuj</button>
+      </div>
+      <p class="muted" id="scan-status"></p>
+    </div>
+  </dialog>
+
   <script src="js/qrcode.min.js"></script>
   <script src="js/jsqr.js"></script>
   <script src="scoring.js"></script>
