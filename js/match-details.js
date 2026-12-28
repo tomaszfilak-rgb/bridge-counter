@@ -1,12 +1,13 @@
 /* Bridge Counter V2 – Match Details functionality */
 
 document.addEventListener('DOMContentLoaded', () => {
+  initI18n();
   initMatchDetails();
 });
 
 function initMatchDetails() {
   if (!state.matchId) {
-    showSaveFeedback('Brak aktywnego meczu.');
+    showSaveFeedback(t('match.noActive'));
   }
 
   // Navigation buttons
@@ -81,22 +82,23 @@ function fmtShareContract(c) {
 
 function buildShareText() {
   const d = state.duplicate;
-  const teamA = d.teamA || 'Drużyna A';
-  const teamB = d.teamB || 'Drużyna B';
+  const teamA = d.teamA || t('common.teamA');
+  const teamB = d.teamB || t('common.teamB');
   const boardsCount = Number(d.boardsCount) || 8;
   const lines = [];
   lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
   const date = d.createdAt ? new Date(d.createdAt) : null;
-  lines.push(`Data: ${date ? date.toLocaleDateString('pl-PL') : '—'}`);
-  lines.push(`Gra: Duplicate · ${boardsCount} rozdań`);
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  lines.push(`Data: ${date ? date.toLocaleDateString(locale) : t('common.none')}`);
+  lines.push(`${getLang() === 'en' ? 'Game' : 'Gra'}: Duplicate · ${boardsCount} ${t('common.boards')}`);
   const p1 = d.players?.t1 || {};
   const p2 = d.players?.t2 || {};
   lines.push('');
-  lines.push('Zawodnicy:');
-  lines.push(`Stół 1 (${teamA}): N: ${p1.N || '—'} S: ${p1.S || '—'} E: ${p1.E || '—'} W: ${p1.W || '—'}`);
-  lines.push(`Stół 2 (${teamB}): N: ${p2.N || '—'} S: ${p2.S || '—'} E: ${p2.E || '—'} W: ${p2.W || '—'}`);
+  lines.push(getLang() === 'en' ? 'Players:' : 'Zawodnicy:');
+  lines.push(`${t('match.table1')} (${teamA}): N: ${p1.N || t('common.none')} S: ${p1.S || t('common.none')} E: ${p1.E || t('common.none')} W: ${p1.W || t('common.none')}`);
+  lines.push(`${t('match.table2')} (${teamB}): N: ${p2.N || t('common.none')} S: ${p2.S || t('common.none')} E: ${p2.E || t('common.none')} W: ${p2.W || t('common.none')}`);
   lines.push('');
-  lines.push('Rozdania:');
+  lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
   for (let b = 1; b <= boardsCount; b++) {
     const c1 = d.boards?.[b]?.t1;
     const c2 = d.boards?.[b]?.t2;
@@ -119,7 +121,9 @@ function buildShareText() {
   const diff = impA - impB;
   const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
   lines.push('');
-  lines.push(`Podsumowanie: ${played}/${boardsCount} rozdań ukończonych; Różnica: ${fmtSigned(diff)} IMP dla ${diff >= 0 ? teamA : teamB}; WN: ${vpA.toFixed(1)} / ${(Number(d.vpScale) || 20) - vpA}`);
+  const summaryLabel = getLang() === 'en' ? 'Summary' : 'Podsumowanie';
+  const completedLabel = getLang() === 'en' ? 'boards completed' : 'rozdań ukończonych';
+  lines.push(`${summaryLabel}: ${played}/${boardsCount} ${completedLabel}; ${t('match.diff', { diff: Math.abs(diff), team: diff >= 0 ? teamA : teamB })}; VP: ${vpA.toFixed(1)} / ${(Number(d.vpScale) || 20) - vpA}`);
   return lines.join('\n');
 }
 
@@ -133,15 +137,15 @@ function showShareFallback(text) {
 
 async function shareMatchResults() {
   if (!state.matchId) {
-    showSaveFeedback('Brak aktywnego meczu.');
+    showSaveFeedback(t('match.noActive'));
     return;
   }
   if (state.mode !== 'duplicate') {
-    showSaveFeedback('Udostępnianie tylko dla meczu Duplicate.');
+    showSaveFeedback(t('match.shareOnlyDuplicate'));
     return;
   }
   const text = buildShareText();
-  const nav = { title: 'ePierniczek — wyniki meczu', text };
+  const nav = { title: t('match.pageTitle'), text };
   try {
     if (typeof navigator.share === 'function') {
       try {
@@ -166,7 +170,7 @@ function renderMatchQr(kind = 'results') {
 
   // Need match data to generate QR
   if (!state.matchId) {
-    el('md-import-status').textContent = 'Brak aktywnego meczu – najpierw założyć mecz.';
+    el('md-import-status').textContent = t('match.noMatchFirst');
     return;
   }
 
@@ -191,7 +195,7 @@ function renderMatchQr(kind = 'results') {
       if (entry && entry.level) hasData = true;
     }
     if (!hasData) {
-      el('md-import-status').textContent = 'Brak zapisanych rozdania – najpierw wpisz kontrakty w Widoku/Wpis.';
+      el('md-import-status').textContent = t('match.noSavedDeals');
       return;
     }
 
@@ -217,20 +221,20 @@ function renderMatchQr(kind = 'results') {
 
   // Generate QR code – use identical pattern to new-match.js
   try {
-    if (typeof qrcode !== 'function') throw new Error('Brak biblioteki QR');
+    if (typeof qrcode !== 'function') throw new Error('QR');
     // choose type number automatically; try a few sizes
     let qr = null;
     for (let type = 0; type <= 40; type++) {
       try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
     }
-    if (!qr) throw new Error('Kod QR za duży');
+    if (!qr) throw new Error('QR size');
     visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
     // Clear status on success
     el('md-import-status').textContent = '';
   } catch (e) {
     // Library not available or error generating QR - show textarea fallback
-    visual.innerHTML = `<p class="muted">Nie udało się wygenerować QR (${esc(e.message)}). Użyj kodu tekstowego poniżej.</p>`;
-    el('md-import-status').textContent = 'Skaner niedostępny – wklej kod JSON poniżej';
+    visual.innerHTML = `<p class="muted">${esc(t('match.qrError', { error: e.message }))}</p>`;
+    el('md-import-status').textContent = t('match.scannerUnavailable');
     textarea.style.display = 'block';
   }
 }
@@ -240,8 +244,8 @@ function renderOverview() {
   const d = state.duplicate;
   const nameA = el('md-score-name-a');
   const nameB = el('md-score-name-b');
-  if (nameA) nameA.textContent = d.teamA || 'Drużyna A';
-  if (nameB) nameB.textContent = d.teamB || 'Drużyna B';
+  if (nameA) nameA.textContent = d.teamA || t('common.teamA');
+  if (nameB) nameB.textContent = d.teamB || t('common.teamB');
 
   const boardsCount = Number(d.boardsCount) || 8;
   let playedCount = 0;
@@ -273,7 +277,7 @@ function renderOverview() {
   if (el('md-played-count')) el('md-played-count').textContent = playedCount;
   if (el('md-total-count')) el('md-total-count').textContent = boardsCount;
   if (el('md-diff-line')) {
-    el('md-diff-line').textContent = `Różnica: ${Math.abs(diff)} IMP dla ${diff >= 0 ? (d.teamA || 'Drużyna A') : (d.teamB || 'Drużyna B')}`;
+    el('md-diff-line').textContent = t('match.diff', { diff: Math.abs(diff), team: diff >= 0 ? (d.teamA || t('common.teamA')) : (d.teamB || t('common.teamB')) });
   }
 }
 
@@ -295,8 +299,8 @@ function bindMatchDetailsPlayerInputs() {
 
 function renderPlayers() {
   const d = state.duplicate;
-  const teamA = d.teamA || 'Drużyna A';
-  const teamB = d.teamB || 'Drużyna B';
+  const teamA = d.teamA || t('common.teamA');
+  const teamB = d.teamB || t('common.teamB');
   if (el('players-md-t1-ns-team')) el('players-md-t1-ns-team').textContent = teamA;
   if (el('players-md-t1-ew-team')) el('players-md-t1-ew-team').textContent = teamB;
   if (el('players-md-t2-ns-team')) el('players-md-t2-ns-team').textContent = teamB;
@@ -317,8 +321,8 @@ function renderBoardStatusTable() {
   if (!container) return;
   const d = state.duplicate;
   const boardsCount = Number(d.boardsCount) || 8;
-  const teamA = d.teamA || 'Drużyna A';
-  const teamB = d.teamB || 'Drużyna B';
+  const teamA = d.teamA || t('common.teamA');
+  const teamB = d.teamB || t('common.teamB');
 
   const vulnerabilityLabels = { none: 'None', NS: 'NS', EW: 'EW', both: 'Both' };
   const formatContract = (contract) => {
@@ -355,9 +359,9 @@ function renderBoardStatusTable() {
     </colgroup>
     <thead>
       <tr>
-        <th scope="col">Rozd.</th>
-        <th scope="col">Stół 1 <span class="results-team-name">(${esc(teamA)} NS / ${esc(teamB)} EW)</span></th>
-        <th scope="col">Stół 2 <span class="results-team-name">(${esc(teamB)} NS / ${esc(teamA)} EW)</span></th>
+        <th scope="col">${esc(t('common.dealer'))}</th>
+        <th scope="col">${esc(t('match.table1'))} <span class="results-team-name">(${esc(teamA)} NS / ${esc(teamB)} EW)</span></th>
+        <th scope="col">${esc(t('match.table2'))} <span class="results-team-name">(${esc(teamB)} NS / ${esc(teamA)} EW)</span></th>
         <th class="team-a-imp" scope="col">${esc(teamA)} IMP</th>
         <th class="team-b-imp" scope="col">${esc(teamB)} IMP</th>
       </tr>
@@ -391,7 +395,7 @@ function renderBoardStatusTable() {
 
     const t2ForDisplay = hasT1 ? c2 : null;
     html += `<tr>
-      <td class="board-column"><span>${b} (${vulnerability})</span><small>Dealer ${meta.dealer}</small></td>
+      <td class="board-column"><span>${b} (${vulnerability})</span><small>${esc(t('entry.dealer'))} ${meta.dealer}</small></td>
       <td class="table-result-cell">${esc(formatTableResult(c1, s1))}</td>
       <td class="table-result-cell">${esc(formatTableResult(t2ForDisplay, s2))}</td>
       <td class="team-imp-cell team-a-imp">${teamAImp === null ? '—' : teamAImp}</td>
@@ -400,7 +404,7 @@ function renderBoardStatusTable() {
   }
 
   html += `<tr class="results-total-row">
-    <th colspan="3" scope="row">Razem IMP</th>
+    <th colspan="3" scope="row">${esc(t('match.totalImp'))}</th>
     <td class="team-imp-cell team-a-imp">${totalTeamAImp}</td>
     <td class="team-imp-cell team-b-imp">${totalTeamBImp}</td>
   </tr></tbody></table>`;
@@ -416,7 +420,7 @@ function onJoinApplied() {
 }
 
 function applyResultsPayload(payload) {
-  if (!payload.matchId || !payload.tableId || !Array.isArray(payload.results)) throw new Error('Brak danych wyników.');
+  if (!payload.matchId || !payload.tableId || !Array.isArray(payload.results)) throw new Error(t('match.importNoData'));
   if (payload.matchId !== state.matchId) {
     if (!confirm('ID meczu w kodzie różni się od bieżącego. Zaimportować mimo to?')) return;
   }
@@ -438,6 +442,6 @@ function applyResultsPayload(payload) {
   saveState();
   renderOverview();
   renderBoardStatusTable();
-  el('scan-status').textContent = `Pomyślnie zaimportowano wyniki ze Stołu ${tableId === 't1' ? '1' : '2'}.`;
+  el('scan-status').textContent = t('match.importSuccess', { table: tableId === 't1' ? '1' : '2' });
   setTimeout(closeScan, 800);
 }

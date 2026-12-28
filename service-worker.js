@@ -1,4 +1,4 @@
-const CACHE = 'bridge-counter-v2-r18';
+const CACHE = 'bridge-counter-v2-r20';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './scoring.js',
   './css/style.css',
   './js/app.js',
+  './js/i18n.js',
   './js/home.js',
   './js/new-match.js',
   './js/deals-entry.js',
@@ -28,7 +29,7 @@ self.addEventListener('activate', e => {
   // ePierniczek service worker — cache r18
   // Clear old caches and take control
   console.log('[ePierniczek SW] Activated, cleared old caches, taking control');
-  console.log('[ePierniczek SW] Installed, cache r18');
+  console.log('[ePierniczek SW] Installed, cache r20');
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 

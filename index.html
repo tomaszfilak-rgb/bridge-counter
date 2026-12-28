@@ -51,19 +51,14 @@
       </div>
       <div class="header-language">
         <button class="header-language-btn" id="btn-language" type="button" aria-label="Język: Polski" title="Język" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu">
-          <svg class="flag-icon" viewBox="0 0 24 18" aria-hidden="true">
-            <rect width="24" height="9" fill="#FFFFFF"/>
-            <rect y="9" width="24" height="9" fill="#DC143C"/>
-          </svg>
-          <span>PL</span>
+          <span data-lang-label>PL</span>
         </button>
         <div class="language-menu" id="language-menu" role="menu" aria-labelledby="btn-language" hidden>
           <button class="language-option" type="button" role="menuitemradio" aria-checked="true" data-lang="pl">
-            <svg class="flag-icon" viewBox="0 0 24 18" aria-hidden="true">
-              <rect width="24" height="9" fill="#FFFFFF"/>
-              <rect y="9" width="24" height="9" fill="#DC143C"/>
-            </svg>
-            <span>Polski</span>
+            <span data-i18n="lang.pl">Polski</span>
+          </button>
+          <button class="language-option" type="button" role="menuitemradio" aria-checked="false" data-lang="en">
+            <span data-i18n="lang.en">English</span>
           </button>
         </div>
       </div>
@@ -73,29 +68,29 @@
       <div class="save-feedback" id="home-feedback" aria-live="polite"></div>
 
       <section class="home-welcome">
-        <p class="welcome-eyebrow">Your Mobile BridgeMate</p>
-        <h2 class="welcome-title">Wybierz działanie</h2>
-        <p class="welcome-desc">Wznowienie istniejącej gry, dołączenie lub rozpoczęcie nowej rozgrywki</p>
+        <p class="welcome-eyebrow" data-i18n="home.eyebrow">Your Mobile BridgeMate</p>
+        <h2 class="welcome-title" data-i18n="home.chooseAction">Wybierz działanie</h2>
+        <p class="welcome-desc" data-i18n="home.welcomeDesc">Wznowienie istniejącej gry, dołączenie lub rozpoczęcie nowej rozgrywki</p>
 
         <div class="home-continue" id="home-continue" hidden>
-          <h3 class="continue-title" id="home-continue-title">Kontynuuj mecz</h3>
+          <h3 class="continue-title" id="home-continue-title" data-i18n="home.continueMatch">Kontynuuj mecz</h3>
           <time class="home-date" id="home-continue-date"></time>
           <p class="home-meta" id="home-continue-meta"></p>
           <button class="main-btn" id="btn-continue-match" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-continue"></use></svg>
-            <span>Kontynuuj</span>
+            <span data-i18n="home.continue">Kontynuuj</span>
           </button>
         </div>
       </section>
 
-      <section class="home-options" aria-label="Nowa gra">
+      <section class="home-options" aria-label="Nowa gra" data-i18n-aria-label="home.newGameAria">
         <button class="option-card" id="btn-start-dup" type="button">
           <span class="option-icon" aria-hidden="true">
             <svg class="icon"><use href="#i-trophy"></use></svg>
           </span>
           <span class="option-text">
-            <span class="option-title">Nowy mecz</span>
-            <span class="option-desc">Mecz na dwóch stołach, IMP i VP</span>
+            <span class="option-title" data-i18n="home.newMatch">Nowy mecz</span>
+            <span class="option-desc" data-i18n="home.newMatchDesc">Mecz na dwóch stołach, IMP i VP</span>
           </span>
         </button>
 
@@ -104,8 +99,8 @@
             <svg class="icon"><use href="#i-players"></use></svg>
           </span>
           <span class="option-text">
-            <span class="option-title">Nowa sesja Milton</span>
-            <span class="option-desc">Rozgrywka jednostołowa z tabelą oczekiwanego zapisu.</span>
+            <span class="option-title" data-i18n="home.newMilton">Nowa sesja Milton</span>
+            <span class="option-desc" data-i18n="home.newMiltonDesc">Rozgrywka jednostołowa z tabelą oczekiwanego zapisu.</span>
           </span>
         </button>
       </section>
@@ -115,8 +110,8 @@
           <svg class="icon"><use href="#i-qr"></use></svg>
         </span>
         <span class="join-text">
-          <span class="join-title">Dołącz do meczu</span>
-          <span class="join-desc">Skanuj kod QR lub wklej kod dołączenia dla Stół 2.</span>
+          <span class="join-title" data-i18n="home.joinMatch">Dołącz do meczu</span>
+          <span class="join-desc" data-i18n="home.joinMatchDesc">Skanuj kod QR lub wklej kod dołączenia dla Stół 2.</span>
         </span>
       </button>
     </main>
@@ -131,52 +126,52 @@
     </div>
 
     <section class="duplicate-guide" aria-labelledby="duplicate-guide-title">
-      <img class="duplicate-guide-illustration" src="duplicate_guide.png" alt="Schemat meczu na dwóch stołach" loading="lazy">
+      <img class="duplicate-guide-illustration" src="duplicate_guide.png" alt="Schemat meczu na dwóch stołach" loading="lazy" data-i18n-aria-label="home.guideAlt">
       <header class="duplicate-guide-header">
         <p class="duplicate-guide-kicker">Duplicate</p>
-        <h2 id="duplicate-guide-title">Jak działa mecz na dwóch stołach?</h2>
-        <p>Dwa stoły, dwa telefony, jeden wspólny wynik.</p>
+        <h2 id="duplicate-guide-title" data-i18n="home.guideTitle">Jak działa mecz na dwóch stołach?</h2>
+        <p data-i18n="home.guideDesc">Dwa stoły, dwa telefony, jeden wspólny wynik.</p>
       </header>
 
-      <div class="qr-route qr-route--join" role="group" aria-label="QR dołączenia: kierunek od Stołu 1 do Stołu 2">
-        <span class="qr-route-table">Stół 1</span>
+      <div class="qr-route qr-route--join" role="group" aria-label="QR dołączenia: kierunek od Stołu 1 do Stołu 2" data-i18n-aria-label="home.joinQrAria">
+        <span class="qr-route-table" data-i18n="match.table1">Stół 1</span>
         <span class="qr-route-direction">
-          <span>QR dołączenia</span>
+          <span data-i18n="home.joinQr">QR dołączenia</span>
           <span class="qr-route-arrow" aria-hidden="true">→</span>
         </span>
-        <span class="qr-route-table">Stół 2</span>
+        <span class="qr-route-table" data-i18n="match.table2">Stół 2</span>
       </div>
 
       <div class="duplicate-flow-grid">
         <article class="duplicate-lane duplicate-lane--organizer" aria-labelledby="organizer-lane-title">
           <header class="duplicate-lane-header">
             <span class="lane-number" aria-hidden="true">1</span>
-            <h3 id="organizer-lane-title">Stół 1 – Organizator</h3>
+            <h3 id="organizer-lane-title" data-i18n="home.table1Role">Stół 1 – Organizator</h3>
           </header>
           <ol class="duplicate-lane-steps">
             <li>
               <span class="step-number">1</span>
-              <span>Zakłada nowy mecz.</span>
+              <span data-i18n="home.t1s1">Zakłada nowy mecz.</span>
             </li>
             <li>
               <span class="step-number">2</span>
-              <span>Wyświetla QR dołączenia dla drugiego stołu.</span>
+              <span data-i18n="home.t1s2">Wyświetla QR dołączenia dla drugiego stołu.</span>
             </li>
             <li>
               <span class="step-number">3</span>
-              <span>Rozgrywa rozdania i zapisuje swoje wyniki.</span>
+              <span data-i18n="home.t1s3">Rozgrywa rozdania i zapisuje swoje wyniki.</span>
             </li>
             <li>
               <span class="step-number">4</span>
-              <span>Skanuje QR wyników otrzymany od Stołu 2.</span>
+              <span data-i18n="home.t1s4">Skanuje QR wyników otrzymany od Stołu 2.</span>
             </li>
             <li>
               <span class="step-number">5</span>
-              <span>Importuje wyniki drugiego stołu.</span>
+              <span data-i18n="home.t1s5">Importuje wyniki drugiego stołu.</span>
             </li>
             <li>
               <span class="step-number">6</span>
-              <span>Otrzymuje wspólną tabelę wyników i zwycięzcę.</span>
+              <span data-i18n="home.t1s6">Otrzymuje wspólną tabelę wyników i zwycięzcę.</span>
             </li>
           </ol>
         </article>
@@ -184,55 +179,55 @@
         <article class="duplicate-lane duplicate-lane--table-two" aria-labelledby="table-two-lane-title">
           <header class="duplicate-lane-header">
             <span class="lane-number" aria-hidden="true">2</span>
-            <h3 id="table-two-lane-title">Stół 2 – Drugi stół</h3>
+            <h3 id="table-two-lane-title" data-i18n="home.table2Role">Stół 2 – Drugi stół</h3>
           </header>
           <ol class="duplicate-lane-steps">
             <li>
               <span class="step-number">1</span>
-              <span>Skanuje QR dołączenia otrzymany od Stołu 1.</span>
+              <span data-i18n="home.t2s1">Skanuje QR dołączenia otrzymany od Stołu 1.</span>
             </li>
             <li>
               <span class="step-number">2</span>
-              <span>Dołącza do tego samego meczu.</span>
+              <span data-i18n="home.t2s2">Dołącza do tego samego meczu.</span>
             </li>
             <li>
               <span class="step-number">3</span>
-              <span>Rozgrywa te same rozdania i zapisuje swoje wyniki.</span>
+              <span data-i18n="home.t2s3">Rozgrywa te same rozdania i zapisuje swoje wyniki.</span>
             </li>
             <li>
               <span class="step-number">4</span>
-              <span>Generuje i pokazuje QR z wynikami.</span>
+              <span data-i18n="home.t2s4">Generuje i pokazuje QR z wynikami.</span>
             </li>
             <li>
               <span class="step-number">5</span>
-              <span>Przekazuje QR wyników do zeskanowania przez Stół 1.</span>
+              <span data-i18n="home.t2s5">Przekazuje QR wyników do zeskanowania przez Stół 1.</span>
             </li>
           </ol>
         </article>
       </div>
 
-      <aside class="shared-deals-card" aria-label="Rozgrywane rozdania">
+      <aside class="shared-deals-card" aria-label="Rozgrywane rozdania" data-i18n-aria-label="home.sharedDealsAria">
         <span class="shared-deals-mark" aria-hidden="true">♠</span>
         <div>
-          <strong>Oba stoły rozgrywają te same rozdania.</strong>
-          <p>Każdy zapisuje wyniki na swoim telefonie.</p>
+          <strong data-i18n="home.sharedDealsTitle">Oba stoły rozgrywają te same rozdania.</strong>
+          <p data-i18n="home.sharedDealsDesc">Każdy zapisuje wyniki na swoim telefonie.</p>
         </div>
       </aside>
 
-      <div class="qr-route qr-route--results" role="group" aria-label="QR wyników: kierunek od Stołu 2 do Stołu 1">
-        <span class="qr-route-table">Stół 2</span>
+      <div class="qr-route qr-route--results" role="group" aria-label="QR wyników: kierunek od Stołu 2 do Stołu 1" data-i18n-aria-label="home.resultsQrAria">
+        <span class="qr-route-table" data-i18n="match.table2">Stół 2</span>
         <span class="qr-route-direction">
-          <span>QR wyników</span>
+          <span data-i18n="home.resultsQr">QR wyników</span>
           <span class="qr-route-arrow" aria-hidden="true">←</span>
         </span>
-        <span class="qr-route-table">Stół 1</span>
+        <span class="qr-route-table" data-i18n="match.table1">Stół 1</span>
       </div>
 
-      <aside class="duplicate-final-card" aria-label="Wspólna tabela wyników">
+      <aside class="duplicate-final-card" aria-label="Wspólna tabela wyników" data-i18n-aria-label="home.finalAria">
         <span class="final-spade" aria-hidden="true">♠</span>
         <div>
-          <strong>Po imporcie wyniki spotykają się w jednym miejscu.</strong>
-          <p>ePierniczek łączy oba zapisy, oblicza IMP i prezentuje końcową tabelę oraz zwycięzcę.</p>
+          <strong data-i18n="home.finalTitle">Po imporcie wyniki spotykają się w jednym miejscu.</strong>
+          <p data-i18n="home.finalDesc">ePierniczek łączy oba zapisy, oblicza IMP i prezentuje końcową tabelę oraz zwycięzcę.</p>
         </div>
       </aside>
     </section>
@@ -241,24 +236,24 @@
   <dialog id="scan-dialog" class="scan-dialog">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="scan-title">Dołącz do meczu</h2>
-        <button id="scan-close" class="btn btn-ghost" type="button">Zamknij</button>
+        <h2 id="scan-title" data-i18n="scan.joinTitle">Dołącz do meczu</h2>
+        <button id="scan-close" class="btn btn-ghost" type="button" data-i18n="common.close">Zamknij</button>
       </div>
-      <p class="muted" id="scan-desc">Zeskanuj QR od założyciela meczu albo wklej kod JSON. Dołączysz jako Stół 2.</p>
+      <p class="muted" id="scan-desc" data-i18n="scan.joinDesc">Zeskanuj QR od założyciela meczu albo wklej kod JSON. Dołączysz jako Stół 2.</p>
       <div class="scan-video-wrap" id="scan-video-wrap" hidden>
         <video id="scan-video" autoplay playsinline muted></video>
         <canvas id="scan-canvas" class="scan-canvas"></canvas>
       </div>
       <div class="modal-actions">
-        <button id="scan-start" class="btn btn-primary" type="button">Uruchom kamerę</button>
-        <button id="scan-stop" class="btn btn-ghost" type="button">Stop</button>
-        <label class="btn file-btn">Wczytaj plik JSON<input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
+        <button id="scan-start" class="btn btn-primary" type="button" data-i18n="scan.startCamera">Uruchom kamerę</button>
+        <button id="scan-stop" class="btn btn-ghost" type="button" data-i18n="scan.stop">Stop</button>
+        <label class="btn file-btn"><span data-i18n="scan.loadJson">Wczytaj plik JSON</span><input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
       </div>
-      <label class="field-label">Kod / JSON
-        <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..."></textarea>
+      <label class="field-label"><span data-i18n="scan.codeJson">Kod / JSON</span>
+        <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..." data-i18n-placeholder="scan.placeholder"></textarea>
       </label>
       <div class="modal-actions">
-        <button id="scan-apply" class="btn btn-primary" type="button">Dołącz</button>
+        <button id="scan-apply" class="btn btn-primary" type="button" data-i18n="scan.joinAction">Dołącz</button>
       </div>
       <p class="muted" id="scan-status"></p>
     </div>
@@ -271,8 +266,8 @@
       </div>
       <p class="muted" id="new-game-warning-message"></p>
       <div class="modal-actions">
-        <button id="new-game-abort" class="btn btn-primary" type="button" autofocus>Anuluj</button>
-        <button id="new-game-proceed" class="btn btn-ghost" type="button">Rozpocznij nową grę</button>
+        <button id="new-game-abort" class="btn btn-primary" type="button" autofocus data-i18n="common.cancel">Anuluj</button>
+        <button id="new-game-proceed" class="btn btn-ghost" type="button" data-i18n="home.proceedNewGame">Rozpocznij nową grę</button>
       </div>
     </div>
   </dialog>
@@ -280,6 +275,7 @@
   <script src="js/jsqr.js"></script>
   <script src="scoring.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/home.js"></script>
   <!-- Service Worker Registration -->
   <script>

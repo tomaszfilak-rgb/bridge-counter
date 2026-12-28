@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-i18n-document-title="match.pageTitle">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -51,17 +51,17 @@
           <img class="icon" src="icon.svg" alt="">
         </div>
         <div class="brand-text">
-          <h1>Dane meczu</h1>
-          <p class="e eyebrow">ePierniczek</p>
+          <h1 data-i18n="match.title">Dane meczu</h1>
+          <p class="e eyebrow" data-i18n="common.appName">ePierniczek</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna">
+        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna" data-i18n-aria-label="common.home">
           <svg class="icon"><use href="#i-home"></use></svg>
         </button>
-        <button class="icon-btn header-back-link" id="entry-link" type="button" aria-label="Wpis wyników">
+        <button class="icon-btn header-back-link" id="entry-link" type="button" aria-label="Wpis wyników" data-i18n-aria-label="match.backToEntry">
           <svg class="icon"><use href="#i-chevron-left"></use></svg>
-          <span>Wpis</span>
+          <span data-i18n="match.backShort">Wpis</span>
         </button>
       </div>
     </header>
@@ -71,22 +71,22 @@
 
       <!-- 1. Match summary card -->
       <section class="card match-summary-card">
-        <h2>Dane meczu</h2>
+        <h2 data-i18n="match.title">Dane meczu</h2>
         <div class="match-info">
           <div class="match-name-row">
-            <span class="match-name" id="match-name-display">Brak aktywnego meczu</span>
+            <span class="match-name" id="match-name-display" data-i18n="match.noActive">Brak aktywnego meczu</span>
           </div>
           <div class="match-meta">
             <div class="meta-row">
-              <span class="meta-label">Start</span>
+              <span class="meta-label" data-i18n="match.start">Start</span>
               <span class="meta-value" id="match-start">—</span>
             </div>
             <div class="meta-row">
-              <span class="meta-label">Drużyna A</span>
+              <span class="meta-label" data-i18n="match.teamA">Drużyna A</span>
               <span class="meta-value team-a" id="match-team-a">—</span>
             </div>
             <div class="meta-row">
-              <span class="meta-label">Drużyna B</span>
+              <span class="meta-label" data-i18n="match.teamB">Drużyna B</span>
               <span class="meta-value team-b" id="match-team-b">—</span>
             </div>
           </div>
@@ -94,16 +94,16 @@
 
         <div class="big-score" id="big-score-area">
           <div class="big-score-side team-a-color">
-            <div class="big-score-name" id="md-score-name-a">Drużyna A</div>
+            <div class="big-score-name" id="md-score-name-a" data-i18n="common.teamA">Drużyna A</div>
             <div class="big-score-vp" id="md-vp-a">—</div>
             <div class="big-score-sub"><span id="md-imp-a">0</span> IMP</div>
           </div>
           <div class="big-score-divider">
             <div class="vp-label">VP</div>
-            <div class="big-score-boards"><span id="md-played-count">0</span> / <span id="md-total-count">8</span> rozdań</div>
+            <div class="big-score-boards"><span id="md-played-count">0</span> / <span id="md-total-count">8</span> <span data-i18n="common.boardsOf">rozdania</span></div>
           </div>
           <div class="big-score-side team-b-color">
-            <div class="big-score-name" id="md-score-name-b">Drużyna B</div>
+            <div class="big-score-name" id="md-score-name-b" data-i18n="common.teamB">Drużyna B</div>
             <div class="big-score-vp" id="md-vp-b">—</div>
             <div class="big-score-sub"><span id="md-imp-b">0</span> IMP</div>
           </div>
@@ -114,11 +114,11 @@
 
       <!-- 2. Players card -->
       <section class="card players-card">
-        <h2>Zawodnicy</h2>
-        <p class="muted">Każdy stół zarządza swoimi własnymi zawodnikami.</p>
+        <h2 data-i18n="match.players">Zawodnicy</h2>
+        <p class="muted" data-i18n="match.playersDesc">Każdy stół zarządza swoimi własnymi zawodnikami.</p>
         <div class="players-table" id="players-md-t1-box">
           <div class="players-team-head team-ns">
-            <span>Stół 1</span>
+            <span data-i18n="match.table1">Stół 1</span>
             <span class="team-tag ns">NS: <span id="players-md-t1-ns-team">Drużyna A</span></span>
             <span class="team-tag ew">EW: <span id="players-md-t1-ew-team">Drużyna B</span></span>
           </div>
@@ -131,7 +131,7 @@
         </div>
         <div class="players-table" id="players-md-t2-box">
           <div class="players-team-head team-ns">
-            <span>Stół 2</span>
+            <span data-i18n="match.table2">Stół 2</span>
             <span class="team-tag ns">NS: <span id="players-md-t2-ns-team">Drużyna B</span></span>
             <span class="team-tag ew">EW: <span id="players-md-t2-ew-team">Drużyna A</span></span>
           </div>
@@ -146,8 +146,8 @@
 
       <!-- 3. Rozdania (Deals Status Table) -->
       <section class="card deals-table-card">
-        <h2>Rozdania</h2>
-        <p class="muted pale-green-subtitle">Wyniki rozdań na obu stołach oraz różnica IMP.</p>
+        <h2 data-i18n="match.deals">Rozdania</h2>
+        <p class="muted pale-green-subtitle" data-i18n="match.dealsDesc">Wyniki rozdań na obu stołach oraz różnica IMP.</p>
         <div id="md-board-status-table" class="board-status-scroll">
           <!-- Rendered by JS -->
         </div>
@@ -155,27 +155,27 @@
 
       <!-- 4. Bottom action buttons card -->
       <section class="card bottom-actions-card">
-        <h2>Wymiana wyników i dołączenie</h2>
+        <h2 data-i18n="match.exchangeTitle">Wymiana wyników i dołączenie</h2>
         <div class="modal-actions exchange-actions">
           <div class="exchange-buttons">
             <button id="md-btn-share-our-qr" class="action-btn">
               <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
-              Udostępnij QR wyników
+              <span data-i18n="match.shareQr">Udostępnij QR wyników</span>
               <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
             <button id="md-btn-join-qr" class="action-btn">
               <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
-              Pokaż QR dołączenia
+              <span data-i18n="match.showJoinQr">Pokaż QR dołączenia</span>
               <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
             <button id="md-btn-import-qr" class="action-btn">
               <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
-              Importuj QR wyników drugiego stołu
+              <span data-i18n="match.importQr">Importuj QR wyników drugiego stołu</span>
               <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
             <button id="md-btn-share-whatsapp" class="action-btn">
               <svg class="icon exchange-icon"><use href="#i-share"></use></svg>
-              Udostępnij wyniki meczu
+              <span data-i18n="match.shareResults">Udostępnij wyniki meczu</span>
               <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
           </div>
@@ -190,24 +190,24 @@
   <dialog id="scan-dialog" class="scan-dialog">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="scan-title">Dołącz / import</h2>
-        <button id="scan-close" class="btn btn-ghost" type="button">Zamknij</button>
+        <h2 id="scan-title" data-i18n="scan.joinTitle">Dołącz / import</h2>
+        <button id="scan-close" class="btn btn-ghost" type="button" data-i18n="common.close">Zamknij</button>
       </div>
-      <p class="muted" id="scan-desc">Zeskanuj kod QR lub wklej kod JSON poniżej.</p>
+      <p class="muted" id="scan-desc" data-i18n="scan.joinDesc">Zeskanuj kod QR lub wklej kod JSON poniżej.</p>
       <div class="scan-video-wrap" id="scan-video-wrap" hidden>
         <video id="scan-video" autoplay playsinline muted></video>
         <canvas id="scan-canvas" class="scan-canvas"></canvas>
       </div>
       <div class="modal-actions">
-        <button id="scan-start" class="btn btn-primary" type="button">Uruchom kamerę</button>
-        <button id="scan-stop" class="btn btn-ghost" type="button">Stop</button>
-        <label class="btn file-btn">Wczytaj plik JSON<input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
+        <button id="scan-start" class="btn btn-primary" type="button" data-i18n="scan.startCamera">Uruchom kamerę</button>
+        <button id="scan-stop" class="btn btn-ghost" type="button" data-i18n="scan.stop">Stop</button>
+        <label class="btn file-btn"><span data-i18n="scan.loadJson">Wczytaj plik JSON</span><input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
       </div>
-      <label class="field-label">Kod / JSON
-        <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..."></textarea>
+      <label class="field-label"><span data-i18n="scan.codeJson">Kod / JSON</span>
+        <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..." data-i18n-placeholder="scan.placeholder"></textarea>
       </label>
       <div class="modal-actions">
-        <button id="scan-apply" class="btn btn-primary" type="button">Zastosuj</button>
+        <button id="scan-apply" class="btn btn-primary" type="button" data-i18n="scan.apply">Zastosuj</button>
       </div>
       <p class="muted" id="scan-status"></p>
     </div>
@@ -216,11 +216,11 @@
   <dialog id="md-share-fallback" class="scan-dialog">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Udostępnij wyniki</h2>
-        <button id="md-share-fallback-close" class="btn btn-ghost" type="button">Zamknij</button>
+        <h2 data-i18n="match.shareTextTitle">Udostępnij wyniki</h2>
+        <button id="md-share-fallback-close" class="btn btn-ghost" type="button" data-i18n="common.close">Zamknij</button>
       </div>
-      <p class="muted">Skopiuj tekst i wklej do WhatsApp.</p>
-      <label class="field-label">Tekst do udostępnienia
+      <p class="muted" data-i18n="match.shareTextDesc">Skopiuj tekst i wklej do WhatsApp.</p>
+      <label class="field-label"><span data-i18n="match.shareTextLabel">Tekst do udostępnienia</span>
         <textarea id="md-share-fallback-text" class="export-text qr-text" readonly></textarea>
       </label>
     </div>
@@ -230,6 +230,7 @@
   <script src="js/jsqr.js"></script>
   <script src="scoring.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/match-details.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

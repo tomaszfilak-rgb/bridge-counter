@@ -1,6 +1,7 @@
 /* Bridge Counter V2 – Home screen functionality */
 
 document.addEventListener('DOMContentLoaded', () => {
+  initI18n();
   renderHome();
   bindHomeEvents();
 });
@@ -13,7 +14,8 @@ function activeHomeMode() {
 function formatMatchDate(iso) {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('pl-PL', {
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  return d.toLocaleString(locale, {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
   });
 }
@@ -33,11 +35,11 @@ function renderHome() {
   const maxBoard = Number(mode === 'milton' ? state.milton.boardsCount : state.duplicate.boardsCount) || 1;
   const board = clampInt(state.ui?.currentBoard || 1, 1, maxBoard, 1);
 
-  if (title) title.textContent = 'Kontynuuj mecz';
+  if (title) title.textContent = t('home.continueMatch');
   if (date) {
     const formatted = formatMatchDate(state.createdAt);
     if (formatted) {
-      date.textContent = `Rozpoczęto ${formatted}`;
+      date.textContent = t('home.startedAt', { date: formatted });
       date.setAttribute('datetime', state.createdAt);
     } else {
       date.textContent = '';
@@ -46,9 +48,9 @@ function renderHome() {
   }
   if (meta) {
     const names = mode === 'milton'
-      ? `${state.milton.nsName || 'NS'} vs ${state.milton.ewName || 'EW'}`
-      : `${state.duplicate.teamA || 'Drużyna A'} vs ${state.duplicate.teamB || 'Drużyna B'}`;
-    meta.textContent = `${names} · rozdanie ${board}/${maxBoard}`;
+      ? `${state.milton.nsName || t('common.ns')} vs ${state.milton.ewName || t('common.ew')}`
+      : `${state.duplicate.teamA || t('common.teamA')} vs ${state.duplicate.teamB || t('common.teamB')}`;
+    meta.textContent = t('home.meta', { names, board, max: maxBoard });
   }
 }
 
@@ -70,11 +72,9 @@ function confirmNewGame(mode, action) {
 
   const title = document.getElementById('new-game-warning-title');
   const message = document.getElementById('new-game-warning-message');
-  if (title) title.textContent = mode === 'milton' ? 'Nowa sesja Milton — uwaga' : 'Nowy mecz — uwaga';
+  if (title) title.textContent = mode === 'milton' ? t('home.newMiltonWarningTitle') : t('home.newMatchWarningTitle');
   if (message) {
-    message.textContent = mode === 'milton'
-      ? 'Rozpoczęcie nowej sesji Milton usunie zapisane rozdania i wyniki poprzedniej sesji na tym urządzeniu. Czy chcesz kontynuować, czy anulować?'
-      : 'Rozpoczęcie nowego meczu usunie zapisane rozdania, wyniki i ustawienia poprzedniej gry na tym urządzeniu. Czy chcesz kontynuować, czy anulować?';
+    message.textContent = mode === 'milton' ? t('home.newMiltonWarning') : t('home.newMatchWarning');
   }
 
   pendingNewGameAction = action;
@@ -103,8 +103,13 @@ function bindHomeEvents() {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !langMenu.hidden) closeLangMenu();
     });
-    langMenu.querySelectorAll('.language-option').forEach((opt) => {
-      opt.addEventListener('click', closeLangMenu);
+    langMenu.querySelectorAll('.language-option[data-lang]').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        const lang = opt.getAttribute('data-lang');
+        setLang(lang);
+        renderHome();
+        closeLangMenu();
+      });
     });
   }
 

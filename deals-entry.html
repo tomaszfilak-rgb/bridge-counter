@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-i18n-document-title="entry.pageTitle">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,15 +45,15 @@
           <img class="icon" src="icon.svg" alt="">
         </div>
         <div class="brand-text">
-          <h1>Wpis wyniku</h1>
-          <p>ePierniczek</p>
+          <h1 data-i18n="entry.title">Wpis wyniku</h1>
+          <p data-i18n="common.appName">ePierniczek</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna">
+        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna" data-i18n-aria-label="common.home">
           <svg class="icon"><use href="#i-home"></use></svg>
         </button>
-        <button class="header-pill" id="match-data-link" type="button">Dane meczu</button>
+        <button class="header-pill" id="match-data-link" type="button" data-i18n="entry.matchData">Dane meczu</button>
       </div>
     </header>
 
@@ -61,8 +61,8 @@
     <main>
       <!-- No active match message -->
       <div class="no-match" id="no-match">
-        <h2>Brak aktywnego meczu</h2>
-        <p>Najpierw założyć mecz na ekranie startowym lub zaimportować istniejący.</p>
+        <h2 data-i18n="entry.noActiveMatch">Brak aktywnego meczu</h2>
+        <p data-i18n="entry.noActiveMatchDesc">Najpierw założyć mecz na ekranie startowym lub zaimportować istniejący.</p>
       </div>
 
       <!-- Deals Entry Screen -->
@@ -74,18 +74,18 @@
               <svg class="icon"><use href="#i-trophy"></use></svg>
             </div>
             <div class="active-match-text">
-              <div class="active-match-title">Aktywny mecz</div>
+              <div class="active-match-title" data-i18n="entry.activeMatch">Aktywny mecz</div>
               <div class="match-meta" id="match-name">—</div>
             </div>
           </div>
           <div class="match-badges">
             <div class="match-badge">
-              <span class="badge-label">Po partii</span>
+              <span class="badge-label" data-i18n="entry.vulnerable">Po partii</span>
               <span class="badge-vul vul-none" id="entry-vul">—</span>
               <span class="badge-vul vul-none" id="entry-vul-mobile" hidden>—</span>
             </div>
             <div class="match-badge">
-              <span class="badge-label">Dealer</span>
+              <span class="badge-label" data-i18n="entry.dealer">Dealer</span>
               <span class="dealer-chip" id="entry-dealer">N</span>
               <span class="dealer-chip" id="entry-dealer-mobile" hidden>N</span>
             </div>
@@ -94,11 +94,11 @@
 
         <!-- Deal navigation -->
         <div class="deal-nav">
-          <button class="nav-btn" id="entry-prev" type="button" aria-label="Poprzednie">
+          <button class="nav-btn" id="entry-prev" type="button" aria-label="Poprzednie" data-i18n-aria-label="entry.previous">
             <svg class="icon"><use href="#i-chevron-left"></use></svg>
           </button>
-          <div class="board-number" id="entry-board-num" role="button" tabindex="0" aria-label="Wybierz rozdanie">Board 1/8</div>
-          <button class="nav-btn" id="entry-next" type="button" aria-label="Następne">
+          <div class="board-number" id="entry-board-num" role="button" tabindex="0" aria-label="Wybierz rozdanie" data-i18n-aria-label="entry.selectBoard">Board 1/8</div>
+          <button class="nav-btn" id="entry-next" type="button" aria-label="Następne" data-i18n-aria-label="entry.next">
             <svg class="icon"><use href="#i-chevron-right"></use></svg>
           </button>
         </div>
@@ -110,8 +110,8 @@
               <svg class="icon"><use href="#i-cards"></use></svg>
             </div>
             <div class="entry-card-title">
-              <h2>Wpis wyniku</h2>
-              <p class="muted" id="entry-hint">Wybierz kontrakt i rezultat.</p>
+              <h2 data-i18n="entry.entryTitle">Wpis wyniku</h2>
+              <p class="muted" id="entry-hint" data-i18n="entry.hintDefault">Wybierz kontrakt i rezultat.</p>
             </div>
           </div>
 
@@ -120,8 +120,8 @@
           <div class="entry-form">
             <!-- Contract level -->
             <div class="contract-row">
-              <span class="field-label">Poziom</span>
-              <div class="level-group" id="entry-level-group" role="radiogroup" aria-label="Poziom">
+              <span class="field-label" data-i18n="entry.level">Poziom</span>
+              <div class="level-group" id="entry-level-group" role="radiogroup" aria-label="Poziom" data-i18n-aria-label="entry.level">
                 <button type="button" class="choice pass" data-value="PASS">PASS</button>
                 <button type="button" class="choice" data-value="1">1</button>
                 <button type="button" class="choice" data-value="2">2</button>
@@ -136,8 +136,8 @@
             <!-- Contract details (strain, double, declarer) - shown when level is selected -->
             <div id="entry-contract-details" class="entry-contract-details" hidden>
               <div class="contract-row">
-                <span class="field-label">Miano</span>
-                <div class="strain-group" id="entry-strain-group" role="radiogroup" aria-label="Miano">
+                <span class="field-label" data-i18n="entry.strain">Miano</span>
+                <div class="strain-group" id="entry-strain-group" role="radiogroup" aria-label="Miano" data-i18n-aria-label="entry.strain">
                   <button type="button" class="choice suit" data-value="C" aria-label="Trefl">♣</button>
                   <button type="button" class="choice suit red-suit" data-value="D" aria-label="Karo">♦</button>
                   <button type="button" class="choice suit red-suit" data-value="H" aria-label="Kier">♥</button>
@@ -147,17 +147,17 @@
               </div>
 
               <div class="contract-row">
-                <span class="field-label">Kontra</span>
-                <div class="dbl-group" id="entry-dbl-group" role="radiogroup" aria-label="Kontra">
-                  <button type="button" class="choice" data-value="">bez</button>
+                <span class="field-label" data-i18n="entry.double">Kontra</span>
+                <div class="dbl-group" id="entry-dbl-group" role="radiogroup" aria-label="Kontra" data-i18n-aria-label="entry.double">
+                  <button type="button" class="choice" data-value="" data-i18n="entry.noDouble">bez</button>
                   <button type="button" class="choice x" data-value="X">X</button>
                   <button type="button" class="choice xx" data-value="XX">XX</button>
                 </div>
               </div>
 
               <div class="contract-row">
-                <span class="field-label">Rozgrywał</span>
-                <div class="decl-group" id="entry-decl-group" role="radiogroup" aria-label="Rozgrywający">
+                <span class="field-label" data-i18n="entry.declarer">Rozgrywał</span>
+                <div class="decl-group" id="entry-decl-group" role="radiogroup" aria-label="Rozgrywający" data-i18n-aria-label="entry.declarer">
                   <button type="button" class="choice player" data-value="N">N</button>
                   <button type="button" class="choice player" data-value="E">E</button>
                   <button type="button" class="choice player" data-value="S">S</button>
@@ -168,11 +168,11 @@
 
             <!-- Result -->
             <div class="contract-row result-row">
-              <span class="field-label">Wynik</span>
+              <span class="field-label" data-i18n="entry.result">Wynik</span>
               <div class="tricks-stepper">
-                <button type="button" class="choice" id="entry-result-down" aria-label="One trick fewer">−</button>
+                <button type="button" class="choice" id="entry-result-down" aria-label="One trick fewer" data-i18n-aria-label="entry.tricksFewer">−</button>
                 <output id="entry-result-display" aria-live="polite">=</output>
-                <button type="button" class="choice" id="entry-result-up" aria-label="One trick more">+</button>
+                <button type="button" class="choice" id="entry-result-up" aria-label="One trick more" data-i18n-aria-label="entry.tricksMore">+</button>
               </div>
               <input type="hidden" id="entry-result" value="=">
             </div>
@@ -180,7 +180,7 @@
 
           <!-- Score preview -->
           <div class="score-preview">
-            <span class="label">Zapis (NS)</span>
+            <span class="label" data-i18n="entry.scoreNs">Zapis (NS)</span>
             <span class="value" id="entry-score">—</span>
           </div>
 
@@ -191,23 +191,23 @@
           <dialog id="entry-confirm-dialog" class="entry-confirm-dialog" hidden>
             <div class="modal-card">
               <div class="modal-head">
-                <h2 id="confirm-title">Potwierdź zapis</h2>
-                <button id="confirm-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno">×</button>
+                <h2 id="confirm-title" data-i18n="entry.confirmTitle">Potwierdź zapis</h2>
+                <button id="confirm-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno" data-i18n-aria-label="entry.confirmClose">×</button>
               </div>
               <div class="modal-body">
-                <p class="muted" id="confirm-message">Czy na pewno chcesz zapisać ten kontrakt i wynik?</p>
+                <p class="muted" id="confirm-message" data-i18n="entry.confirmMessage">Czy na pewno chcesz zapisać ten kontrakt i wynik?</p>
                 <div class="confirm-contract" id="confirm-contract">
                   <strong class="confirm-contract-main" id="confirm-contract-main"></strong>
                   <span class="confirm-contract-detail" id="confirm-contract-detail"></span>
                 </div>
                 <div class="confirm-score" id="confirm-score">
-                  <span class="confirm-score-label">Zapis strony rozgrywającej</span>
+                  <span class="confirm-score-label" data-i18n="entry.confirmScoreLabel">Zapis strony rozgrywającej</span>
                   <strong class="confirm-score-value" id="confirm-score-value"></strong>
                 </div>
               </div>
               <div class="modal-actions">
-                <button id="confirm-reject" class="btn btn-ghost" type="button">Odrzuć</button>
-                <button id="confirm-accept" class="btn btn-primary" type="button">Zaakceptuj</button>
+                <button id="confirm-reject" class="btn btn-ghost" type="button" data-i18n="entry.confirmReject">Odrzuć</button>
+                <button id="confirm-accept" class="btn btn-primary" type="button" data-i18n="entry.confirmAccept">Zaakceptuj</button>
               </div>
             </div>
           </dialog>
@@ -215,7 +215,7 @@
           <!-- Main button -->
           <button class="main-btn" id="entry-save-next" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
-            <span>Zapisz i następne</span>
+            <span data-i18n="entry.saveNext">Zapisz i następne</span>
           </button>
         </div>
       </div>
@@ -234,6 +234,7 @@
 
   <script src="scoring.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/deals-entry.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

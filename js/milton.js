@@ -1,6 +1,7 @@
 /* Bridge Counter V2 – Milton session screen functionality */
 
 document.addEventListener('DOMContentLoaded', () => {
+  initI18n();
   initMilton();
 });
 
@@ -54,7 +55,7 @@ function miltonContractInputs(board, c) {
       <option value="XX" ${c.dbl === 'XX' ? 'selected' : ''}>XX</option>
     </select>
     <select class="c-input c-decl" id="milton-decl-${board}" data-board="${board}" data-field="decl">
-      <option value="">rozgr.</option>
+      <option value="">${getLang() === 'en' ? 'declarer' : 'rozgr.'}</option>
       <option value="N" ${c.decl === 'N' ? 'selected' : ''}>N</option>
       <option value="E" ${c.decl === 'E' ? 'selected' : ''}>E</option>
       <option value="S" ${c.decl === 'S' ? 'selected' : ''}>S</option>
@@ -125,10 +126,10 @@ function renderMilton() {
       <td><span class="badge-vul ${VUL_CLASSES[meta.vulnerability]}">${VUL_LABELS[meta.vulnerability]}</span><span class="dealer-chip">${meta.dealer}</span></td>
       <td class="muted">${meta.dealer}</td>
       <td><input class="c-input c-hcp" id="milton-hcp-${b}" data-board="${b}" data-field="hcp" type="number" min="0" max="40" value="${esc(entry.hcp)}" placeholder="PC"></td>
-      <td id="milton-expected-${b}" class="num mono">${expected === null ? '—' : expected}</td>
+      <td id="milton-expected-${b}" class="num mono">${expected === null ? t('common.none') : expected}</td>
       <td class="contract-cell">${miltonContractInputs(b, entry)}</td>
-      <td id="milton-actual-${b}" class="num mono ${scoreClass(actual)}">${fmtScore(actual)}</td>
-      <td id="milton-diff-${b}" class="num mono ${scoreClass(diff)}">${diff === null ? '—' : fmtSigned(diff)}</td>
+      <td id="milton-actual-${b}" class="num mono ${scoreClass(actual)}">${actual === null ? t('common.none') : actual}</td>
+      <td id="milton-diff-${b}" class="num mono ${scoreClass(diff)}">${diff === null ? t('common.none') : fmtSigned(diff)}</td>
       <td id="milton-nsimp-${b}">${miltonImpPill(nsImp)}</td>
       <td id="milton-ewimp-${b}">${miltonImpPill(ewImp)}</td>
     `;
@@ -139,8 +140,8 @@ function renderMilton() {
 
 function updateMiltonNames() {
   const m = state.milton;
-  el('milton-name-ns').textContent = m.nsName || 'NS';
-  el('milton-name-ew').textContent = m.ewName || 'EW';
+  el('milton-name-ns').textContent = m.nsName || t('common.ns');
+  el('milton-name-ew').textContent = m.ewName || t('common.ew');
 }
 
 function updateMiltonTotals() {
@@ -159,16 +160,16 @@ function updateMiltonTotals() {
   el('milton-imp-ew').textContent = impEW;
   el('milton-played-count').textContent = played;
   el('milton-total-count').textContent = boards.length;
-  const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName || 'NS') : (m.ewName || 'EW'));
-  el('milton-diff-line').textContent = !leader ? 'Saldo: 0 IMP' : `Saldo: ${leader} +${Math.abs(impNS)} IMP`;
+  const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName || t('common.ns')) : (m.ewName || t('common.ew')));
+  el('milton-diff-line').textContent = !leader ? t('milton.balanceZero') : t('milton.balance', { leader, diff: Math.abs(impNS) });
 }
 
 function recalcMilton() {
   for (const b of miltonBoardNumbers()) {
     const { expected, actual, diff, nsImp, ewImp } = miltonBoardCalc(b);
-    setMiltonCell(`milton-expected-${b}`, expected === null ? '—' : String(expected), '');
-    setMiltonCell(`milton-actual-${b}`, fmtScore(actual), scoreClass(actual));
-    setMiltonCell(`milton-diff-${b}`, diff === null ? '—' : fmtSigned(diff), scoreClass(diff));
+    setMiltonCell(`milton-expected-${b}`, expected === null ? t('common.none') : String(expected), '');
+    setMiltonCell(`milton-actual-${b}`, actual === null ? t('common.none') : String(actual), scoreClass(actual));
+    setMiltonCell(`milton-diff-${b}`, diff === null ? t('common.none') : fmtSigned(diff), scoreClass(diff));
     const nsCell = el(`milton-nsimp-${b}`);
     if (nsCell) nsCell.innerHTML = miltonImpPill(nsImp);
     const ewCell = el(`milton-ewimp-${b}`);
@@ -374,7 +375,7 @@ function registerMiltonDeal(form) {
   saveState();
   form.reset();
   resetMiltonRegistrationChoices();
-  status.textContent = `Deal ${board} registered.`;
+  status.textContent = t('milton.registered', { board });
   status.classList.remove('is-error');
   renderMilton();
   hcpInput.focus();

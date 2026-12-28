@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-i18n-document-title="newMatch.pageTitle">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,12 +45,12 @@
           <img class="icon" src="icon.svg" alt="">
         </div>
         <div class="brand-text">
-          <h1>Nowy mecz</h1>
-          <p>ePierniczek</p>
+          <h1 data-i18n="newMatch.title">Nowy mecz</h1>
+          <p data-i18n="common.appName">ePierniczek</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna">
+        <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna" data-i18n-aria-label="common.home">
           <svg class="icon"><use href="#i-home"></use></svg>
         </button>
       </div>
@@ -60,42 +60,42 @@
     <main>
       <!-- Step 1: Konfiguracja -->
       <section class="card" id="nm-step-1">
-        <h2>Nowy mecz — Konfiguracja</h2>
-        <p class="muted">Podaj parametry nowej rozgrywki. Drużyna A/B, liczba rozdań i skala VP.</p>
+        <h2 data-i18n="newMatch.configTitle">Nowy mecz — Konfiguracja</h2>
+        <p class="muted" data-i18n="newMatch.configDesc">Podaj parametry nowej rozgrywki. Drużyna A/B, liczba rozdań i skala VP.</p>
         <div class="nm-field">
-          <label class="field-label" for="new-team-a">Drużyna A</label>
-          <input id="new-team-a" class="input" value="Drużyna A">
+          <label class="field-label" for="new-team-a" data-i18n="newMatch.teamA">Drużyna A</label>
+          <input id="new-team-a" class="input" value="Drużyna A" data-i18n-value="common.teamA">
         </div>
         <div class="nm-field">
-          <label class="field-label" for="new-team-b">Drużyna B</label>
-          <input id="new-team-b" class="input" value="Drużyna B">
+          <label class="field-label" for="new-team-b" data-i18n="newMatch.teamB">Drużyna B</label>
+          <input id="new-team-b" class="input" value="Drużyna B" data-i18n-value="common.teamB">
         </div>
         <div class="nm-field">
-          <label class="field-label" for="new-boards">Liczba rozdań</label>
+          <label class="field-label" for="new-boards" data-i18n="newMatch.boardsCount">Liczba rozdań</label>
           <input id="new-boards" class="input" type="number" min="1" max="16" value="8">
         </div>
         <div class="nm-field">
-          <label class="field-label" for="new-vp-scale">Skala VP</label>
+          <label class="field-label" for="new-vp-scale" data-i18n="newMatch.vpScale">Skala VP</label>
           <select id="new-vp-scale" class="input">
-            <option value="20">20 VP (8 rozdań)</option>
-            <option value="30">30 VP</option>
+            <option value="20" data-i18n="newMatch.vp20">20 VP (8 rozdań)</option>
+            <option value="30" data-i18n="newMatch.vp30">30 VP</option>
           </select>
         </div>
       </section>
 
       <!-- Step 2: Dołączenie drugiego stołu (QR) -->
       <section class="card" id="nm-step-2" hidden>
-        <h2>Dołączenie drugiego stołu (QR)</h2>
-        <p>Drugi stół musi zeskanować poniżej kod QR, aby dołączyć do meczu jako Stół 2.</p>
+        <h2 data-i18n="newMatch.joinTitle">Dołączenie drugiego stołu (QR)</h2>
+        <p data-i18n="newMatch.joinDesc">Drugi stół musi zeskanować poniżej kod QR, aby dołączyć do meczu jako Stół 2.</p>
         <div id="new-qr-visual" class="qr-visual"></div>
         <textarea id="new-qr-text" class="export-text qr-text" readonly></textarea>
       </section>
 
       <!-- Actions -->
       <div class="nm-actions">
-        <button class="btn btn-ghost" id="new-back" type="button" hidden>Wstecz</button>
-        <button class="btn btn-primary" id="new-next" type="button">Dalej</button>
-        <button class="btn btn-primary" id="new-submit" type="button" hidden>Rozpocznij mecz</button>
+        <button class="btn btn-ghost" id="new-back" type="button" hidden data-i18n="common.back">Wstecz</button>
+        <button class="btn btn-primary" id="new-next" type="button" data-i18n="common.next">Dalej</button>
+        <button class="btn btn-primary" id="new-submit" type="button" hidden data-i18n="newMatch.startMatch">Rozpocznij mecz</button>
       </div>
     </main>
 
@@ -113,6 +113,7 @@
   <script src="js/qrcode.min.js"></script>
   <script src="scoring.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/new-match.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

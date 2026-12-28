@@ -12,7 +12,7 @@ const defaultState = () => ({
   captainUnlocked: false,
   matchId: uid('m'),
   createdAt: new Date().toISOString(),
-  ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: false, matchDataVisible: false, lastEntryBoard: 1 },
+  ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: false, matchDataVisible: false, lastEntryBoard: 1, lang: 'pl' },
   duplicate: {
     teamA: 'Drużyna A',
     teamB: 'Drużyna B',
@@ -61,6 +61,7 @@ function loadState() {
     if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
     if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
+    if (!['pl', 'en'].includes(merged.ui.lang)) merged.ui.lang = 'pl';
     return merged;
   } catch {
     const fresh = defaultState();
@@ -192,11 +193,11 @@ function encodePayload(payload) { return JSON.stringify(payload); }
 
 function decodePayload(str) {
   const clean = String(str || '').trim();
-  if (!clean) throw new Error('Pusty kod.');
+  if (!clean) throw new Error(t('scan.empty'));
   // Allow pasted text containing a JSON object
   const m = clean.match(/\{[\s\S]*\}/);
   const obj = JSON.parse(m ? m[0] : clean);
-  if (!obj || typeof obj !== 'object') throw new Error('Nieprawidłowy format.');
+  if (!obj || typeof obj !== 'object') throw new Error(t('scan.invalidFormat'));
   return obj;
 }
 
@@ -242,7 +243,7 @@ async function startScan() {
     tickScan();
   } catch {
     stopScan();
-    el('scan-status').textContent = 'Nie udało się uruchomić kamery. Użyj wklejenia kodu lub pliku JSON.';
+    el('scan-status').textContent = t('scan.cameraError');
   }
 }
 
@@ -288,7 +289,7 @@ function handleScanFile(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => { el('scan-input').value = String(reader.result || ''); el('scan-status').textContent = `Wczytano plik: ${file.name}`; };
+  reader.onload = () => { el('scan-input').value = String(reader.result || ''); el('scan-status').textContent = t('scan.fileLoaded', { name: file.name }); };
   reader.readAsText(file);
   e.target.value = '';
 }
@@ -302,16 +303,16 @@ function applyScanInput() {
       if (typeof applyResultsPayload !== 'function') throw new Error('Import wyników niedostępny na tym ekranie.');
       applyResultsPayload(payload);
     } else {
-      throw new Error('Nieznany typ payloadu.');
+      throw new Error(t('scan.unknownFormat'));
     }
     stopScan();
   } catch (e) {
-    el('scan-status').textContent = `Błąd: ${e.message}`;
+    el('scan-status').textContent = t('scan.errorPrefix', { message: e.message });
   }
 }
 
 function applyJoinPayload(payload) {
-  if (!payload.match || !payload.match.id) throw new Error('Brak danych meczu.');
+  if (!payload.match || !payload.match.id) throw new Error(t('match.importNoData'));
   const m = payload.match;
   state.matchId = m.id;
   state.mode = 'duplicate';
@@ -328,7 +329,7 @@ function applyJoinPayload(payload) {
   state.duplicate.boards = {};
   state.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
   saveState();
-  el('scan-status').textContent = `Dołączono do meczu ${m.id} jako Stół 2.`;
+  el('scan-status').textContent = t('scan.joined', { id: m.id });
   if (typeof onJoinApplied === 'function') onJoinApplied(m);
 }
 

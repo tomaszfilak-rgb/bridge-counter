@@ -3,6 +3,7 @@
 let wizardMatchId = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+  initI18n();
   initNewMatch();
 });
 
@@ -65,8 +66,8 @@ function setStep(step) {
 
 /* ---------- Config -> state ---------- */
 function applyNewMatchConfig() {
-  const teamA = (el('new-team-a').value || '').trim() || 'Drużyna A';
-  const teamB = (el('new-team-b').value || '').trim() || 'Drużyna B';
+  const teamA = (el('new-team-a').value || '').trim() || t('common.teamA');
+  const teamB = (el('new-team-b').value || '').trim() || t('common.teamB');
   const boardsRaw = el('new-boards').value;
   const boardsNum = Number(boardsRaw);
   const boardsCount = Number.isFinite(boardsNum) && boardsNum > 0 ? clampInt(boardsNum, 1, 16, 8) : 8;
@@ -106,7 +107,7 @@ function renderJoinQr() {
 function renderQrTo(container, text) {
   container.innerHTML = '';
   try {
-    if (typeof qrcode !== 'function') throw new Error('Brak biblioteki QR');
+    if (typeof qrcode !== 'function') throw new Error(t('match.qrError', { error: 'QR lib' }));
     // choose type number automatically; try a few sizes
     let qr = null;
     for (let type = 0; type <= 40; type++) {
@@ -115,6 +116,6 @@ function renderQrTo(container, text) {
     if (!qr) throw new Error('Kod QR za duży');
     container.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
   } catch (e) {
-    container.innerHTML = `<p class="muted">Nie udało się wygenerować QR (${esc(e.message)}). Użyj kodu tekstowego poniżej.</p>`;
+    container.innerHTML = `<p class="muted">${esc(t('match.qrError', { error: e.message }))}</p>`;
   }
 }

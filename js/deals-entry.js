@@ -7,6 +7,7 @@ const ENTRY_RESULT_STEPS = [
 
 /* ---------- On DOM load ---------- */
 document.addEventListener('DOMContentLoaded', () => {
+  initI18n();
   initDealsEntry();
 });
 
@@ -50,7 +51,7 @@ function updateEntryUI() {
 
   for (const id of ['match-name']) {
     const node = document.getElementById(id);
-    if (node) node.textContent = state.matchId ? 'Mecz ' + state.matchId : '—';
+    if (node) node.textContent = state.matchId ? t('entry.matchLabel', { id: state.matchId }) : t('common.none');
   }
 
   for (const id of ['entry-vul', 'entry-vul-mobile']) {
@@ -67,7 +68,7 @@ function updateEntryUI() {
   }
 
   const boardNumEl = document.getElementById('entry-board-num');
-  if (boardNumEl) boardNumEl.textContent = `Board ${board}/${maxBoard}`;
+  if (boardNumEl) boardNumEl.textContent = t('entry.boardNav', { board, max: maxBoard });
 
   const prevBtn = document.getElementById('entry-prev');
   if (prevBtn) prevBtn.disabled = board <= 1;
@@ -96,8 +97,8 @@ function populateForm(board) {
   const hintEl = document.getElementById('entry-hint');
   if (hintEl) {
     hintEl.textContent = c.level && c.level !== 'PASS'
-      ? 'Uzupełnij kontrakt i wynik'
-      : 'Wybierz kontrakt i rezultat';
+      ? t('entry.hintFill')
+      : t('entry.hintDefault');
   }
 }
 
@@ -194,13 +195,13 @@ function bindEntryEvents() {
   bindConfirmationEvents();
 
   const choiceGroups = [
-    { id: 'entry-level-group', label: 'poziom' },
-    { id: 'entry-strain-group', label: 'miano' },
-    { id: 'entry-dbl-group', label: 'kontrę' },
-    { id: 'entry-decl-group', label: 'rozgrywającego' }
+    { id: 'entry-level-group', labelKey: 'entry.selectedLevel' },
+    { id: 'entry-strain-group', labelKey: 'entry.selectedStrain' },
+    { id: 'entry-dbl-group', labelKey: 'entry.selectedDouble' },
+    { id: 'entry-decl-group', labelKey: 'entry.selectedDeclarer' }
   ];
 
-  for (const { id, label } of choiceGroups) {
+  for (const { id, labelKey } of choiceGroups) {
     const group = document.getElementById(id);
     if (!group) continue;
     group.querySelectorAll('.choice').forEach(btn => {
@@ -221,12 +222,12 @@ function bindEntryEvents() {
         const hintEl = document.getElementById('entry-hint');
         if (hintEl && id === 'entry-level-group') {
           hintEl.textContent = btn.dataset.value === 'PASS'
-            ? 'Wybierz kontrakt i rezultat'
-            : 'Uzupełnij kontrakt i wynik';
+            ? t('entry.hintDefault')
+            : t('entry.hintFill');
         }
 
         updateScorePreview(getCurrentBoard());
-        showSaveFeedback(`Wybrano ${label}.`);
+        showSaveFeedback(t(labelKey));
       });
     });
   }
@@ -237,7 +238,7 @@ function bindEntryEvents() {
     resultDownButton.addEventListener('click', () => {
       changeEntryResult(-1);
       updateScorePreview(getCurrentBoard());
-      showSaveFeedback('Wybrano wynik.');
+      showSaveFeedback(t('entry.selectedResult'));
     });
   }
   const resultUpButton = document.getElementById('entry-result-up');
@@ -245,7 +246,7 @@ function bindEntryEvents() {
     resultUpButton.addEventListener('click', () => {
       changeEntryResult(1);
       updateScorePreview(getCurrentBoard());
-      showSaveFeedback('Wybrano wynik.');
+      showSaveFeedback(t('entry.selectedResult'));
     });
   }
 
@@ -297,15 +298,15 @@ function showConfirmation() {
     const suitSym = suitSymbols[form.strain] || form.strain;
     contractText = `${form.level}${suitSym}${form.dbl || ''}`;
     const trickSummary = form.result === '='
-      ? 'wziął zgodnie z kontraktem'
+      ? t('entry.asContract')
       : form.result
-        ? `wziął ${form.result}`
-        : 'rezultat —';
-    contractDetail = `${form.decl || '—'} · ${trickSummary}`;
+        ? t('entry.tricksTaken', { result: form.result })
+        : t('entry.resultMissing');
+    contractDetail = `${form.decl || t('common.none')} · ${trickSummary}`;
   }
 
-  document.getElementById('confirm-title').textContent = 'Potwierdź zapis';
-  document.getElementById('confirm-message').textContent = 'Czy na pewno chcesz zapisać ten kontrakt i wynik?';
+  document.getElementById('confirm-title').textContent = t('entry.confirmTitle');
+  document.getElementById('confirm-message').textContent = t('entry.confirmMessage');
   document.getElementById('confirm-contract-main').textContent = contractText;
   document.getElementById('confirm-contract-detail').textContent = contractDetail;
   const nsScore = contractToScore(form, board);
@@ -315,7 +316,7 @@ function showConfirmation() {
       ? -nsScore
       : nsScore;
   document.getElementById('confirm-score-value').textContent =
-    score === null || score === undefined ? '—' : `${score > 0 ? '+' : ''}${score}`;
+    score === null || score === undefined ? t('common.none') : `${score > 0 ? '+' : ''}${score}`;
 
   const dlg = document.getElementById('entry-confirm-dialog');
   dlg.hidden = false;
