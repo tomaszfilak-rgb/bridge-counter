@@ -1120,18 +1120,119 @@ body {
 
 /* New match screen (new-match.html) – visual design, scoped to .new-match-page */
 .new-match-page {
-  --page-bg: var(--color-cream);
-  --page-card: var(--color-card);
-  --page-green: var(--color-forest);
-  --page-deep: var(--color-deep);
-  --page-ink: var(--color-ink);
-  --page-muted: var(--color-muted);
-  --page-line: var(--color-line);
-  --page-shadow: var(--shadow-card);
-  --page-radius: 12px;
-  background: var(--page-bg);
-  color: var(--page-ink);
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
+
+.new-match-page [hidden] { display: none !important; }
+.new-match-page .app { max-width: 460px; margin: 0 auto; padding: 12px 12px 20px; }
+.new-match-page .icon { width: 22px; height: 22px; display: block; }
+.new-match-page main { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+.new-match-page .header {
+  margin-bottom: 0;
+  padding: 10px 12px;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+  border-radius: 16px;
+  background: linear-gradient(140deg, var(--color-forest) 0%, var(--color-deep) 100%);
+  box-shadow: var(--shadow-card);
+}
+.new-match-page .header-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.new-match-page .brand-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--color-light) 15%, transparent);
+  color: var(--color-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.new-match-page .brand-mark .icon { width: 21px; height: 21px; }
+.new-match-page .brand-text { min-width: 0; }
+.new-match-page .brand-text h1 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--color-card);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.new-match-page .brand-text p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--color-light) 82%, transparent);
+}
+.new-match-page .header-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.new-match-page .icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-card) 12%, transparent);
+  color: var(--color-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.new-match-page .icon-btn .icon { width: 19px; height: 19px; }
+.new-match-page .icon-btn:hover { background: color-mix(in srgb, var(--color-card) 22%, transparent); }
+
+.new-match-page .card > h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--color-deep);
+}
+.new-match-page .card > p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.new-match-page .nm-field { display: flex; flex-direction: column; gap: 6px; }
+.new-match-page .nm-field + .nm-field { margin-top: 12px; }
+.new-match-page .nm-field > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.new-match-page .nm-field .input {
+  box-sizing: border-box;
+  min-height: 40px;
+}
+.new-match-page .nm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.new-match-page .nm-actions .btn { flex: 1 1 130px; min-height: 44px; }
+.new-match-page .qr-visual {
+  border-color: var(--color-line);
+  background: var(--color-card);
+}
+.new-match-page .export-text {
+  box-sizing: border-box;
+  background: var(--color-card);
+  border-color: var(--color-line);
+  color: var(--color-ink);
+}
+.new-match-page .suit-decoration {
+  margin-top: 16px;
+  color: var(--color-light);
+  opacity: 0.8;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.new-match-page .suit-decoration svg { width: 100%; max-width: 320px; height: 48px; }
 
 .milton-page [hidden] { display: none !important; }
 
@@ -1401,6 +1502,7 @@ body {
   .milton-page .milton-card { padding: 14px; }
   .milton-page .big-score-vp { font-size: 26px; }
   .milton-page .big-score-divider { flex: 1 1 80px; padding-left: 10px; }
+  .new-match-page .card { padding: 14px 16px; }
 }
 
 /* ==========================================================================
