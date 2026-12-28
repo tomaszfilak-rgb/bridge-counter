@@ -1998,9 +1998,9 @@ body {
   padding: 0;
   border: 0;
   border-radius: 18px;
-  background: #FFFDF6;
-  color: #202522;
-  box-shadow: 0 12px 32px rgba(6, 69, 47, 0.22);
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
   overflow: auto;
 }
 .entry-confirm-dialog::backdrop { background: rgba(6, 69, 47, 0.55); }
@@ -2010,10 +2010,63 @@ body {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   margin-bottom: 8px;
 }
-.entry-confirm-dialog .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: #06452F; }
-.entry-confirm-dialog .muted { margin: 0 0 10px; font-size: 13px; color: #62645F; }
-.entry-confirm-dialog .confirm-contract { margin: 8px 0; font-size: 14px; color: #202522; }
-.entry-confirm-dialog .confirm-score { margin: 8px 0; font-size: 14px; color: #202522; }
+.entry-confirm-dialog .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--color-deep); }
+.entry-confirm-dialog .modal-head #confirm-close {
+  box-sizing: border-box;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background: var(--color-card);
+  color: var(--color-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.entry-confirm-dialog .modal-head #confirm-close:hover {
+  border-color: var(--color-line);
+  background: var(--color-light);
+  color: var(--color-deep);
+}
+.entry-confirm-dialog .modal-head #confirm-close:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+.entry-confirm-dialog .modal-body { display: grid; gap: 10px; }
+.entry-confirm-dialog .muted { margin: 0; font-size: 13px; color: var(--color-muted); }
+.entry-confirm-dialog .confirm-contract {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+}
+.entry-confirm-dialog .confirm-contract-main {
+  color: var(--color-deep);
+  font-size: 18px;
+  font-weight: 700;
+}
+.entry-confirm-dialog .confirm-contract-detail { color: var(--color-muted); font-size: 13px; }
+.entry-confirm-dialog .confirm-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-light);
+}
+.entry-confirm-dialog .confirm-score-label { color: var(--color-muted); font-size: 12px; font-weight: 600; }
+.entry-confirm-dialog .confirm-score-value {
+  color: var(--color-forest);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
 .entry-confirm-dialog .modal-actions {
   display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px;
   margin: 10px 0;
@@ -2029,7 +2082,7 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
-.entry-confirm-dialog .btn-primary { background: #075B3C; color: #FFFFFF; }
-.entry-confirm-dialog .btn-primary:hover { background: #06452F; }
-.entry-confirm-dialog .btn-ghost { background: #E7F0D8; color: #06452F; }
-.entry-confirm-dialog .btn-ghost:hover { background: #D8E7C2; }
+.entry-confirm-dialog .btn-primary { background: var(--color-forest); color: #FFFFFF; }
+.entry-confirm-dialog .btn-primary:hover { background: var(--color-deep); }
+.entry-confirm-dialog .btn-ghost { background: var(--color-light); color: var(--color-deep); }
+.entry-confirm-dialog .btn-ghost:hover { background: var(--color-line); }

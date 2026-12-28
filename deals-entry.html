@@ -192,12 +192,18 @@
             <div class="modal-card">
               <div class="modal-head">
                 <h2 id="confirm-title">Potwierdź zapis</h2>
-                <button id="confirm-close" class="btn btn-ghost" type="button" aria-label="Anuluj">×</button>
+                <button id="confirm-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno">×</button>
               </div>
               <div class="modal-body">
                 <p class="muted" id="confirm-message">Czy na pewno chcesz zapisać ten kontrakt i wynik?</p>
-                <div class="confirm-contract" id="confirm-contract"></div>
-                <div class="confirm-score" id="confirm-score"></div>
+                <div class="confirm-contract" id="confirm-contract">
+                  <strong class="confirm-contract-main" id="confirm-contract-main"></strong>
+                  <span class="confirm-contract-detail" id="confirm-contract-detail"></span>
+                </div>
+                <div class="confirm-score" id="confirm-score">
+                  <span class="confirm-score-label">Zapis strony rozgrywającej</span>
+                  <strong class="confirm-score-value" id="confirm-score-value"></strong>
+                </div>
               </div>
               <div class="modal-actions">
                 <button id="confirm-reject" class="btn btn-ghost" type="button">Odrzuć</button>

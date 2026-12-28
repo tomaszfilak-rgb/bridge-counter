@@ -291,23 +291,31 @@ const suitSymbols = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
 function showConfirmation() {
   const form = contractFromForm();
   const board = getCurrentBoard();
-  const meta = getBoardMeta(board);
-  const vulLabel = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[meta.vulnerability] || '—';
-
-  // Build contract summary with suit symbols
-  let contractText = '';
+  let contractText = 'PASS';
+  let contractDetail = '';
   if (form.level && form.level !== 'PASS') {
     const suitSym = suitSymbols[form.strain] || form.strain;
-    contractText = `${form.level}${form.dbl ? ' ' + form.dbl : ''}${suitSym}`;
-    if (form.decl) contractText += ` (${form.decl})`;
-  } else {
-    contractText = 'PASS';
+    contractText = `${form.level}${suitSym}${form.dbl || ''}`;
+    const trickSummary = form.result === '='
+      ? 'wziął zgodnie z kontraktem'
+      : form.result
+        ? `wziął ${form.result}`
+        : 'rezultat —';
+    contractDetail = `${form.decl || '—'} · ${trickSummary}`;
   }
 
   document.getElementById('confirm-title').textContent = 'Potwierdź zapis';
   document.getElementById('confirm-message').textContent = 'Czy na pewno chcesz zapisać ten kontrakt i wynik?';
-  document.getElementById('confirm-contract').innerHTML = `Kontrakt: ${contractText}`;
-  document.getElementById('confirm-score').innerHTML = `<span style="font-weight:600; font-size:16px;">${form.result || '—'}</span><div class="muted" style="font-size:12px; margin-top:4px;">${vulLabel}: punktacja zależna od rozdania</div>`;
+  document.getElementById('confirm-contract-main').textContent = contractText;
+  document.getElementById('confirm-contract-detail').textContent = contractDetail;
+  const nsScore = contractToScore(form, board);
+  const score = nsScore === null || nsScore === undefined
+    ? nsScore
+    : form.decl === 'E' || form.decl === 'W'
+      ? -nsScore
+      : nsScore;
+  document.getElementById('confirm-score-value').textContent =
+    score === null || score === undefined ? '—' : `${score > 0 ? '+' : ''}${score}`;
 
   const dlg = document.getElementById('entry-confirm-dialog');
   dlg.hidden = false;

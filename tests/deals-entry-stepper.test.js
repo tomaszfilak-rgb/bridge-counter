@@ -4,12 +4,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const scoring = require(path.join(__dirname, '..', 'scoring.js'));
 
 const nodes = new Map([
   ['entry-result', { value: '=' }],
   ['entry-result-display', { textContent: '=' }],
   ['entry-result-down', { disabled: false }],
   ['entry-result-up', { disabled: false }],
+  ['confirm-title', { textContent: '' }],
+  ['confirm-message', { textContent: '' }],
+  ['confirm-contract-main', { textContent: '' }],
+  ['confirm-contract-detail', { textContent: '' }],
+  ['confirm-score-value', { textContent: '' }],
+  ['entry-confirm-dialog', { hidden: true, showModal() { this.open = true; } }],
 ]);
 const selections = new Map();
 const context = {
@@ -18,6 +25,8 @@ const context = {
     getElementById(id) { return nodes.get(id) || null; },
   },
   getSelectedValue(groupId) { return selections.get(groupId) || ''; },
+  getCurrentBoard() { return 1; },
+  contractToScore: scoring.contractToScore,
 };
 
 vm.runInNewContext(
@@ -55,4 +64,24 @@ assert.deepEqual(
 selections.set('entry-level-group', 'PASS');
 assert.equal(context.contractFromForm().result, '', 'PASS does not save a trick result');
 
-console.log('Duplicate deal-entry result stepper: defaults, bounds, and saved contract values passed.');
+selections.set('entry-level-group', '4');
+selections.set('entry-strain-group', 'H');
+selections.set('entry-dbl-group', '');
+selections.set('entry-decl-group', 'S');
+context.setEntryResult('+1');
+context.showConfirmation();
+assert.equal(nodes.get('confirm-contract-main').textContent, '4♥', 'confirmation displays the contract clearly');
+assert.equal(nodes.get('confirm-contract-detail').textContent, 'S · wziął +1', 'confirmation displays declarer and tricks');
+assert.equal(nodes.get('confirm-score-value').textContent, '+450', 'confirmation displays the score for the NS declarer side');
+assert.equal(nodes.get('entry-confirm-dialog').open, true, 'confirmation dialog opens');
+
+selections.set('entry-decl-group', 'W');
+context.showConfirmation();
+assert.equal(nodes.get('confirm-score-value').textContent, '+450', 'EW declarer side receives a positive score');
+
+selections.set('entry-decl-group', 'S');
+context.setEntryResult('-1');
+context.showConfirmation();
+assert.equal(nodes.get('confirm-score-value').textContent, '-50', 'undertrick penalty is negative for declarer side');
+
+console.log('Duplicate deal-entry stepper and confirmation summary passed.');
