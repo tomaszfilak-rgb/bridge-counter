@@ -1081,9 +1081,9 @@ body {
 .home-page .duplicate-guide-illustration {
   display: block;
   width: 100%;
-  max-width: 560px;
+  max-width: 100%;
   height: auto;
-  margin: 0 auto 16px;
+  margin: 0 0 16px;
   border-radius: 12px;
 }
 .home-page .duplicate-guide-header {
