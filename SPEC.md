@@ -203,10 +203,14 @@ Milton does not use table-to-table data exchange.
 - Preserve the static PWA architecture and offline functionality.
 - Preserve GitHub Pages compatibility.
 - Preserve the localStorage key `bridge-counter-v2`.
-- Preserve migration from `bridge-counter-v1`.
-- Any saved-data structure change requires a compatible migration.
-- Preserve existing QR, import, and export functionality.
+- v1 (`bridge-counter-v1`) and its migration were decommissioned; only `bridge-counter-v2` is read.
+- Any saved-data structure change requires a compatible migration through `mergeDeep()` and `defaultState()`.
+- Preserve existing QR and import functionality.
 - Do not add a backend, accounts, frameworks, or dependencies without user approval.
+
+### 7.1 Current v2 scope note
+
+The v2 implementation is a multi-page static PWA (`index.html`, `new-match.html`, `deals-entry.html`, `match-details.html`, `milton.html`) with pure scoring in `scoring.js`. The requirements in §3.4, §4 (confirmation summary), §6.2 (import preview and conflict resolution), §6.3 (reviewing both tables, correcting entries, IMP/VP comparison in Match Data), and the captain view / text & CSV export from v1 are **not implemented in v2**. See `docs/architecture.md` for the current implementation and `BACKLOG.md` for open work.
 
 ## 8. Out of Scope
 

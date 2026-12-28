@@ -1,11 +1,11 @@
 {
   "name": "Bridge Counter",
   "short_name": "Bridge",
-  "description": "Licznik wyników brydża: duplicate (2 stoły) i zapis miltonowy.",
+  "description": "Bridge Counter – licznik wyników brydża",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f4f1ea",
-  "theme_color": "#1f6a45",
+  "background_color": "#F8F5E9",
+  "theme_color": "#075B3C",
   "lang": "pl",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }

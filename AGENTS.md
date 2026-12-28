@@ -18,13 +18,12 @@ Instructions for coding agents working on the Bridge Counter project.
 - Bridge Counter is a static, mobile-first PWA hosted on GitHub Pages.
 - No backend, user accounts, or real-time cloud synchronization.
 - The application must continue to work offline.
-- Preserve existing Duplicate and Milton scoring rules.
+- Preserve existing Duplicate and Milton scoring rules (`scoring.js`).
 - Preserve compatibility with saved matches:
-  - localStorage key: `bridge-counter-v2`
-  - migration from `bridge-counter-v1`
+  - localStorage key: `bridge-counter-v2` (v1 and its migration were decommissioned)
   - existing state migration through `mergeDeep()` and `defaultState()`.
 - Changes to the saved data structure require a compatible migration.
-- Preserve existing QR, import/export, and match data functionality unless explicitly asked to change them.
+- Preserve existing QR, import, and match data functionality unless explicitly asked to change them.
 
 ## Documentation
 
@@ -40,7 +39,7 @@ Instructions for coding agents working on the Bridge Counter project.
 Run only relevant checks:
 
 - HTML/CSS-only changes: no JavaScript tests required.
-- JavaScript changes: `node --check app.js`.
+- JavaScript changes: `node --check <changed-file.js>` (e.g. `node --check js/app.js`).
 - Scoring or match-state changes: `node tests/scoring.test.js`.
 - For visible UI changes, perform a browser smoke test when possible.
 - If a browser test was not performed, state that clearly.

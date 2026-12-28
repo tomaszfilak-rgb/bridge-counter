@@ -3,656 +3,131 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#1f6a45">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#075B3C">
   <title>Bridge Counter</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='48' height='48' fill='%23075B3C'/%3E%3C/text x='50%25' y='50%25' fill='%23fff' font-size='18' font-weight='bold' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="home-page">
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+    <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4" width="12" height="16" rx="2" transform="rotate(-9 3.5 4)"/>
+      <rect x="9" y="3" width="12" height="16" rx="2" transform="rotate(9 9 3)"/>
+    </symbol>
+    <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12M7 8l5-5 5 5"/>
+      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+    </symbol>
+    <symbol id="i-continue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
+      <path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/>
+    </symbol>
+    <symbol id="i-players" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="8" r="3"/>
+      <path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20Z"/>
+      <path d="M16 5.3a3 3 0 0 1 0 5.8M17 13.2a5 5 0 0 1 3.5 4.8V20h-3"/>
+    </symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1"/>
+      <rect x="5" y="5" width="3" height="3"/>
+      <rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="16" y="5" width="3" height="3"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/>
+      <rect x="5" y="16" width="3" height="3"/>
+      <path d="M14 14h2v2h-2zM18 14h3M18 17h3M14 19h2v2h-2zM18 20h3"/>
+    </symbol>
+  </svg>
+
   <div class="app">
-<!-- Top bar: Home + Aktywny mecz + navigation buttons -->
-    <header class="header" style="padding: 6px 0; margin-bottom: 0; border-bottom: 1px solid var(--line); background: var(--card);">
-      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 0;">
-          <h2 id="role-title" style="margin: 0 0 4px 12px; font-size: 14px;">Aktywny mecz</h2>
-          <p id="match-meta" class="muted" style="margin: 0; font-size: 12px;">Szybki wpis wyników.</p>
+    <header class="header">
+      <div class="header-main">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-cards"></use></svg>
         </div>
-
-        <div style="display: flex; gap: 4px;">
-          <button id="top-wpis" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 60px;">Wpis</button>
-          <button id="top-wyniki" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 60px;">Wyniki</button>
-          <button id="top-dane" class="btn" style="padding: 6px 12px; font-size: 12px; min-width: 80px;">Dane meczu</button>
+        <div class="brand-text">
+          <p class="brand-eyebrow">BRYDŹ</p>
+          <h1>Bridge Counter</h1>
         </div>
-
-        <button id="btn-goto-home" class="btn btn-ghost" style="padding: 6px 12px; font-size: 12px; margin-left: auto; border-radius: var(--radius);">Ekran startowy</button>
       </div>
+      <button class="header-export" id="btn-export" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-export"></use></svg>
+        <span>Eksport</span>
+      </button>
     </header>
 
-    <!-- HOME / WELCOME MODE -->
-    <section id="mode-home" class="mode-panel">
-      <div class="card" style="max-width: 720px; margin: 0 auto; text-align: center; padding: 32px 20px;">
-        <p class="eyebrow">Witamy w Bridge Counter</p>
-        <h2 style="font-size: 26px; margin-bottom: 8px;">Wybierz działanie</h2>
-        <p class="muted" style="margin-bottom: 24px;">Wznowienie istniejącej gry lub rozpoczęcie nowej rozgrywki bez utraty danych.</p>
+    <main>
+      <div class="save-feedback" id="home-feedback" aria-live="polite"></div>
 
-        <div id="home-continue-box" style="margin-bottom: 24px; display: none; padding: 16px; background: #eef5ef; border: 1px solid #b9d3c2; border-radius: 12px; text-align: left;">
-          <div style="font-weight: 700; font-size: 15px; color: var(--green); margin-bottom: 4px;" id="home-continue-title">Kontynuuj grę</div>
-          <div class="muted" id="home-continue-desc" style="margin-bottom: 12px;">Wznów zapisany mecz z 25 Dec 2026, 18:30</div>
-          <button id="home-btn-continue" class="btn btn-primary" style="width: 100%;">Kontynuuj</button>
-        </div>
+      <section class="home-welcome">
+        <p class="welcome-eyebrow">WITAMY W BRIDGE COUNTER</p>
+        <h2 class="welcome-title">Wybierz działanie</h2>
+        <p class="welcome-desc">Wznowienie istniejącej gry lub rozpoczęcie nowej rozgrywki bez utraty danych.</p>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left;">
-          <button id="home-btn-new-dup" class="btn" style="padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; height: auto;">
-            <div style="font-weight: 700; font-size: 15px; color: var(--ink);">Nowy mecz Duplicate</div>
-            <div class="muted" style="font-size: 12px;">Rozgrywka dwustołowa (Stół 1 / Stół 2, IMP i VP).</div>
-          </button>
-          <button id="home-btn-new-milton" class="btn" style="padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; height: auto;">
-            <div style="font-weight: 700; font-size: 15px; color: var(--ink);">Nowa sesja Milton</div>
-            <div class="muted" style="font-size: 12px;">Rozgrywka jednostolowa z tabelą oczekiwanego zapisu.</div>
-          </button>
-          <button id="home-btn-join" class="btn" style="padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; height: auto; grid-column: span 2;">
-            <div style="font-weight: 700; font-size: 15px; color: var(--ink);">Dołącz do meczu (Duplicate)</div>
-            <div class="muted" style="font-size: 12px;">Skanuj kod QR lub wklej kod dołączenia dla Stół 2.</div>
+        <div class="home-continue" id="home-continue" hidden>
+          <h3 class="continue-title" id="home-continue-title">Kontynuuj mecz</h3>
+          <time class="home-date" id="home-continue-date"></time>
+          <p class="home-meta" id="home-continue-meta"></p>
+          <button class="main-btn" id="btn-continue-match" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-continue"></use></svg>
+            <span>Kontynuuj</span>
           </button>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- DUPLICATE MODE -->
-    <section id="mode-duplicate" class="mode-panel active">
-      <nav class="subtabs" id="dup-subtabs">
-        <button class="subtab active" data-subtab="entry">Wpis</button>
-        <button class="subtab" data-subtab="score">Wynik</button>
-        <button class="subtab" data-subtab="setup">Mecz</button>
-      </nav>
+      <section class="home-options" aria-label="Nowa gra">
+        <button class="option-card" id="btn-start-dup" type="button">
+          <span class="option-icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-trophy"></use></svg>
+          </span>
+          <span class="option-text">
+            <span class="option-title">Nowy mecz Duplicate</span>
+            <span class="option-desc">Rozgrywka dwustołowa (Stół 1 / Stół 2, IMP i VP).</span>
+          </span>
+        </button>
 
-      <div class="subpanel active" id="dup-sub-entry">
-        <div class="card entry-focus-card">
-          <div id="player-name-reminder" class="player-reminder" style="display:none;">
-            <div class="player-reminder-row">
-              <span class="muted">Brakuje nazwisk graczy (opcjonalne).</span>
-              <button id="btn-fill-names" class="btn btn-ghost player-reminder-btn" type="button">Uzupełnij</button>
-            </div>
-            <div id="player-name-inline" style="display:none; margin-top:10px;">
-              <div class="muted" id="player-name-inline-title" style="margin-bottom:4px;">Nazwiska graczy (Ten stół)</div>
-              <div class="muted" id="player-name-inline-teams" style="margin-bottom:8px;"></div>
-              <div class="players-grid" style="grid-template-columns:repeat(4, minmax(0,1fr));">
-                <label class="field-label">N (NS)<input id="entry-p-N" class="input" placeholder="N"></label>
-                <label class="field-label">S (NS)<input id="entry-p-S" class="input" placeholder="S"></label>
-                <label class="field-label">E (EW)<input id="entry-p-E" class="input" placeholder="E"></label>
-                <label class="field-label">W (EW)<input id="entry-p-W" class="input" placeholder="W"></label>
-              </div>
-            </div>
-          </div>
-          <!-- Compact horizontal navigation row: prev/board/next/vuln/dealer -->
-          <div class="entry-head compact-nav-row" role="navigation" aria-label="Nawigacja rozdania">
-            <button id="entry-prev" class="btn btn-ghost nav-btn" aria-label="Poprzednie">‹</button>
-            <div class="board-number" id="entry-board-num" role="button" tabindex="0" aria-label="Wybierz rozdanie">Board 1/8</div>
-            <button id="entry-next" class="btn btn-ghost nav-btn" aria-label="Następne">›</button>
-            <span id="entry-vul" class="badge-vul vul-none">—</span>
-            <span id="entry-dealer" class="dealer-chip">N</span>
-          </div>
-          <!-- Board strip removed; board selection is via the clickable board number -->
-        </div>
+        <button class="option-card" id="btn-start-milton" type="button">
+          <span class="option-icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-players"></use></svg>
+          </span>
+          <span class="option-text">
+            <span class="option-title">Nowa sesja Milton</span>
+            <span class="option-desc">Rozgrywka jednostołowa z tabelą oczekiwanego zapisu.</span>
+          </span>
+        </button>
+      </section>
 
-        <div class="card entry-card">
-          <h2>Wpis wyniku</h2>
-          <p class="muted" id="entry-hint">Wybierz kontrakt i rezultat.</p>
-          <p class="save-feedback" id="entry-save-feedback" aria-live="polite">Zapisano.</p>
-          <div class="entry-actions">
-          </div>
-          <div class="entry-form">
-            <div class="entry-choice-row">
-              <span class="entry-choice-label">Poziom</span>
-              <div class="btn-row" id="entry-level-group" role="radiogroup" aria-label="Poziom">
-                <button type="button" class="choice pass" data-value="PASS">PASS</button>
-                <button type="button" class="choice" data-value="1">1</button>
-                <button type="button" class="choice" data-value="2">2</button>
-                <button type="button" class="choice" data-value="3">3</button>
-                <button type="button" class="choice" data-value="4">4</button>
-                <button type="button" class="choice" data-value="5">5</button>
-                <button type="button" class="choice" data-value="6">6</button>
-                <button type="button" class="choice" data-value="7">7</button>
-              </div>
-            </div>
-            <div id="entry-contract-details" class="entry-contract-details" hidden>
-              <div class="entry-choice-row">
-                <span class="entry-choice-label">Miano</span>
-                <div class="btn-row" id="entry-strain-group" role="radiogroup" aria-label="Miano">
-                  <button type="button" class="choice suit" data-value="C" aria-label="Trefl">♣</button>
-                  <button type="button" class="choice suit red-suit" data-value="D" aria-label="Karo">♦</button>
-                  <button type="button" class="choice suit red-suit" data-value="H" aria-label="Kier">♥</button>
-                  <button type="button" class="choice suit" data-value="S" aria-label="Pik">♠</button>
-                  <button type="button" class="choice suit nt" data-value="NT" aria-label="Bez atu">NT</button>
-                </div>
-                <span class="entry-choice-label">Kontra</span>
-                <div class="btn-row" id="entry-dbl-group" role="radiogroup" aria-label="Kontra">
-                  <button type="button" class="choice dbl" data-value="">bez</button>
-                  <button type="button" class="choice dbl x" data-value="X">X</button>
-                  <button type="button" class="choice dbl xx" data-value="XX">XX</button>
-                </div>
-              </div>
-              <div class="entry-choice-row">
-                <span class="entry-choice-label">Rozgrywał</span>
-                <div class="btn-row" id="entry-decl-group" role="radiogroup" aria-label="Rozgrywający">
-                  <button type="button" class="choice player" data-value="N">N</button>
-                  <button type="button" class="choice player" data-value="E">E</button>
-                  <button type="button" class="choice player" data-value="S">S</button>
-                  <button type="button" class="choice player" data-value="W">W</button>
-                </div>
-              </div>
-            </div>
-            <div class="entry-choice-row">
-              <label class="field-label" for="entry-result">Wynik</label>
-              <select id="entry-result" class="input">
-                <option value="">—</option>
-                <option value="=">=</option>
-                <option value="+1">+1</option><option value="+2">+2</option><option value="+3">+3</option><option value="+4">+4</option><option value="+5">+5</option><option value="+6">+6</option>
-                <option value="-1">-1</option><option value="-2">-2</option><option value="-3">-3</option><option value="-4">-4</option><option value="-5">-5</option><option value="-6">-6</option><option value="-7">-7</option><option value="-8">-8</option><option value="-9">-9</option><option value="-10">-10</option><option value="-11">-11</option><option value="-12">-12</option><option value="-13">-13</option>
-              </select>
-            </div>
-          </div>
-          <div class="entry-outcome">
-            <div class="entry-outcome-label">Zapis (NS)</div>
-            <div class="entry-outcome-value" id="entry-score">—</div>
-          </div>
-          <div class="entry-nav-row">
-            <button id="entry-save-next" class="btn btn-primary">Zapisz i następne</button>
-          </div>
-        </div>
-      </div>
+      <button class="home-join" id="btn-join-match" type="button">
+        <span class="join-icon" aria-hidden="true">
+          <svg class="icon"><use href="#i-qr"></use></svg>
+        </span>
+        <span class="join-text">
+          <span class="join-title">Dołącz do meczu (Duplicate)</span>
+          <span class="join-desc">Skanuj kod QR lub wklej kod dołączenia dla Stół 2.</span>
+        </span>
+      </button>
+    </main>
 
-      <div class="subpanel" id="dup-sub-score">
-        <div class="card score-card">
-          <h2>Wynik meczu</h2>
-          <div class="big-score">
-            <div class="big-score-side team-a-color">
-              <div class="big-score-name" id="dup-score-name-a">Drużyna A</div>
-              <div class="big-score-vp" id="dup-vp-a">10.0</div>
-              <div class="big-score-sub"><span id="dup-imp-a">0</span> IMP</div>
-            </div>
-            <div class="big-score-divider">
-              <div class="vp-label">VP</div>
-              <div class="big-score-boards"><span id="dup-played-count">0</span> / <span id="dup-total-count">8</span> rozdań</div>
-            </div>
-            <div class="big-score-side team-b-color">
-              <div class="big-score-name" id="dup-score-name-b">Drużyna B</div>
-              <div class="big-score-vp" id="dup-vp-b">10.0</div>
-              <div class="big-score-sub"><span id="dup-imp-b">0</span> IMP</div>
-            </div>
-          </div>
-          <div class="imp-diff-line" id="dup-diff-line">Różnica: 0 IMP</div>
-        </div>
-
-        <div class="card">
-          <div class="card-header-row">
-            <h2>Pierniczek</h2>
-            <p class="muted">Dotknij rozdanie, aby edytować.</p>
-          </div>
-          <div class="score-sheet" id="score-sheet"></div>
-        </div>
-      </div>
-
-      <div class="subpanel" id="dup-sub-setup">
-        <div class="card setup-card">
-          <h2>Ustawienia meczu</h2>
-          <p class="muted">2 stoły, 8 graczy, 4 pary. Ten sam rozkład grany na obu stołach.</p>
-          <div class="teams-grid">
-            <div class="team-box team-a">
-              <label class="field-label">Drużyna A</label>
-              <input id="dup-team-a" class="input" value="Drużyna A">
-              <div class="pair-hint">NS przy stole 1 • EW przy stole 2</div>
-            </div>
-            <div class="team-box team-b">
-              <label class="field-label">Drużyna B</label>
-              <input id="dup-team-b" class="input" value="Drużyna B">
-              <div class="pair-hint">EW przy stole 1 • NS przy stole 2</div>
-            </div>
-          </div>
-          <div class="setup-row">
-            <label class="field-label" for="dup-boards">Liczba rozdań
-              <input id="dup-boards" class="input input-small" type="number" min="1" max="16" value="8">
-            </label>
-            <label class="field-label" for="dup-vp-scale">Skala VP
-              <select id="dup-vp-scale" class="input input-small">
-                <option value="20">20 VP (8 rozdań)</option>
-                <option value="30">30 VP</option>
-              </select>
-            </label>
-          </div>
-          <div class="players-section">
-            <div class="players-table" id="players-t1-box">
-              <div class="players-title">Stół 1 — zawodnicy</div>
-              <div class="pair-hint" style="margin:0 0 8px;">NS = <span id="players-t1-ns-team">Drużyna A</span> • EW = <span id="players-t1-ew-team">Drużyna B</span></div>
-              <div class="players-grid">
-                <label class="field-label">N (NS)<input id="p-t1-N" class="input" placeholder="N"></label>
-                <label class="field-label">S (NS)<input id="p-t1-S" class="input" placeholder="S"></label>
-                <label class="field-label">E (EW)<input id="p-t1-E" class="input" placeholder="E"></label>
-                <label class="field-label">W (EW)<input id="p-t1-W" class="input" placeholder="W"></label>
-              </div>
-            </div>
-            <div class="players-table" id="players-t2-box">
-              <div class="players-title">Stół 2 — zawodnicy</div>
-              <div class="pair-hint" style="margin:0 0 8px;">NS = <span id="players-t2-ns-team">Drużyna B</span> • EW = <span id="players-t2-ew-team">Drużyna A</span></div>
-              <div class="players-grid">
-                <label class="field-label">N (NS)<input id="p-t2-N" class="input" placeholder="N"></label>
-                <label class="field-label">S (NS)<input id="p-t2-S" class="input" placeholder="S"></label>
-                <label class="field-label">E (EW)<input id="p-t2-E" class="input" placeholder="E"></label>
-                <label class="field-label">W (EW)<input id="p-t2-W" class="input" placeholder="W"></label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>QR / połączenie</h2>
-          <p class="muted">Stół 1 zakłada mecz i pokazuje QR. Stół 2 skanuje, aby dołączyć. Po grze przekaż wyniki QR/kodem.</p>
-          <div class="modal-actions">
-            <button id="btn-show-join-qr" class="btn">Pokaż QR dołączenia</button>
-            <button id="btn-import-results" class="btn">Wczytaj wyniki drugiego stołu</button>
-            <button id="btn-show-qr" class="btn">Udostępnij wyniki stołu (QR)</button>
-          </div>
-        </div>
-
-        <div class="card danger-card">
-          <h2>Dane</h2>
-          <div class="modal-actions">
-            <button id="btn-reset" class="btn btn-ghost" title="Wyczyść bieżący zapis">Wyczyść lokalne dane</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MATCH DATA MODE -->
-    <section id="mode-match-data" class="mode-panel">
-      <nav class="subtabs" id="md-subtabs">
-        <button class="subtab active" data-md-subtab="exchange">Wymiana wyników</button>
-        <button class="subtab" data-md-subtab="overview">Podsumowanie meczu</button>
-        <button class="subtab" data-md-subtab="players">Zawodnicy</button>
-        <button class="subtab" data-md-subtab="boards">Rozdania</button>
-      </nav>
-
-      <div class="subpanel active" id="md-sub-exchange">
-        <div class="card">
-          <h2>Wymiana wyników (QR)</h2>
-          <p class="muted">Udostępnij wyniki swojego stołu lub zaimportuj z drugiego stołu.</p>
-          <div class="modal-actions" style="gap:8px;">
-            <button id="md-btn-share-our-qr" class="btn">Udostępnij swój QR wyników</button>
-            <button id="md-btn-import-qr" class="btn">Importuj z QR drugiego stołu</button>
-          </div>
-          <div id="md-qr-visual" class="qr-visual" style="margin:12px 0; min-height:80px;"></div>
-          <textarea id="md-qr-text" class="export-text qr-text" readonly style="font-size:11px; margin-top:8px;"></textarea>
-          <div class="muted" id="md-import-status"></div>
-        </div>
-      </div>
-
-      <div class="subpanel" id="md-sub-overview">
-        <div class="card">
-          <h2>Podsumowanie meczu</h2>
-          <div class="big-score">
-            <div class="big-score-side team-a-color">
-              <div class="big-score-name" id="md-score-name-a">Drużyna A</div>
-              <div class="big-score-vp" id="md-vp-a">—</div>
-              <div class="big-score-sub"><span id="md-imp-a">0</span> IMP</div>
-            </div>
-            <div class="big-score-divider">
-              <div class="vp-label">VP</div>
-              <div class="big-score-boards"><span id="md-played-count">0</span> / <span id="md-total-count">8</span> rozdań</div>
-            </div>
-            <div class="big-score-side team-b-color">
-              <div class="big-score-name" id="md-score-name-b">Drużyna B</div>
-              <div class="big-score-vp" id="md-vp-b">—</div>
-              <div class="big-score-sub"><span id="md-imp-b">0</span> IMP</div>
-            </div>
-          </div>
-          <div class="imp-diff-line" id="md-diff-line">Różnica: 0 IMP</div>
-        </div>
-      </div>
-
-      <div class="subpanel" id="md-sub-players">
-        <div class="card">
-          <h2>Zawodnicy</h2>
-          <p class="muted">Każdy stół zarządza swoimi własnymi zawodnikami.</p>
-          <div class="players-table" id="players-md-t1-box">
-            <div class="players-title">Stół 1 — zawodnicy</div>
-            <div class="pair-hint" style="margin:0 0 8px;">NS = <span id="players-md-t1-ns-team">Drużyna A</span> • EW = <span id="players-md-t1-ew-team">Drużyna B</span></div>
-            <div class="players-grid">
-              <label class="field-label">N (NS)<input id="md-p-t1-N" class="input" placeholder="N"></label>
-              <label class="field-label">S (NS)<input id="md-p-t1-S" class="input" placeholder="S"></label>
-              <label class="field-label">E (EW)<input id="md-p-t1-E" class="input" placeholder="E"></label>
-              <label class="field-label">W (EW)<input id="md-p-t1-W" class="input" placeholder="W"></label>
-            </div>
-          </div>
-          <div class="players-table" id="players-md-t2-box">
-            <div class="players-title">Stół 2 — zawodnicy</div>
-            <div class="pair-hint" style="margin:0 0 8px;">NS = <span id="players-md-t2-ns-team">Drużyna B</span> • EW = <span id="players-md-t2-ew-team">Drużyna A</span></div>
-            <div class="players-grid">
-              <label class="field-label">N (NS)<input id="md-p-t2-N" class="input" placeholder="N"></label>
-              <label class="field-label">S (NS)<input id="md-p-t2-S" class="input" placeholder="S"></label>
-              <label class="field-label">E (EW)<input id="md-p-t2-E" class="input" placeholder="E"></label>
-              <label class="field-label">W (EW)<input id="md-p-t2-W" class="input" placeholder="W"></label>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="subpanel" id="md-sub-boards">
-        <div class="card">
-          <h2>Postęp rozdania (Kapitan)</h2>
-          <p class="muted">Status każdego rozdania na obu stołach.</p>
-          <div id="md-board-status-table">
-            <!-- Wypełniane przez JavaScript -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MILTON MODE -->
-    <section id="mode-milton" class="mode-panel">
-      <div class="panel-grid">
-        <div class="card setup-card">
-          <h2>Ustawienia</h2>
-          <p class="muted">Zapis miltonowy: wynik porównywany z tabelą oczekiwaną dla liczby PC. Różnica przeliczana na IMP.</p>
-          <div class="setup-row">
-            <label class="field-label" for="milton-boards">Liczba rozdań
-              <input id="milton-boards" class="input input-small" type="number" min="1" max="16" value="8">
-            </label>
-            <label class="field-label" for="milton-ns-name">Para NS
-              <input id="milton-ns-name" class="input" value="NS">
-            </label>
-            <label class="field-label" for="milton-ew-name">Para EW
-              <input id="milton-ew-name" class="input" value="EW">
-            </label>
-          </div>
-        </div>
-
-        <div class="card score-card">
-          <h2>Wynik</h2>
-          <div class="big-score milton-score">
-            <div class="big-score-side team-a-color">
-              <div class="big-score-name" id="milton-name-ns">NS</div>
-              <div class="big-score-vp" id="milton-imp-ns">0</div>
-              <div class="big-score-sub">IMP</div>
-            </div>
-            <div class="big-score-divider">
-              <div class="vp-label">SUMA</div>
-              <div class="big-score-boards"><span id="milton-played-count">0</span> / <span id="milton-total-count">8</span> rozdań</div>
-            </div>
-            <div class="big-score-side team-b-color">
-              <div class="big-score-name" id="milton-name-ew">EW</div>
-              <div class="big-score-vp" id="milton-imp-ew">0</div>
-              <div class="big-score-sub">IMP</div>
-            </div>
-          </div>
-          <div class="imp-diff-line" id="milton-diff-line">Saldo: 0 IMP</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header-row">
-          <h2>Rozdania</h2>
-          <p class="muted">Wpisz PC pary NS, kontrakt i wynik. Założenia i rozdajacy z numeru pudełka. Oczekiwany zapis liczony jest dla NS wg założeń rozdania.</p>
-        </div>
-        <div class="table-wrap">
-          <table class="results-table milton-table" id="milton-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Zał.</th>
-                <th>Rozd.</th>
-                <th>PC NS</th>
-                <th>Oczekiwany (NS)</th>
-                <th>Kontrakt</th>
-                <th>Zapis NS</th>
-                <th>Różnica</th>
-                <th>IMP NS</th>
-                <th>IMP EW</th>
-              </tr>
-            </thead>
-            <tbody id="milton-tbody"></tbody>
-          </table>
-        </div>
-        <details class="ref-details">
-          <summary>Tabela miltonowa (oczekiwany zapis)</summary>
-          <div class="ref-tables">
-            <div>
-              <table class="ref-table">
-                <thead><tr><th>PC</th><th>Przed partią</th><th>Po partii</th></tr></thead>
-                <tbody id="milton-ref-body"></tbody>
-              </table>
-            </div>
-            <p class="muted ref-note">Tabela wg powszechnie stosowanego zapisu miltonowego (20–40 PC). „Po partii” = strona NS w założeniach.</p>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <dialog id="qr-dialog" class="modal">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h2 id="qr-title">Kod meczu</h2>
-          <button id="qr-close" class="btn btn-ghost">Zamknij</button>
-        </div>
-        <p class="muted" id="qr-desc"></p>
-        <div id="qr-visual" class="qr-visual"></div>
-        <div class="modal-actions">
-          <button id="qr-copy" class="btn">Kopiuj kod</button>
-          <button id="qr-download" class="btn">Pobierz JSON</button>
-        </div>
-        <textarea id="qr-text" class="export-text qr-text" readonly></textarea>
-      </div>
-    </dialog>
-
-    <dialog id="scan-dialog" class="modal">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h2 id="scan-title">Dołącz / import</h2>
-          <button id="scan-close" class="btn btn-ghost">Zamknij</button>
-        </div>
-        <p class="muted" id="scan-desc">Zeskanuj kod QR lub wklej kod JSON poniżej.</p>
-        <div class="scan-video-wrap">
-          <video id="scan-video" autoplay playsinline muted></video>
-          <canvas id="scan-canvas" class="scan-canvas"></canvas>
-        </div>
-        <div class="modal-actions">
-          <button id="scan-start" class="btn">Uruchom kamerę</button>
-          <button id="scan-stop" class="btn btn-ghost">Stop</button>
-          <label class="btn file-btn">Wczytaj plik JSON<input id="scan-file" type="file" accept="application/json,.json,.txt"></label>
-        </div>
-        <label class="field-label">Kod / JSON
-          <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..."></textarea>
-        </label>
-        <div class="modal-actions">
-          <button id="scan-apply" class="btn btn-primary">Zastosuj</button>
-        </div>
-        <p class="muted" id="scan-status"></p>
-      </div>
-    </dialog>
-
-    <dialog id="export-dialog" class="modal">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h2>Eksport / udostępnij</h2>
-          <button id="export-close" class="btn btn-ghost">Zamknij</button>
-        </div>
-        <p class="muted" id="export-desc">Udostępnij wynik przez WhatsApp/e-mail albo pobierz plik.</p>
-        <div class="modal-actions">
-          <button id="export-share" class="btn btn-primary">Udostępnij</button>
-          <button id="export-copy" class="btn">Kopiuj tekst</button>
-          <button id="export-csv" class="btn">Pobierz CSV</button>
-        </div>
-        <textarea id="export-text" class="export-text" readonly></textarea>
-      </div>
-    </dialog>
-
-    <dialog id="wizard-dialog" class="modal">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h2 id="wizard-title">Konfiguracja meczu</h2>
-          <button id="wizard-close" class="btn btn-ghost">Anuluj</button>
-        </div>
-        <p class="muted" id="wizard-desc">Skonfiguruj parametry rozgrywki.</p>
-        <div class="entry-form" style="margin-top:10px;">
-          <div id="wizard-step-1">
-            <div id="wizard-dup-group">
-              <div class="setup-row" style="margin-top:10px;">
-                <label class="field-label">Drużyna A
-                  <input id="wizard-team-a" class="input" value="Drużyna A">
-                </label>
-                <label class="field-label">Drużyna B
-                  <input id="wizard-team-b" class="input" value="Drużyna B">
-                </label>
-              </div>
-              <div class="setup-row" style="margin-top:10px;">
-                <label class="field-label" for="wizard-boards">Liczba rozdań
-                  <input id="wizard-boards" class="input input-small" type="number" min="1" max="16" value="8">
-                </label>
-                <label class="field-label" for="wizard-vp-scale">Skala VP
-                  <select id="wizard-vp-scale" class="input input-small">
-                    <option value="20">20 VP</option>
-                    <option value="30">30 VP</option>
-                  </select>
-                </label>
-              </div>
-              <div style="margin-top: 14px; display: none;" class="players-table">
-                <div class="players-title" id="wizard-players-title">Zawodnicy Twojego stołu</div>
-                <div class="players-grid">
-                  <label class="field-label">N<input id="wizard-p-N" class="input" placeholder="Gracz N"></label>
-                  <label class="field-label">S<input id="wizard-p-S" class="input" placeholder="Gracz S"></label>
-                  <label class="field-label">E<input id="wizard-p-E" class="input" placeholder="Gracz E"></label>
-                  <label class="field-label">W<input id="wizard-p-W" class="input" placeholder="Gracz W"></label>
-                </div>
-              </div>
-            </div>
-            <div id="wizard-milton-group" style="display:none;">
-              <div class="setup-row" style="margin-top:10px;">
-                <label class="field-label">Para NS
-                  <input id="wizard-milton-ns" class="input" value="NS">
-                </label>
-                <label class="field-label">Para EW
-                  <input id="wizard-milton-ew" class="input" value="EW">
-                </label>
-              </div>
-              <div class="setup-row" style="margin-top:10px;">
-                <label class="field-label" for="wizard-milton-boards">Liczba rozdań
-                  <input id="wizard-milton-boards" class="input input-small" type="number" min="1" max="16" value="8">
-                </label>
-              </div>
-            </div>
-            <div class="setup-row" style="margin-top:14px;" id="wizard-role-row">
-              <label class="field-label">Rola tego urządzenia
-                <select id="wizard-role" class="input">
-                  <option value="t1">Stół 1 (wpis)</option>
-                  <option value="t2">Stół 2 (wpis)</option>
-                  <option value="captain">Kapitan / Sędzia (wszystkie wyniki)</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-          <div id="wizard-step-2" style="display:none; text-align:center;">
-            <p class="muted" style="margin-bottom: 10px;">Drugi stół musi zeskanować poniższy kod QR, aby dołączyć do meczu jako Stół 2.</p>
-            <div id="wizard-qr-visual" class="qr-visual" style="display:flex; justify-content:center; margin:10px 0;"></div>
-            <textarea id="wizard-qr-text" class="export-text qr-text" readonly style="margin-top:8px; font-size:11px;"></textarea>
-          </div>
-        </div>
-        <div class="modal-actions" style="margin-top: 18px; justify-content: space-between;">
-          <button id="wizard-back" class="btn" style="display:none;">Wstecz</button>
-          <div style="display:flex; gap:8px;">
-            <button id="wizard-next" class="btn btn-primary">Dalej</button>
-            <button id="wizard-submit" class="btn btn-primary" style="display:none;">Rozpocznij mecz</button>
-          </div>
-        </div>
-      </div>
-    </dialog>
-
-    <!-- Score Confirmation Modal -->
-    <dialog id="score-confirmation" class="modal">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h2 id="score-confirm-title">Potwierdzenie zapisu</h2>
-          <button id="score-confirm-close" class="btn btn-ghost">Zamknij</button>
-        </div>
-        <div class="modal-body">
-          <p class="muted" id="score-confirm-board">Rozdanie: 1</p>
-          <div class="entry-form" style="margin:10px 0;">
-            <div class="entry-row">
-              <label class="field-label">Kontrakt
-                <select id="score-confirm-level" class="input">
-                  <option value="">-</option>
-                  <option value="PASS">PASS</option>
-                  <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                  <option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
-                </select>
-              </label>
-              <label class="field-label">Miano
-                <select id="score-confirm-strain" class="input">
-                  <option value="">—</option>
-                  <option value="C">♣ Trefl</option>
-                  <option value="D">♦ Karo</option>
-                  <option value="H">♥ Kier</option>
-                  <option value="S">♠ Pik</option>
-                  <option value="NT">NT</option>
-                </select>
-              </label>
-            </div>
-            <div class="entry-row">
-              <label class="field-label">Kontra
-                <select id="score-confirm-dbl" class="input">
-                  <option value="">—</option>
-                  <option value="X">X</option>
-                  <option value="XX">XX</option>
-                </select>
-              </label>
-              <label class="field-label">Rozgrywał
-                <select id="score-confirm-decl" class="input">
-                  <option value="">—</option>
-                  <option value="N">N</option><option value="E">E</option><option value="S">S</option><option value="W">W</option>
-                </select>
-              </label>
-            </div>
-            <div class="entry-row">
-              <label class="field-label">Wynik
-                <select id="score-confirm-result" class="input">
-                  <option value="">—</option>
-                  <option value="=">=</option>
-                  <option value="+1">+1</option><option value="+2">+2</option><option value="+3">+3</option><option value="+4">+4</option><option value="+5">+5</option><option value="+6">+6</option>
-                  <option value="-1">-1</option><option value="-2">-2</option><option value="-3">-3</option><option value="-4">-4</option><option value="-5">-5</option><option value="-6">-6</option><option value="-7">-7</option><option value="-8">-8</option><option value="-9">-9</option><option value="-10">-10</option><option value="-11">-11</option><option value="-12">-12</option><option value="-13">-13</option>
-                </select>
-              </label>
-            </div>
-          </div>
-          <div class="entry-outcome">
-            <div class="entry-outcome-label">Zapis (NS)</div>
-            <div class="entry-outcome-value" id="score-confirm-score">—</div>
-          </div>
-          <div id="score-confirm-comparison" style="margin-top:10px; display:none;">
-            <p class="muted">Wynik drugiego stołu: <span id="score-confirm-other-score">—</span></p>
-            <p class="muted">Różnica IMP: <span id="score-confirm-imp-diff">—</span></p>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button id="score-confirm-edit" class="btn btn-ghost">Edytuj</button>
-          <button id="score-confirm-confirm" class="btn btn-primary">Potwierdź</button>
-          <button id="score-confirm-next" class="btn">Następne rozdanie</button>
-        </div>
-        <textarea id="score-confirm-qr-text" class="export-text qr-text" readonly style="display:none;"></textarea>
-      </div>
-    </dialog>
-    
-
+    <div class="suit-decoration" aria-hidden="true">
+      <svg viewBox="0 0 320 60" fill="currentColor">
+        <path d="M20 38C8 29 4 22 8 15c3-6 11-7 15-2 4-5 12-4 15 2 4 7 0 14-12 23l-3 3-3-3Z"/>
+        <path d="M95 10 110 32 95 54 80 32Z"/>
+        <path d="M195 14a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm-16 17a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm32 0a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-16 8-10 14h20l-10-14Z"/>
+        <path d="M285 10C270 22 268 34 278 42c6 5 13 4 17-1 4 5 11 6 17 1 10-8 8-20-7-32l-2-2-2 2-7 7-7-7-2-2Zm8 32-4 12h12l-4-12h-4Z"/>
+      </svg>
+    </div>
   </div>
 
-  <script src="qrcode.min.js"></script>
-  <script src="jsqr.js"></script>
   <script src="scoring.js"></script>
-  <script src="home-ux.js"></script>
-  <script src="app.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/home.js"></script>
+  <!-- Service Worker Registration -->
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
     }
   </script>
 </body>

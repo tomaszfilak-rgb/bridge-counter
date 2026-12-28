@@ -345,7 +345,7 @@ body {
 }
 
 /* ==========================================================================
-   Active Duplicate screen (v2/deals-entry.html) – visual design, scoped to .deals-page
+   Active Duplicate screen (deals-entry.html) – visual design, scoped to .deals-page
 ========================================================================== */
 .deals-page {
   --page-bg: #F8F5E9;
@@ -741,7 +741,7 @@ body {
 }
 
 /* ==========================================================================
-   Home screen (v2/index.html) – visual design, scoped to .home-page
+   Home screen (index.html) – visual design, scoped to .home-page
 ========================================================================== */
 .home-page {
   --page-bg: #F8F5E9;
@@ -1092,7 +1092,7 @@ body {
 }
 
 /* ==========================================================================
-    Milton screen (v2/milton.html) – visual design, scoped to .milton-page
+    Milton screen (milton.html) – visual design, scoped to .milton-page
  ========================================================================== */
 .milton-page {
   --page-bg: #F8F5E9;

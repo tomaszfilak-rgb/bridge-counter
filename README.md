@@ -8,13 +8,12 @@ Mobilna, amatorska aplikacja PWA dla znajomych do liczenia wyników w brydżu:
 
 - Działa na telefonie jako **PWA** (mobile-first, „Dodaj do ekranu głównego”) — bez publikacji w App Store / Google Play.
 - **Darmowa i mało obsługowa**: hosting statyczny na **GitHub Pages** (HTTPS), brak własnego serwera, brak opłat.
-- **MVP bez backendu**: brak kont i bazy po stronie serwera. Dane meczu zapisywane lokalnie na urządzeniu w `localStorage` (klucz `bridge-counter-v2`, migracja z `bridge-counter-v1`). IndexedDB pozostaje opcją przyszłościową.
+- **MVP bez backendu**: brak kont i bazy po stronie serwera. Dane meczu zapisywane lokalnie na urządzeniu w `localStorage` (klucz `bridge-counter-v2`; wersja v1 i jej migracja zostały wycofane). IndexedDB pozostaje opcją przyszłościową.
 - Wyniki przetrwają zamknięcie apki i restart telefonu (o ile dane przeglądarki nie zostaną ręcznie wyczyszczone). Dodatkowe zabezpieczenie: eksport/QR.
 - Open source — każdy może skorzystać/uruchomić własną kopię.
 - Użytkownicy wpisują **tylko wyniki** rozdań (bez wpisywania kart).
 - Założenia i rozdajacy wynikają z numeru pudełka z kartami (1–16).
 - Na każdym stole 1 osoba wpisuje wynik na swoim telefonie.
-- Obie osoby są kapitanami swoich stołów; widok kapitana jest dostępny, ale z ostrzeżeniem.
 
 ## Tryby
 
@@ -35,11 +34,8 @@ Mobilna, amatorska aplikacja PWA dla znajomych do liczenia wyników w brydżu:
 
 ## Role i widoczność
 
-- **Stół 1 / Stół 2** — domyślny widok wpisu wyników własnego stołu.
-- **Kapitan** — widok zbiorczy (status rozdań, pełna tabelka, IMP/VP, eksport). Każdy gracz może przełączyć się w tryb kapitana.
-- Ostrzeżenie: przełączenie w tryb kapitana pokazuje komunikat, że może to ujawnić wyniki rozdań z drugiego stołu.
-- Zasada domyślna: osoba wpisująca nie widzi wyników rozdań, które nie były jeszcze wpisane na jej stole ani surowych wyników drugiego stołu dla rozdań niekompletnych.
-- Praktyczny wyjątek: po dobrowolnym przejściu do trybu kapitana (po ostrzeżeniu) użytkownik widzi scalone wyniki.
+- **Stół 1 / Stół 2** — wpis wyników własnego stołu (rola przypisywana przy zakładaniu lub dołączaniu do meczu).
+- Widok kapitana, pełna tabela porównawcza i maskowanie wyników drugiego stołu nie są obecnie dostępne w v2; `match-details.html` pokazuje podsumowanie IMP/VP i status rozdań po imporcie wyników drugiego stołu.
 
 ## Połączenie stołów i przekazanie wyników (MVP: bez backendu)
 
@@ -49,33 +45,32 @@ Wybrany wariant MVP: **QR/kod, bez backendu**.
 2. **Dołączenie**: osoba na stole 2 skanuje QR i dołącza do tego samego meczu jako Stół 2 (ta sama konfiguracja).
 3. **Gra**: oba stoły wpisują wyniki lokalnie na swoich telefonach (auto-zapis).
 4. **Wcześniejsze wyjście**: jeśli jeden stół kończy wcześniej, przekazuje swoje wyniki drugiemu stołowi przez **kod QR / kod tekstowy** (payload z wynikami swojego stołu).
-5. **Scalenie i publikacja**: osoba na drugim stole (po zakończeniu) importuje wyniki pierwszego stołu, przechodzi do widoku kapitana/wyników i publikuje tabelę na **WhatsApp** (lub e-mail/kopiuj/pobierz CSV).
+5. **Scalenie**: osoba na drugim stole (po zakończeniu) importuje wyniki pierwszego stołu w ekranie „Dane meczu” i przegląda podsumowanie IMP/VP oraz status rozdań.
 
 Zasady merge (`F-MERGE-*`) i opcja przyszłościowa auto-sync (`D-9`): [`SPEC.md`](SPEC.md); szczegóły payloadów i kodu: [`docs/architecture.md`](docs/architecture.md).
 
-## Eksport / backup
+## Backup
 
-- Eksport pełnej tabelki wyników (podsumowanie + rozbicie per rozdanie). Wpisu ekstraktu z ekranu wynikowego nie ma już (usunięto z paska górnego); funkcje eksportu pozostają w `app.js` dla przyszłego przeniesienia.
-- Udostępnianie na telefonie: **WhatsApp / e-mail** przez Web Share API.
-- Fallback: kopiuj tekst, pobierz CSV.
-- Eksport/QR służy też jako backup (ochrona przed utratą danych przy problemie z urządzeniem).
+- Kod QR / JSON z wynikami swojego stołu służy jako backup (ochrona przed utratą danych przy problemie z urządzeniem).
+- Eksport tekst/CSV i udostępnianie przez Web Share API z v1 nie są dostępne w v2 (przycisk Eksport na ekranie startowym to placeholder).
 
 ## Architektura (stan obecny)
 
-Statyczna PWA bez buildu i backendu; cała logika w jednym `app.js`. Spis plików, model stanu, scoring, przepływy UI, QR/merge i eksport: [`docs/architecture.md`](docs/architecture.md). Zasady rozwoju i workflow zmian: [`AGENTS.md`](AGENTS.md).
+Statyczna PWA bez buildu i backendu, wielostronicowa (`index.html`, `new-match.html`, `deals-entry.html`, `match-details.html`, `milton.html`), z czystym scoringiem w `scoring.js` i współdzielonym stanem w `js/app.js`. Spis plików, model stanu, scoring, przepływy UI i QR/import: [`docs/architecture.md`](docs/architecture.md). Zasady rozwoju i workflow zmian: [`AGENTS.md`](AGENTS.md).
 
 ## Stan obecny
 
 Zaimplementowane:
-- duplicate 2 stoły / 8 graczy: nawigacja w pasku górnym (**Wpis** / **Wynik** / **Dane meczu**), widoczna przy aktywnym meczu; ekran wpisu (pojedyncze rozdanie, pasek numerów, założenia/rozdający 1–16), ekran wyników (IMP/VP w widoku kapitana + „Pierniczek”), dane meczu (ustawienia, zawodnicy N/S/E/W, QR, reset);
-- widok milton (PC, oczekiwany zapis, IMP, tabela referencyjna);
-- wpis wyniku (PASS/kontrakt/rezultat), auto-save w `localStorage`;
-- role Stół 1 / Stół 2 / Kapitan z ostrzeżeniem i ograniczeniem widoczności;
-- QR dołączenia i przekazania wyników, import/merge LWW po `(matchId, boardNo, tableId)`;
-- eksport tekst/CSV, Web Share API (WhatsApp/e-mail), kopiowanie i pobieranie;
+- ekran startowy z kontynuacją aktywnej gry, nowym meczem Duplicate, nową sesją Milton i dołączaniem do meczu;
+- kreator nowego meczu Duplicate (drużyny, liczba rozdań, skala VP, QR dołączenia);
+- wpis wyniku (PASS/kontrakt/rezultat), podgląd zapisu NS, nawigacja po rozdaniach, auto-save w `localStorage`;
+- widok Milton (PC, oczekiwany zapis, IMP, tabela referencyjna);
+- dane meczu: podsumowanie IMP/VP, zawodnicy obu stołów, status rozdań, QR dołączenia/wyników, import przez kamerę / JSON / plik;
 - PWA (manifest + service worker) na GitHub Pages.
 
-Znane błędy, planowane prace i otwarte zgłoszenia: [`BACKLOG.md`](BACKLOG.md). Podział na moduły i opcjonalny backend to plany, nie stan obecny.
+Nie jest zaimplementowane w v2: eksport tekst/CSV, widok kapitana, pełna tabela porównawcza „Pierniczek” i reset danych.
+
+Znane błędy, planowane prace i otwarte zgłoszenia: [`BACKLOG.md`](BACKLOG.md).
 
 ## Uruchomienie
 
@@ -94,4 +89,4 @@ Regresyjne testy scoringu (IMP, Duplicate, Milton; bez zależności, na czystym 
 node tests/scoring.test.js
 ```
 
-Aktualny wynik: 37 passed, 0 failed.
+Aktualny wynik: 32 passed, 0 failed.
