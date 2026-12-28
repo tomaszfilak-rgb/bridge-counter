@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="match-data-page">
-  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4" y="3" width="13" height="17" rx="2" transform="rotate(-8 4 3)"/>
       <rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 8 4)"/>
@@ -59,14 +59,14 @@
         <button class="icon-btn" id="home-link" type="button" aria-label="Strona główna">
           <svg class="icon"><use href="#i-home"></use></svg>
         </button>
-        <button class="icon-btn" id="entry-link" type="button" aria-label="Wpis wyników">
+        <button class="icon-btn header-back-link" id="entry-link" type="button" aria-label="Wpis wyników">
           <svg class="icon"><use href="#i-chevron-left"></use></svg>
           <span>Wpis</span>
         </button>
       </div>
     </header>
 
-    <main style="display:flex; flex-direction:column; gap:20px;">
+    <main>
       <div class="save-feedback" id="entry-save-feedback" aria-live="polite"></div>
 
       <!-- 1. Match summary card -->
@@ -94,22 +94,22 @@
 
         <div class="big-score" id="big-score-area">
           <div class="big-score-side team-a-color">
-            <div class="big-score-name" id="md-score-name-a" style="font-weight:700; font-size:16px;">Drużyna A</div>
-            <div class="big-score-vp" id="md-vp-a" style="font-size:32px; font-weight:700; color:var(--green);">—</div>
+            <div class="big-score-name" id="md-score-name-a">Drużyna A</div>
+            <div class="big-score-vp" id="md-vp-a">—</div>
             <div class="big-score-sub"><span id="md-imp-a">0</span> IMP</div>
           </div>
-          <div class="big-score-divider" style="border-left:1px solid var(--line); padding-left:16px;">
-            <div class="vp-label" style="font-size:12px; color:var(--muted); text-transform:uppercase;">VP</div>
-            <div class="big-score-boards" style="font-size:13px; font-weight:600;"><span id="md-played-count">0</span> / <span id="md-total-count">8</span> rozdań</div>
+          <div class="big-score-divider">
+            <div class="vp-label">VP</div>
+            <div class="big-score-boards"><span id="md-played-count">0</span> / <span id="md-total-count">8</span> rozdań</div>
           </div>
           <div class="big-score-side team-b-color">
-            <div class="big-score-name" id="md-score-name-b" style="font-weight:700; font-size:16px;">Drużyna B</div>
-            <div class="big-score-vp" id="md-vp-b" style="font-size:32px; font-weight:700; color:var(--green);">—</div>
+            <div class="big-score-name" id="md-score-name-b">Drużyna B</div>
+            <div class="big-score-vp" id="md-vp-b">—</div>
             <div class="big-score-sub"><span id="md-imp-b">0</span> IMP</div>
           </div>
         </div>
 
-        <div class="imp-diff-line" id="md-diff-line" style="text-align:center; font-weight:600; color:var(--muted); margin-top:8px;">Różnica: 0 IMP</div>
+        <div class="imp-diff-line" id="md-diff-line">Różnica: 0 IMP</div>
       </section>
 
       <!-- 2. Players card -->
@@ -122,20 +122,20 @@
             <span class="team-tag ns">NS: <span id="players-md-t1-ns-team">Drużyna A</span></span>
             <span class="team-tag ew">EW: <span id="players-md-t1-ew-team">Drużyna B</span></span>
           </div>
-          <div class="players-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px;">
+          <div class="players-grid">
             <label class="field-label">N (NS)<input id="md-p-t1-N" class="input" placeholder="N"></label>
             <label class="field-label">S (NS)<input id="md-p-t1-S" class="input" placeholder="S"></label>
             <label class="field-label">E (EW)<input id="md-p-t1-E" class="input" placeholder="E"></label>
             <label class="field-label">W (EW)<input id="md-p-t1-W" class="input" placeholder="W"></label>
           </div>
         </div>
-        <div class="players-table" id="players-md-t2-box" style="margin-top:24px;">
+        <div class="players-table" id="players-md-t2-box">
           <div class="players-team-head team-ns">
             <span>Stół 2</span>
             <span class="team-tag ns">NS: <span id="players-md-t2-ns-team">Drużyna B</span></span>
             <span class="team-tag ew">EW: <span id="players-md-t2-ew-team">Drużyna A</span></span>
           </div>
-          <div class="players-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px;">
+          <div class="players-grid">
             <label class="field-label">N (NS)<input id="md-p-t2-N" class="input" placeholder="N"></label>
             <label class="field-label">S (NS)<input id="md-p-t2-S" class="input" placeholder="S"></label>
             <label class="field-label">E (EW)<input id="md-p-t2-E" class="input" placeholder="E"></label>
@@ -148,7 +148,7 @@
       <section class="card deals-table-card">
         <h2>Rozdania</h2>
         <p class="muted pale-green-subtitle">Wyniki rozdań na obu stołach oraz różnica IMP.</p>
-        <div id="md-board-status-table" style="margin-top:12px; overflow-x:auto;;">
+        <div id="md-board-status-table" class="board-status-scroll">
           <!-- Rendered by JS -->
         </div>
       </section>
@@ -156,33 +156,33 @@
       <!-- 4. Bottom action buttons card -->
       <section class="card bottom-actions-card">
         <h2>Wymiana wyników i dołączenie</h2>
-        <div class="modal-actions" style="display:flex; flex-direction:column; gap:12px;">
-          <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+        <div class="modal-actions exchange-actions">
+          <div class="exchange-buttons">
             <button id="md-btn-share-our-qr" class="action-btn">
-              <svg class="icon" style="width:20px; height:20px; margin-right:8px; margin-left:0;"><use href="#i-qr"></use></svg>
+              <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
               Udostępnij QR wyników
-              <svg class="icon" style="width:16px; height:16px; margin-left:auto;"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
             <button id="md-btn-join-qr" class="action-btn">
-              <svg class="icon" style="width:20px; height:20px; margin-right:8px; margin-left:0;"><use href="#i-qr"></use></svg>
+              <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
               Pokaż QR dołączenia
-              <svg class="icon" style="width:16px; height:16px; margin-left:auto;"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
             <button id="md-btn-import-qr" class="action-btn">
-              <svg class="icon" style="width:20px; height:20px; margin-right:8px; margin-left:0;"><use href="#i-qr"></use></svg>
+              <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
               Importuj QR wyników drugiego stołu
-              <svg class="icon" style="width:16px; height:16px; margin-left:auto;"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
             <button id="md-btn-share-whatsapp" class="action-btn">
-              <svg class="icon" style="width:20px; height:20px; margin-right:8px; margin-left:0;"><use href="#i-share"></use></svg>
+              <svg class="icon exchange-icon"><use href="#i-share"></use></svg>
               Udostępnij wyniki meczu
-              <svg class="icon" style="width:16px; height:16px; margin-left:auto;"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
             </button>
           </div>
         </div>
-        <div id="md-qr-visual" class="qr-visual" style="margin:12px 0; min-height:80px; text-align:center;"></div>
-        <textarea id="md-qr-text" class="export-text qr-text" readonly style="font-size:11px; margin-top:8px; width:100%; height:80px; display:none;"></textarea>
-        <div id="md-import-status" class="muted" style="margin-top:8px;"></div>
+        <div id="md-qr-visual" class="qr-visual"></div>
+        <textarea id="md-qr-text" class="export-text qr-text" readonly></textarea>
+        <div id="md-import-status" class="muted"></div>
       </section>
     </main>
   </div>
