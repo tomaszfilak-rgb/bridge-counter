@@ -812,6 +812,8 @@ body {
 
 /* Deep forest-green header */
 .home-page .header {
+  position: relative;
+  z-index: 10;
   margin-bottom: 0;
   padding: 10px 12px;
   gap: 10px;
