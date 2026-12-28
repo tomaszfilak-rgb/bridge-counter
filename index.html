@@ -121,6 +121,7 @@
     </div>
 
     <section class="duplicate-guide" aria-labelledby="duplicate-guide-title">
+      <img class="duplicate-guide-illustration" src="duplicate_guide.png" alt="Schemat meczu duplicate na dwóch stołach" loading="lazy">
       <header class="duplicate-guide-header">
         <p class="duplicate-guide-kicker">Duplicate</p>
         <h2 id="duplicate-guide-title">Jak działa mecz na dwóch stołach?</h2>
@@ -250,6 +251,19 @@
         <button id="scan-apply" class="btn btn-primary" type="button">Dołącz</button>
       </div>
       <p class="muted" id="scan-status"></p>
+    </div>
+  </dialog>
+
+  <dialog id="new-game-warning" class="entry-confirm-dialog">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="new-game-warning-title">Uwaga: utrata danych</h2>
+      </div>
+      <p class="muted" id="new-game-warning-message"></p>
+      <div class="modal-actions">
+        <button id="new-game-abort" class="btn btn-primary" type="button" autofocus>Anuluj</button>
+        <button id="new-game-proceed" class="btn btn-ghost" type="button">Rozpocznij nową grę</button>
+      </div>
     </div>
   </dialog>
 

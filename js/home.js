@@ -52,6 +52,37 @@ function renderHome() {
   }
 }
 
+let pendingNewGameAction = null;
+
+function closeNewGameWarning() {
+  const dlg = document.getElementById('new-game-warning');
+  pendingNewGameAction = null;
+  if (dlg && dlg.open && dlg.close) dlg.close();
+  else if (dlg) dlg.removeAttribute('open');
+}
+
+function confirmNewGame(mode, action) {
+  const dlg = document.getElementById('new-game-warning');
+  if (!(state.matchId && state.createdAt) || !dlg) {
+    action();
+    return;
+  }
+
+  const title = document.getElementById('new-game-warning-title');
+  const message = document.getElementById('new-game-warning-message');
+  if (title) title.textContent = mode === 'milton' ? 'Nowa sesja Milton — uwaga' : 'Nowy mecz Duplicate — uwaga';
+  if (message) {
+    message.textContent = mode === 'milton'
+      ? 'Rozpoczęcie nowej sesji Milton usunie zapisane rozdania i wyniki poprzedniej sesji na tym urządzeniu. Czy chcesz kontynuować, czy anulować?'
+      : 'Rozpoczęcie nowego meczu Duplicate usunie zapisane rozdania, wyniki i ustawienia poprzedniej gry na tym urządzeniu. Czy chcesz kontynuować, czy anulować?';
+  }
+
+  pendingNewGameAction = action;
+  if (!dlg.open) {
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+}
+
 function bindHomeEvents() {
   const exportBtn = document.getElementById('btn-export');
   if (exportBtn) {
@@ -60,13 +91,28 @@ function bindHomeEvents() {
     });
   }
 
-  const startDuplicate = () => {
+  const warningDlg = document.getElementById('new-game-warning');
+  if (warningDlg) {
+    const abortBtn = document.getElementById('new-game-abort');
+    const proceedBtn = document.getElementById('new-game-proceed');
+    if (abortBtn) abortBtn.addEventListener('click', closeNewGameWarning);
+    if (proceedBtn) {
+      proceedBtn.addEventListener('click', () => {
+        const action = pendingNewGameAction;
+        closeNewGameWarning();
+        if (action) action();
+      });
+    }
+    warningDlg.addEventListener('close', () => { pendingNewGameAction = null; });
+  }
+
+  const startDuplicate = () => confirmNewGame('duplicate', () => {
     state.ui = state.ui || {};
     state.ui.lastActiveMode = 'duplicate';
     state.mode = 'duplicate';
     saveState();
     window.location.href = 'new-match.html';
-  };
+  });
 
   for (const id of ['btn-new-dup', 'btn-start-dup']) {
     const btn = document.getElementById(id);
@@ -88,10 +134,10 @@ function bindHomeEvents() {
   for (const id of ['btn-new-milton', 'btn-start-milton']) {
     const btn = document.getElementById(id);
     if (btn) {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', () => confirmNewGame('milton', () => {
         startNewMiltonSession();
         window.location.href = 'milton.html';
-      });
+      }));
     }
   }
 

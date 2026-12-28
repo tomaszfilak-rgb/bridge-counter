@@ -1078,6 +1078,14 @@ body {
   box-shadow: var(--page-shadow);
   max-width: 920px;
 }
+.home-page .duplicate-guide-illustration {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 0 auto 16px;
+  border-radius: 12px;
+}
 .home-page .duplicate-guide-header {
   margin: 0 0 16px;
   text-align: center;
