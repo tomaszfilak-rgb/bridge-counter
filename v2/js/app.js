@@ -315,7 +315,7 @@ function startNewMatch(options = {}) {
   state = defaultState();
   state.deviceId = deviceId;
   state.role = role;
-  if (!state.matchId) state.matchId = uid('m');
+  state.matchId = options.matchId || uid('m');
   if (options.boardsCount) {
     state.duplicate.boardsCount = clampInt(options.boardsCount, 1, 16, 8);
   }

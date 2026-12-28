@@ -1,5 +1,7 @@
 /* Bridge Counter V2 – New match page functionality */
 
+let wizardMatchId = null;
+
 document.addEventListener('DOMContentLoaded', () => {
   initNewMatch();
 });
@@ -70,7 +72,9 @@ function applyNewMatchConfig() {
   const boardsCount = Number.isFinite(boardsNum) && boardsNum > 0 ? clampInt(boardsNum, 1, 16, 8) : 8;
   const vpScale = Number(el('new-vp-scale').value) || 20;
 
-  startNewMatch({ role: 't1', teamA, teamB, boardsCount });
+  // Reuse the match ID shown in the join QR when the wizard is submitted.
+  startNewMatch({ role: 't1', teamA, teamB, boardsCount, matchId: wizardMatchId });
+  wizardMatchId = state.matchId;
   state.duplicate.vpScale = vpScale;
   state.mode = 'duplicate';
   state.ui = state.ui || {};
