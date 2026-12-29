@@ -1,0 +1,12 @@
+{
+  "name": "bridge-counter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bridge Counter - static PWA",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

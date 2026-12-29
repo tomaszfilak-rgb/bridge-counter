@@ -1,2 +1,5 @@
 # Machine-specific local development environment configuration (never commit)
 .opencode/local-environment.md
+node_modules/
+test-results/
+playwright-report/

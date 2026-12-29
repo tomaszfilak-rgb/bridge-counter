@@ -90,3 +90,9 @@ node tests/scoring.test.js
 ```
 
 Aktualny wynik: 32 passed, 0 failed.
+
+Testy E2E (symulacja 2 urządzeń przez dwa konteksty Playwright; wymaga `.opencode/local-environment.md` z włączonym testowaniem przeglądarkowym):
+
+```bash
+npm run test:e2e
+```

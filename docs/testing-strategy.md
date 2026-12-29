@@ -17,4 +17,4 @@
 | `js/home.js` / `js/new-match.js` | check changed file(s); all 4 if shared state/payload touched |
 | `service-worker.js` / manifest/PWA | check SW; verify cache assets; bump `CACHE` on asset changes; offline smoke only if enabled |
 | Camera/file/real DOM | Node-test parsing/logic only; real browser smoke only if enabled |
-**Rule:** smallest relevant set; if unsure or touching shared scoring/state/payload/migration, run all 4. No browser E2E tooling; add small Node `assert` tests for deterministic bugs.
+**Rule:** smallest relevant set; if unsure or touching shared scoring/state/payload/migration, run all 4. Browser E2E (np. symulacja 2 urządzeń) jest możliwe lokalnie przez Playwright, gdy `.opencode/local-environment.md` to pozwala; bez tego pliku zawsze obowiązuje reguła Node-only.
