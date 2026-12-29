@@ -242,6 +242,15 @@ function renderMatchQr(kind = 'results') {
 /* ---------- Overview Calculation ---------- */
 function renderOverview() {
   const d = state.duplicate;
+
+  // Update match name display
+  const nameDisplay = el('match-name-display');
+  if (state.matchId) {
+    nameDisplay.textContent = `${d.teamA || t('common.teamA')} vs ${d.teamB || t('common.teamB')}`;
+  } else {
+    nameDisplay.textContent = t('match.noActive');
+  }
+
   const nameA = el('md-score-name-a');
   const nameB = el('md-score-name-b');
   if (nameA) nameA.textContent = d.teamA || t('common.teamA');
