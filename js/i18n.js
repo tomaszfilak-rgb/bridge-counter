@@ -459,7 +459,12 @@ const I18N = {
     'scan.errorPrefix': 'Error: {message}',
     'scan.joined': 'Joined match {id} as Table 2.',
   }
-};
+    'save.error.quotaspace': 'Not enough storage space to save data.',
+    'save.error.security': 'Cannot save data: localStorage is blocked.',
+    'save.error.generic': 'Failed to save data.',
+    'load.recovery': 'Data recovered from backup.',
+    'load.failure': 'Could not recover data, starting fresh.',
+
 
 function getLang() {
   const lang = state && state.ui && state.ui.lang;

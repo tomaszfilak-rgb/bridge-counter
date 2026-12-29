@@ -2,6 +2,7 @@
 
 /* ---------- State ---------- */
 const STORAGE_KEY = 'bridge-counter-v2';
+const STORAGE_KEY_BACKUP = 'bridge-counter-v2-backup';
 function uid(prefix = 'm') { return prefix + '-' + Math.random().toString(36).slice(2, 8) + '-' + Date.now().toString(36).slice(-4); }
 
 const defaultState = () => ({
@@ -52,6 +53,7 @@ function normalizeBoards(boards) {
 }
 
 function loadState() {
+  // Try main key first
   try {
     let raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -75,8 +77,40 @@ function loadState() {
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
     if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
     if (!['pl', 'en'].includes(merged.ui.lang)) merged.ui.lang = 'pl';
+    // Store backup on successful load of main key
+    try {
+      localStorage.setItem(STORAGE_KEY_BACKUP, raw);
+    } catch {}
     return merged;
-  } catch {
+  } catch (e) {
+    // Main key failed - try backup
+    try {
+      const backupRaw = localStorage.getItem(STORAGE_KEY_BACKUP);
+      if (backupRaw) {
+        const s = JSON.parse(backupRaw);
+        const hadCreatedAt = !!(s && s.createdAt);
+        const merged = mergeDeep(defaultState(), s);
+        if (!merged.deviceId) merged.deviceId = uid('d');
+        if (!merged.matchId) merged.matchId = uid('m');
+        if (!hadCreatedAt) merged.createdAt = null;
+        if (!['t1', 't2', 'captain'].includes(merged.role)) merged.role = 't1';
+        if (!merged.duplicate.players) merged.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
+        merged.duplicate.players.t1 = normalizePlayers(merged.duplicate.players.t1);
+        merged.duplicate.players.t2 = normalizePlayers(merged.duplicate.players.t2);
+        merged.duplicate.boards = normalizeBoards(merged.duplicate.boards);
+        if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
+        merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
+        if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
+        if (!['pl', 'en'].includes(merged.ui.lang)) merged.ui.lang = 'pl';
+        // Show recovery message
+        try { showLoadRecoveryMessage(true); } catch {}
+        return merged;
+      }
+    } catch {
+      // Backup also failed
+    }
+    // Both failed - show message and return fresh state
+    try { showLoadRecoveryMessage(false); } catch {}
     const fresh = defaultState();
     fresh.createdAt = null;
     fresh.matchId = null;
@@ -84,7 +118,26 @@ function loadState() {
   }
 }
 
-function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function saveState() {
+  try {
+    // Step 3: Before overwriting, keep backup of last good copy
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const current = JSON.parse(raw);
+        localStorage.setItem(STORAGE_KEY_BACKUP, JSON.stringify(current));
+      } catch {
+        // Main key has corrupted JSON, proceed anyway
+      }
+    }
+    // Save new state
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    // Save failed - QuotaExceededError, SecurityError, or other
+    return false;
+  }
+}
 
 let state = loadState();
 function mergeDeep(base, over) {
