@@ -360,10 +360,10 @@ function renderBoardStatusTable() {
     <thead>
       <tr>
         <th scope="col">${esc(t('common.dealer'))}</th>
-        <th scope="col">${esc(t('match.table1'))} <span class="results-team-name">(${esc(teamA)} NS / ${esc(teamB)} EW)</span></th>
-        <th scope="col">${esc(t('match.table2'))} <span class="results-team-name">(${esc(teamB)} NS / ${esc(teamA)} EW)</span></th>
-        <th class="team-a-imp" scope="col">${esc(teamA)} IMP</th>
-        <th class="team-b-imp" scope="col">${esc(teamB)} IMP</th>
+  <th scope="col">${esc(t('match.table1'))} (${esc(teamA)} NS / ${esc(teamB)} EW)</th>
+  <th scope="col">${esc(t('match.table2'))} (${esc(teamB)} NS / ${esc(teamA)} EW)</th>
+        <th class="team-a-imp" scope="col">A IMP</th>
+        <th class="team-b-imp" scope="col">B IMP</th>
       </tr>
     </thead>
     <tbody>`;
