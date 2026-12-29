@@ -57,10 +57,17 @@ function loadState() {
   try {
     let raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const fresh = defaultState();
-      fresh.createdAt = null; // no match exists until one is created
-      fresh.matchId = null; // no active match until one is created
-      return fresh;
+      // Try fallback to backup if main key is empty
+      const backupRaw = localStorage.getItem(STORAGE_KEY_BACKUP);
+      if (backupRaw) {
+        raw = backupRaw;
+        try { showLoadRecoveryMessage(true); } catch {}
+      } else {
+        const fresh = defaultState();
+        fresh.createdAt = null; // no match exists until one is created
+        fresh.matchId = null; // no active match until one is created
+        return fresh;
+      }
     }
     const s = JSON.parse(raw);
     const hadCreatedAt = !!(s && s.createdAt);
@@ -135,6 +142,18 @@ function saveState() {
     return true;
   } catch (e) {
     // Save failed - QuotaExceededError, SecurityError, or other
+    let errKey = 'save.error.generic';
+    if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
+      errKey = 'save.error.quotaspace';
+    } else if (e && (e.name === 'SecurityError' || e.code === 18)) {
+      errKey = 'save.error.security';
+    }
+    const lang = getLang();
+    const dict = I18N[lang] || I18N.pl;
+    const msg = dict[errKey] || 'Failed to save data.';
+    try {
+      showSaveFeedback(msg);
+    } catch {}
     return false;
   }
 }
