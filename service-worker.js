@@ -18,7 +18,7 @@ const ASSETS = [
   './js/qrcode.min.js',
   './js/jsqr.js',
   './manifest.json',
-  './icon.svg'
+  './icon.png'
 ];
 
 self.addEventListener('install', e => {

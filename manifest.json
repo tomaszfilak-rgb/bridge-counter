@@ -8,6 +8,6 @@
   "theme_color": "#075B3C",
   "lang": "pl",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon.png", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
