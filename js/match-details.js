@@ -433,27 +433,8 @@ function applyResultsPayload(payload) {
   if (payload.matchId !== state.matchId) {
     if (!confirm('ID meczu w kodzie różni się od bieżącego. Zaimportować mimo to?')) return;
   }
-  const tableId = payload.tableId === 't2' ? 't2' : 't1';
-  for (const r of payload.results) {
-    const b = Number(r.board);
-    if (!Number.isFinite(b)) continue;
-    ensureBoardEntry(b);
-    state.duplicate.boards[b][tableId] = {
-      level: r.contract.level || '',
-      strain: r.contract.strain || '',
-      dbl: r.contract.dbl || '',
-      decl: r.contract.decl || '',
-      result: r.contract.result || '',
-      updatedAt: r.contract.updatedAt || new Date().toISOString(),
-      deviceId: r.contract.deviceId || null
-    };
-  }
-  saveState();
-  renderOverview();
-  renderBoardStatusTable();
-  // Show import results summary modal instead of immediate close
+  // Just verify payload and show import results summary modal without modifying state yet
   el('scan-status').textContent = '';
   showImportResultsSummary(payload);
-  // Close scan after a delay
   setTimeout(closeScan, 800);
 }
