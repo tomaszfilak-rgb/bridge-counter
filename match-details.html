@@ -183,6 +183,60 @@
         <div id="md-qr-visual" class="qr-visual"></div>
         <textarea id="md-qr-text" class="export-text qr-text" readonly></textarea>
         <div id="md-import-status" class="muted"></div>
+      <!-- Modal: Import Results Summary -->
+      <section class="card" id="import-results-summary" hidden>
+        <h2 data-i18n="import.results.summary.status">Podsumowanie importu</h2>
+        
+        <!-- Status tiles 2x2 -->
+        <div class="status-tiles" id="import-status-tiles">
+          <!-- Wypełniane przez JS -->
+        </div>
+        
+        <!-- Deals list -->
+        <section class="card" id="import-deals-card" hidden>
+          <h3 data-i18n="import.results.summary.deals">Status rozdań</h3>
+          <div class="deals-grid" id="import-deals-grid">
+            <!-- Wypełniane przez JS -->
+          </div>
+        </section>
+        
+        <!-- Legend -->
+        <section class="card" id="import-legend-card">
+          <h3 data-i18n="import.results.summary.legend">Legenda</h3>
+          <div class="legend-grid">
+            <div class="legend-item" data-status="already-saved">
+              <span data-i18n="import.results.summary.status.already">✓ Już zapisane</span>
+              <span data-i18n="import.results.summary.status.already.desc">Szary</span>
+            </div>
+            <div class="legend-item" data-status="new">
+              <span data-i18n="import.results.summary.status.new">↓ Nowe</span>
+              <span data-i18n="import.results.summary.status.new.desc">Zielony</span>
+            </div>
+            <div class="legend-item" data-status="conflict">
+              <span data-i18n="import.results.summary.status.conflict">! Konflikt</span>
+              <span data-i18n="import.results.summary.status.conflict.desc">Czerwony</span>
+            </div>
+            <div class="legend-item" data-status="waiting">
+              <span data-i18n="import.results.summary.status.waiting">⌛ Oczekiwanie</span>
+              <span data-i18n="import.results.summary.status.waiting.desc">Szary</span>
+            </div>
+          </div>
+        </section>
+        
+        <!-- Warning -->
+        <section class="card" id="import-warning-card">
+          <p data-i18n="import.results.summary.warning">Zapisz paczkę doda nowe wyniki i nadpisze wyniki oznaczone konfliktem. Rozdania oczekujące pozostaną bez zmian.</p>
+        </section>
+        
+        <!-- Buttons -->
+        <section class="card bottom-actions-card">
+          <div class="modal-actions">
+            <button id="import-save-package" class="btn btn-primary" data-i18n="import.results.summary.save">Zapisz całą paczkę</button>
+            <button id="import-cancel" class="btn btn-ghost" data-i18n="import.results.summary.cancel">Anuluj</button>
+          </div>
+        </section>
+      </section>
+
       </section>
     </main>
   </div>

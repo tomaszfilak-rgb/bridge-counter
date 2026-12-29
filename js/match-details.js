@@ -451,6 +451,9 @@ function applyResultsPayload(payload) {
   saveState();
   renderOverview();
   renderBoardStatusTable();
-  el('scan-status').textContent = t('match.importSuccess', { table: tableId === 't1' ? '1' : '2' });
+  // Show import results summary modal instead of immediate close
+  el('scan-status').textContent = '';
+  showImportResultsSummary(payload);
+  // Close scan after a delay
   setTimeout(closeScan, 800);
 }
