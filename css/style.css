@@ -96,7 +96,7 @@ body {
 .header-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
 .brand-mark { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; background: rgba(231, 240, 216, 0.15); color: #E7F0D8; display: flex; align-items: center; justify-content: center; }
-.brand-mark .icon { width: 28px; height: 28px; }
+.brand-mark .icon { width: 31px; height: 31px; }
 
 .brand-text { min-width: 0; }
 .brand-text h1 { margin: 0; font-size: 20px; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -426,7 +426,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.deals-page .brand-mark .icon { width: 28px; height: 28px; }
+.deals-page .brand-mark .icon { width: 31px; height: 31px; }
 
 .deals-page .brand-text { min-width: 0; }
 .deals-page .brand-text h1 {
@@ -832,7 +832,7 @@ body {
   color: var(--page-soft);
   display: flex; align-items: center; justify-content: center;
 }
-.home-page .brand-mark .icon { width: 31px; height: 31px; }
+.home-page .brand-mark .icon { width: 34px; height: 34px; }
 .home-page .brand-text { min-width: 0; }
 .home-page .brand-eyebrow {
   margin: 0 0 1px;
@@ -1392,7 +1392,7 @@ body {
   .header { padding: 12px 12px; gap: 10px; }
   .header-main { gap: 8px; }
   .brand-mark { width: 34px; height: 34px; }
-  .brand-mark .icon { width: 23px; height: 23px; }
+  .brand-mark .icon { width: 25px; height: 25px; }
   .brand-text h1 { font-size: 17px; }
   .brand-text .e { font-size: 9px; }
   .header-actions .icon-btn { width: 32px; height: 32px; }
@@ -1475,7 +1475,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.new-match-page .brand-mark .icon { width: 28px; height: 28px; }
+.new-match-page .brand-mark .icon { width: 31px; height: 31px; }
 .new-match-page .brand-text { min-width: 0; }
 .new-match-page .brand-text h1 {
   margin: 0;
@@ -1587,7 +1587,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.milton-page .brand-mark .icon { width: 28px; height: 28px; }
+.milton-page .brand-mark .icon { width: 31px; height: 31px; }
 .milton-page .brand-text { min-width: 0; }
 .milton-page .brand-text h1 {
   margin: 0;
@@ -1945,7 +1945,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.match-data-page .brand-mark .icon { width: 28px; height: 28px; }
+.match-data-page .brand-mark .icon { width: 31px; height: 31px; }
 .match-data-page .brand-text { min-width: 0; }
 .match-data-page .brand-text h1 {
   margin: 0;
