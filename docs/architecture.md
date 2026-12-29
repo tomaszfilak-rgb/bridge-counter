@@ -22,6 +22,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `css/style.css` | Style mobile-first i tokeny v2 jako custom properties w `:root` (forest green `#075B3C`, deep green `#06452F`, light green `#E7F0D8`, warm cream `#F8F5E9`, card `#FFFDF6`, tekst `#202522`/`#62645F`); style per-strona (`.home-page`, `.deals-page`, `.milton-page`, `.match-data-page`, `.new-match-page`), style współdzielone (`.card`, `.btn`, `.btn-primary`, `.btn-ghost`, `.input`), karty (wspólna reguła), header, badge’e, dialogi, dekoracja kart. |
 | `scoring.js` | Czyste stałe i funkcje scoringu bez zależności od DOM (`VUL_CYCLE`, `DEALER_CYCLE`, `VUL_LABELS`, `VUL_CLASSES`, `getBoardMeta`, `isVulnerable`, `IMP_TABLE`, `impFromDiff`, `VP_TABLE_20`, `vpFromImpDiff`, `scoreContract`, `contractToScore`, `MILTON_TABLE`, `miltonExpected`); UMD eksportuje do globalu lub `module.exports`. |
 | `js/app.js` | Wspólny stan (`defaultState`, `loadState`, `saveState`, `mergeDeep`, `normalizePlayers`), helpery DOM/formatowania, `ensureBoardEntry`, `ensureMiltonBoardEntry`, `emptyContract`, `startNewMatch`, `startNewMiltonSession`, `activeEntryRole`, `showSaveFeedback` oraz wspólny dialog skanera QR (`openScan`, `startScan`, `tickScan`, `applyScanInput`, `applyJoinPayload`, `bindScanDialogEvents`). Ładowany jako pierwszy skrypt aplikacyjny na każdej stronie. |
+| `js/i18n.js` | Tłumaczenia PL/EN (`I18N`, `t(key, vars)`, `setLang`, `applyTranslations`, `initI18n`); teksty interfejsu w HTML przez atrybuty `data-i18n*` (`data-i18n`, `data-i18n-html`, `data-i18n-placeholder`, `data-i18n-title`, `data-i18n-aria-label`, `data-i18n-value`, `data-i18n-document-title`), w JS przez `t()`. Język zapisywany w `state.ui.lang`. |
 | `js/home.js` | Renderowanie i zdarzenia ekranu startowego (`renderHome`, `bindHomeEvents`, `onJoinApplied`). |
 | `js/new-match.js` | Dwukrokowy kreator meczu, `buildJoinPayload`, `renderQrTo`. |
 | `js/deals-entry.js` | Renderowanie i zdarzenia ekranu wpisu (`initDealsEntry`, `populateForm`, `readEntryFormToState`, `updateScorePreview`). |
@@ -56,7 +57,7 @@ Kształt stanu (`defaultState()` w `js/app.js`):
   captainUnlocked: false,
   matchId: 'm-...' | null,
   createdAt: ISO | null,
-  ui: { dupSubtab: 'entry', currentBoard: 1..16, onboarded: false, matchDataVisible: false, lastEntryBoard: 1, lastActiveMode?: 'duplicate' | 'milton' },
+  ui: { dupSubtab: 'entry', currentBoard: 1..16, onboarded: false, matchDataVisible: false, lastEntryBoard: 1, lastActiveMode?: 'duplicate' | 'milton', lang: 'pl' | 'en' },
   duplicate: {
     teamA, teamB, boardsCount (1..16), vpScale (20 | 30),
     players: { t1: {N,S,E,W}, t2: {N,S,E,W} },
@@ -87,6 +88,7 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 - **State-driven, multi-page**: wspólny moduł `js/app.js` inicjalizuje `state` z `localStorage` na każdej stronie; strony odpowiadają za renderowanie i zdarzenia swojego ekranu, korzystając ze wspólnych helperów.
 - **Czysty scoring poza DOM**: `scoring.js` (UMD) jest jedynym źródłem reguł scoringu dla przeglądarki i testów Node.
 - **Auto-save po każdej zmianie**: modyfikacja stanu wywołuje `saveState()`, bez przycisku „Zapisz mecz”.
+- **i18n (PL/EN)**: `js/i18n.js` ładuje słowniki PL/EN i tłumaczy DOM przez `data-i18n*`; nowe etykiety i komunikaty dodajemy jako klucze w obu słownikach i używamy `t(key, vars)` w JS (bez hardcoded stringów).
 - **Inline SVG sprite**: ikony zdefiniowane jako `<symbol>` w każdym dokumencie HTML, bez zewnętrznych zasobów ikonowych.
 - **Vendored biblioteki bez buildu**: `qrcode.min.js` i `jsqr.js` ładowane bezpośrednio przez znaczniki `<script>`.
 

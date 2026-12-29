@@ -39,6 +39,18 @@ function normalizePlayers(p) {
   return base;
 }
 
+function normalizeBoards(boards) {
+  const out = {};
+  if (!boards || typeof boards !== 'object' || Array.isArray(boards)) return out;
+  for (const [board, entry] of Object.entries(boards)) {
+    const base = entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {};
+    const t1 = base.t1 && typeof base.t1 === 'object' && !Array.isArray(base.t1) ? base.t1 : emptyContract();
+    const t2 = base.t2 && typeof base.t2 === 'object' && !Array.isArray(base.t2) ? base.t2 : emptyContract();
+    out[board] = { ...base, t1, t2 };
+  }
+  return out;
+}
+
 function loadState() {
   try {
     let raw = localStorage.getItem(STORAGE_KEY);
@@ -58,6 +70,7 @@ function loadState() {
     if (!merged.duplicate.players) merged.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
     merged.duplicate.players.t1 = normalizePlayers(merged.duplicate.players.t1);
     merged.duplicate.players.t2 = normalizePlayers(merged.duplicate.players.t2);
+    merged.duplicate.boards = normalizeBoards(merged.duplicate.boards);
     if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
     if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
@@ -188,6 +201,7 @@ function showSaveFeedback(msg) {
 /* ---------- QR scan / JSON import dialog (shared by Home and Match Details) ---------- */
 let scanStream = null;
 let scanTimer = null;
+let scanMode = 'import';
 
 function encodePayload(payload) { return JSON.stringify(payload); }
 
@@ -202,6 +216,7 @@ function decodePayload(str) {
 }
 
 function openScan(mode = 'import') {
+  scanMode = mode === 'join' ? 'join' : 'import';
   const input = el('scan-input');
   if (!input) return;
   input.value = '';
@@ -298,6 +313,7 @@ function applyScanInput() {
   try {
     const payload = decodePayload(el('scan-input').value);
     if (payload.kind === 'join') {
+      if (scanMode !== 'join') throw new Error(t('scan.wrongMode'));
       applyJoinPayload(payload);
     } else if (payload.kind === 'results') {
       if (typeof applyResultsPayload !== 'function') throw new Error('Import wyników niedostępny na tym ekranie.');

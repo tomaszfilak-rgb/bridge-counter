@@ -83,6 +83,11 @@ test('Kontrakt: rozgrywający EW odwraca znak; PASS = 0; niekompletny = null', (
   assert.equal(scoring.contractToScore(contract('3', 'NT', '', 'N', '9'), 8), 400);
 });
 
+test('Kontrakt: brak wpisu rozdania (t1/t2) daje null zamiast TypeError', () => {
+  assert.equal(scoring.contractToScore(undefined, 1), null);
+  assert.equal(scoring.contractToScore(null, 1), null);
+});
+
 test('VP: remis daje połowę skali; skala 30 i granice tabeli', () => {
   assert.equal(scoring.vpFromImpDiff(0, 8, 20), 10);
   assert.equal(scoring.vpFromImpDiff(0, 8, 30), 15);

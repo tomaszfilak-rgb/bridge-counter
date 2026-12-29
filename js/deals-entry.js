@@ -49,9 +49,16 @@ function updateEntryUI() {
   const meta = getBoardMeta(board);
   const vulLabel = { none: '—', NS: 'NS', EW: 'EW', both: 'obie' }[meta.vulnerability] || '—';
 
-  for (const id of ['match-name']) {
-    const node = document.getElementById(id);
-    if (node) node.textContent = state.matchId ? t('entry.matchLabel', { id: state.matchId }) : t('common.none');
+  const matchNameNode = document.getElementById('match-name');
+  if (matchNameNode) {
+    if (!state.matchId) {
+      matchNameNode.textContent = t('common.none');
+    } else {
+      const d = state.duplicate;
+      const teamA = d.teamA || t('common.teamA');
+      const teamB = d.teamB || t('common.teamB');
+      matchNameNode.textContent = `${teamA}${t('common.vs')}${teamB}`;
+    }
   }
 
   for (const id of ['entry-vul', 'entry-vul-mobile']) {

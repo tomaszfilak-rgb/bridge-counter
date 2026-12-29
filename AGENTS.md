@@ -67,6 +67,8 @@ The work mode (`conservative` or `full`) is an explicit local setting in `.openc
 
 The full UI design system is documented in `docs/ui-design-system.md`. In short: all visual styling comes from `css/style.css` (the single source of truth), using the design tokens defined there. New or modified screens and components must reuse the shared classes and tokens; do not add page-specific style blocks or inline styles.
 
+All user-facing labels and texts (including `aria-label`, placeholders, and messages) must go through `js/i18n.js`: use `data-i18n*` attributes in HTML and `t(key, vars)` in JS, adding both PL and EN entries instead of hardcoded strings.
+
 ## Documentation
 
 - `SPEC.md` describes product requirements and important decisions.

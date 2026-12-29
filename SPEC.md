@@ -126,6 +126,7 @@ Dealer and vulnerability must follow the board number.
 - Calculate each table's NS score using standard bridge scoring.
 - Compare the two table results from the perspective of the same team.
 - Convert the score difference to IMP using the official WBF IMP scale.
+- The result of a single deal is stored as a single final positive value (in IMP units), attributed to the team that achieves the better result in that deal; the other team is recorded as 0.
 - Calculate VP from the total IMP and the number of completed boards, using the existing VP method.
 - Only boards with valid results from both tables count towards the match comparison.
 - A missing result from either table must not be treated as zero.
@@ -145,6 +146,7 @@ Table orientation must remain consistent:
 
 - Convert the difference to IMP using the existing IMP scale.
 - Positive IMP belongs to NS; negative IMP belongs to EW.
+- The result of a single deal is stored as a single final positive value (in IMP units), attributed to the side that achieves the better result in that deal; the other side is recorded as 0.
 - Preserve the existing Milton table and its calculation rules.
 
 ### 5.4 Scoring Invariants

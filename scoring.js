@@ -141,7 +141,7 @@
   }
 
   function contractToScore(c, board) {
-    if (!c.level) return null;
+    if (!c || !c.level) return null;
     if (c.level === 'PASS') return 0;
     if (!c.strain || !c.decl || c.result === '') return null;
     const meta = getBoardMeta(board);
