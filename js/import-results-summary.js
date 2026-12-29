@@ -213,6 +213,8 @@ function handleSavePackage() {
       if (!Number.isFinite(b) || b < 1) continue;
 
       ensureBoardEntry(b);
+      // Ensure clone of board object so modifying sub-properties works safely
+      newBoards[b] = { ...(newBoards[b] || {}) };
 
       const existing = newBoards[b][tableId];
       const scannedLevel = r.contract?.level || '';
@@ -291,16 +293,18 @@ function hideImportResultsSummary() {
 }
 
 /* ---------- Event binding ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  // Bind save button
-  const btnSave = document.getElementById('import-save-package');
-  if (btnSave) {
-    btnSave.addEventListener('click', handleSavePackage);
-  }
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('DOMContentLoaded', () => {
+    // Bind save button
+    const btnSave = document.getElementById('import-save-package');
+    if (btnSave) {
+      btnSave.addEventListener('click', handleSavePackage);
+    }
 
-  // Bind cancel button
-  const btnCancel = document.getElementById('import-cancel');
-  if (btnCancel) {
-    btnCancel.addEventListener('click', handleCancel);
-  }
-});
+    // Bind cancel button
+    const btnCancel = document.getElementById('import-cancel');
+    if (btnCancel) {
+      btnCancel.addEventListener('click', handleCancel);
+    }
+  });
+}
