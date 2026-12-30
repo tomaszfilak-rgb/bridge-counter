@@ -393,7 +393,7 @@ function bindEntryEvents() {
   });
 
   // Choice button groups (delegation)
-  document.querySelectorAll('.choice-group').forEach(group => {
+  document.querySelectorAll('.level-group, .strain-group, .dbl-group, .decl-group').forEach(group => {
     group.addEventListener('click', (e) => {
       const btn = e.target.closest('.choice');
       if (!btn) return;
