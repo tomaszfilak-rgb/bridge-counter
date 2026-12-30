@@ -61,7 +61,7 @@ Run only relevant checks per `docs/testing-strategy.md`:
 2. Inspect and read only files relevant to the task; do not explore the entire repo unnecessarily.
 3. Do not introduce frameworks, dependencies, libraries, backends, or build tools without user approval.
 4. Do not redesign or refactor unrelated functionality; do not update documentation for minor UI changes.
-5. Do not use subagents unless explicitly requested.
+5. Only the `orchestrator` agent may delegate tasks to `@coder`; subagents must never spawn subagents.
 6. Validate JavaScript syntax after changes: `node --check <changed-file.js>`.
 7. Run only relevant tests; clearly state which were performed and which were skipped and why.
 8. All user-facing labels/texts must go through `js/i18n.js`: use `data-i18n*` attributes in HTML and `t(key, vars)` in JS, adding both PL and EN entries.
