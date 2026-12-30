@@ -2168,6 +2168,18 @@ body {
 }
 .match-data-page .exchange-buttons .exchange-icon { width: 20px; height: 20px; margin: 0; }
 .match-data-page .exchange-buttons .exchange-arrow { width: 16px; height: 16px; margin-left: auto; }
+.deals-page .exchange-buttons .action-btn {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-start;
+  gap: 8px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.deals-page .exchange-buttons .exchange-icon { width: 20px; height: 20px; margin: 0; }
+.deals-page .exchange-buttons .exchange-arrow { width: 16px; height: 16px; margin-left: auto; }
 .match-data-page #md-qr-text {
   display: none;
   box-sizing: border-box;
