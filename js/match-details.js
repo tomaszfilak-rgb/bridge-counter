@@ -121,13 +121,19 @@ function buildShareText() {
   const teamA = d.teamA || t('common.teamA');
   const teamB = d.teamB || t('common.teamB');
   const boardsCount = Number(d.boardsCount) || 8;
-  // Build table rows for shared text table format
-  const tableRows = [];
-  let played = 0;  // count boards with results
+  // Build table rows for shared text table format with padded column widths
+  // First pass: collect all cell values to determine max widths per column
+  const columnValues = [[], [], [], [], []];  // 5 columns
   // Header row
-  tableRows.push('Rozd | Stol 1 | Stol 2 | IMP A | Imp B');
+  columnValues[0].push('Rozd');
+  columnValues[1].push('Stol 1');
+  columnValues[2].push('Stol 2');
+  columnValues[3].push('IMP A');
+  columnValues[4].push('Imp B');
   // Vulnerability short labels
   const vulShort = { none: '-', NS: 'NS', EW: 'EW', both: 'both' };
+  // Data rows cell values
+  const dataCells = [];
   for (let b = 1; b <= boardsCount; b++) {
     const c1 = d.boards?.[b]?.t1;
     const c2 = d.boards?.[b]?.t2;
@@ -162,11 +168,44 @@ function buildShareText() {
     }
     const share1 = fmtShareContractShare(c1, b);
     const share2 = fmtShareContractShare(c2, b);
+    // Collect cell values for width calculation
+    columnValues[0].push(firstCol);
+    columnValues[1].push(share1);
+    columnValues[2].push(share2);
+    columnValues[3].push(rowImpA);
+    columnValues[4].push(rowImpB);
     // Row: board+vul/dealer | contract1 | contract2 | IMP A | IMP B
-    tableRows.push(`${firstCol} | ${share1} | ${share2} | ${rowImpA} | ${rowImpB}`);
+    dataCells.push({ firstCol, share1, share2, rowImpA, rowImpB });
   }
-  // Table separator (optional - thin line for readability)
-  const tableSep = '---|---|---|---|---';
+  // Calculate max width for each column (add 2 chars padding)
+  const colWidths = columnValues.map(col => {
+    let maxLen = 0;
+    for (const val of col) {
+      maxLen = Math.max(maxLen, val.length);
+    }
+    return maxLen + 2;  // add small padding
+  });
+  // Second pass: build padded table rows
+  const tableRows = [];
+  // Header row with padding
+  const headerCells = ['Rozd', 'Stol 1', 'Stol 2', 'IMP A', 'Imp B'];
+  const headerRow = headerCells.map((cell, i) => cell.padEnd(colWidths[i])).join(' | ');
+  tableRows.push(headerRow);
+  // Separator row with padded dashes
+  const separatorRow = colWidths.map(w => '-'.repeat(w)).join(' | ');
+  tableRows.push(separatorRow);
+  // Data rows with padded values
+  for (let i = 0; i < dataCells.length; i++) {
+    const row = dataCells[i];
+    const paddedCells = [
+      row.firstCol.padEnd(colWidths[0]),
+      row.share1.padEnd(colWidths[1]),
+      row.share2.padEnd(colWidths[2]),
+      row.rowImpA.toString().padEnd(colWidths[3]),
+      row.rowImpB.toString().padEnd(colWidths[4])
+    ];
+    tableRows.push(paddedCells.join(' | '));
+  }
   // Full shared text: triple backticks wrap everything
   const dLine = d.createdAt ? new Date(d.createdAt) : null;
   const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
@@ -184,16 +223,12 @@ function buildShareText() {
   lines.push(`${t('match.table2')} (${teamA} EW / ${teamB} NS): N: ${p2.N || t('common.none')} S: ${p2.S || t('common.none')} E: ${p2.E || t('common.none')} W: ${p2.W || t('common.none')}`);
   lines.push('');
   lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
-  // Add table header and rows
-  lines.push(tableRows[0]);  // header
-  // Add separator row after header
-  lines.push(tableSep);
-  // Add data rows
+  // Add table header and rows (padded widths)
+  lines.push(tableRows[0]);  // header with padded widths
+  // Add data rows (no separate separator row needed - widths handle it)
   for (let i = 1; i < tableRows.length; i++) {
     lines.push(tableRows[i]);
   }
-  // Add separator after data rows before summary
-  lines.push(tableSep);
   // Summary
   const diff = (impA || 0) - (impB || 0);
   const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
