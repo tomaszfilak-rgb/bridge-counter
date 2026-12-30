@@ -88,6 +88,16 @@ function updateEntryUI() {
 
   populateForm(board);
   updateScorePreview(board);
+
+  // Update saved status badge
+  const savedBadge = document.getElementById('entry-saved-badge');
+  if (savedBadge) {
+    const entry = ensureBoardEntry(board);
+    const c = entry[activeEntryRole()];
+    const isSaved = c && (c.level || c.level === 'PASS');
+    savedBadge.textContent = isSaved ? '✓' : '—';
+    savedBadge.style.color = isSaved ? 'var(--color-forest)' : 'var(--color-muted)';
+  }
 }
 
 /* ---------- Populate form from state ---------- */
@@ -276,6 +286,13 @@ function bindEntryEvents() {
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
       const board = getCurrentBoard();
+      const form = contractFromForm();
+      const entry = ensureBoardEntry(board);
+      const saved = entry[activeEntryRole()];
+      const isPartiallyFilled = form.level && (!saved || saved.level !== form.level);
+      if (isPartiallyFilled && !confirm(t('entry.unsavedWarning') + '\n' + t('entry.saveReminder'))) {
+        return;
+      }
       if (board > 1) {
         readEntryFormToState(board - 1);
       }
@@ -287,6 +304,13 @@ function bindEntryEvents() {
     nextBtn.addEventListener('click', () => {
       const board = getCurrentBoard();
       const maxBoard = Number(state.duplicate.boardsCount) || 1;
+      const form = contractFromForm();
+      const entry = ensureBoardEntry(board);
+      const saved = entry[activeEntryRole()];
+      const isPartiallyFilled = form.level && (!saved || saved.level !== form.level);
+      if (isPartiallyFilled && !confirm(t('entry.unsavedWarning') + '\n' + t('entry.saveReminder'))) {
+        return;
+      }
       if (board < maxBoard) {
         readEntryFormToState(board + 1);
       }

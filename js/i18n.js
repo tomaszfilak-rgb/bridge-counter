@@ -134,6 +134,10 @@ const I18N = {
     'entry.tricksTaken': 'wziął {result}',
     'entry.resultMissing': 'rezultat —',
 
+    'entry.boardSavedStatus': 'Zapisane',
+    'entry.unsavedWarning': 'Masz niezapisany wynik w tym rozdaniu.',
+    'entry.saveReminder': 'Zapisz przed zmianą rozdania lub powrotem.',
+
     'match.pageTitle': 'ePierniczek — Dane meczu',
     'match.title': 'Dane meczu',
     'match.backToEntry': 'Wpis wyników',
@@ -395,6 +399,10 @@ const I18N = {
     'entry.asContract': 'made as contracted',
     'entry.tricksTaken': 'made {result}',
     'entry.resultMissing': 'result —',
+
+    'entry.boardSavedStatus': 'Saved',
+    'entry.unsavedWarning': 'You have an unsaved result in this board.',
+    'entry.saveReminder': 'Save before switching boards or going back.',
 
     'match.pageTitle': 'ePierniczek — Match details',
     'match.title': 'Match details',
