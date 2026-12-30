@@ -2217,10 +2217,16 @@ body {
   background: var(--color-card);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 }
-.deal-status { width: 8px; height: 8px; border-radius: 50%; background: var(--color-muted); }
-.deal-status.status-new { background: var(--color-forest); }
-.deal-status.status-conflict { background: var(--color-conflict); }
+.deal-status {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-muted);
+}
+.deal-status.status-new { color: var(--color-forest); }
+.deal-status.status-conflict { color: var(--color-conflict); }
 .legend-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

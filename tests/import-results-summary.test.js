@@ -151,17 +151,33 @@ test('all five contract fields are compared (level, strain, dbl, decl, result)',
   }
 });
 
-test('deals grid shows only board numbers and statuses (no result details or deltas)', () => {
+test('deals grid shows board numbers with agreed symbols and statuses (no result details or deltas)', () => {
   showImportResultsSummary(samplePayload());
   const html = elements['import-deals-grid'].innerHTML;
   assert.strictEqual((html.match(/class="deal-tile"/g) || []).length, 4);
   for (const forbidden of ['NT', '+1', '-1', 'IMP', 'VP', 'updatedAt', 'deviceId']) {
     assert.ok(!html.includes(forbidden), `deal grid must not show ${forbidden}`);
   }
+  const expectedSymbols = [
+    ['status-already', '✓'],
+    ['status-conflict', '!'],
+    ['status-new', '↓'],
+    ['status-waiting', '⌛']
+  ];
+  expectedSymbols.forEach(([cssClass, symbol], i) => {
+    const board = i + 1;
+    assert.ok(html.includes(`<span class="deal-number">${board}</span>`), `board ${board} number must be shown`);
+    assert.ok(html.includes(`<span class="deal-status ${cssClass}" aria-hidden="true">${symbol}</span>`), `board ${board} must show ${symbol}`);
+  });
   assert.ok(html.includes('aria-label="Rozdanie 1: ✓ Już zapisane"'));
   assert.ok(html.includes('aria-label="Rozdanie 2: ! Konflikt"'));
   assert.ok(html.includes('aria-label="Rozdanie 3: ↓ Nowe"'));
   assert.ok(html.includes('aria-label="Rozdanie 4: ⌛ Oczekiwanie"'));
+
+  const css = fs.readFileSync('./css/style.css', 'utf8');
+  assert.ok(!/\.deal-status\s*\{[^}]*border-radius:\s*50%/.test(css), 'deal status must render symbols, not colored dots');
+  assert.ok(css.includes('.deal-status.status-new { color: var(--color-forest); }'));
+  assert.ok(css.includes('.deal-status.status-conflict { color: var(--color-conflict); }'));
 });
 
 test('save imports new results, overwrites conflicts, keeps identical and missing boards unchanged', () => {

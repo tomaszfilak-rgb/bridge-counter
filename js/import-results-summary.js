@@ -4,6 +4,12 @@ let importPayload = null; // QR payload with results from table 2
 let importSaveInProgress = false; // guard against double-click
 
 const IMPORT_CONTRACT_FIELDS = ['level', 'strain', 'dbl', 'decl', 'result'];
+const IMPORT_STATUS_SYMBOLS = {
+  'already-saved': '✓',
+  'new': '↓',
+  'conflict': '!',
+  'waiting': '⌛'
+};
 
 function normalizeImportContract(contract) {
   const out = {};
@@ -134,7 +140,7 @@ function displayDealsGrid() {
     html += `
       <div class="deal-tile" data-board="${b}" data-status="${status}" aria-label="${ariaLabel}">
         <span class="deal-number">${b}</span>
-        <span class="deal-status ${statusClasses[status]}" aria-hidden="true"></span>
+        <span class="deal-status ${statusClasses[status]}" aria-hidden="true">${IMPORT_STATUS_SYMBOLS[status]}</span>
       </div>
     `;
   }
