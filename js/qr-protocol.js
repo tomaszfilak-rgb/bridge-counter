@@ -125,12 +125,12 @@ function encodeContract(level, strain, double, declarer, result) {
  * Throws if reserved bits are non-zero (V1 validation).
  */
 function decodeContract(raw) {
-  if (!Array.isArray(raw) || raw.length !== 3) {
-    throw new Error(`Contract record must be a 3-byte array, got length ${raw ? raw.length : 'undefined'}`);
+  if (raw.length !== 3) {
+    throw new Error(`Contract record must be a 3-byte array, got length ${raw.length}`);
   }
-
-  // Combine into 24-bit big-endian integer
-  const value = (raw[0] << 16) | (raw[1] << 8) | raw[2];
+  // Convert to plain array if Uint8Array (Array.isArray check too strict)
+  const arr = Array.from(raw);
+  const value = (arr[0] << 16) | (arr[1] << 8) | arr[2];
 
   // Extract fields from the 24-bit value.
   // The bit layout (MSB=position 0) is:
@@ -588,6 +588,7 @@ function encodeResultsSection(boardsCount, contracts) {
   // All bits start at 0 (no boards have results yet)
 
   // Validate and set bitmap bits for boards that have contracts
+  // Use a Set to track which boards already have a contract (reject duplicates)
   const boardSet = new Set();
   for (const c of contracts) {
     if (c.board < 1 || c.board > boardsCount) {
@@ -602,19 +603,25 @@ function encodeResultsSection(boardsCount, contracts) {
     bitmap[byteIdx] |= (1 << bitIdx);
   }
 
-  // Sort contracts by board number (ascending)
+  // Sort contracts by board number (ascending) so records appear in board order
   const sorted = [...contracts].sort((a, b) => a.board - b.board);
 
   // Build the results section: bitmap followed by contract records
-  let section = new Uint8Array(bitmapSize); // start with just the bitmap
+  // Start with the bitmap bytes, then append 3-byte contract records
+  // only for boards whose bitmap bit is set (i.e., boards with results)
+  let section = new Uint8Array(bitmapSize);
+  // Copy bitmap to section (already there by initialization, but explicit for clarity)
+  for (let i = 0; i < bitmapSize; i++) {
+    section[i] = bitmap[i];
+  }
 
   // Append contract records for boards with set bits, in ascending board order
-  let ci = 0; // contract index
+  let ci = 0; // index into sorted contracts
   for (let board = 1; board <= boardsCount; board++) {
     const byteIdx = Math.floor((board - 1) / 8);
     const bitIdx = (board - 1) % 8;
     if ((bitmap[byteIdx] & (1 << bitIdx)) !== 0) {
-      // This board has a set bit -> must have a contract record
+      // This board has a set bit in the bitmap -> must have a contract record
       if (ci >= sorted.length) {
         throw new Error(`Bitmap has set bit for board ${board} but no contract record provided`);
       }
@@ -626,6 +633,7 @@ function encodeResultsSection(boardsCount, contracts) {
         contract.declarer,
         contract.result
       );
+      // Append the 3-byte contract record to the section
       section = new Uint8Array([...section, ...record]);
       ci++;
     }
