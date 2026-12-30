@@ -2461,95 +2461,64 @@ body {
 .entry-confirm-dialog .btn-ghost:hover { background: var(--color-line); }
 
 /* Milton results layout */
-
 .milton-page .milton-results-wrapper {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-/* Milton pair names – two equal-width columns via CSS Grid */
-.milton-page .milton-pair-names {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 8px;
-  align-items: center;
-}
-
-.milton-page .milton-pair-names .field-label {
   min-width: 0;
-  display: block;
 }
 
-.milton-page .milton-pair-names .input {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-/* Milton results grid – three responsive columns */
-.milton-page .milton-results-grid {
+.milton-page .milton-score-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
 }
 
-.milton-page .milton-result-col {
+.milton-page .milton-score-column {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
   min-width: 0;
-}
-
-.milton-page .milton-results-grid .big-score-side {
-  width: auto;
   text-align: center;
-  flex: none;
-  min-width: 0;
 }
 
-.milton-page .milton-results-grid .big-score-vp {
-  font-size: 28px;
-  font-weight: 700;
-  min-width: 0;
+.milton-page .milton-score-column .field-label {
+  width: 100%;
+  text-align: left;
 }
 
-.milton-page .milton-results-grid .big-score-sub {
-  font-size: 11px;
+.milton-page .milton-score-column .input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.milton-page .milton-score-column .big-score-vp {
+  margin-top: 12px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--page-green);
+}
+
+.milton-page .milton-score-column .big-score-sub {
+  font-size: 12px;
   color: var(--page-muted);
-  min-width: 0;
 }
 
-/* Ensure all grid children and inputs shrink rather than expand */
-.milton-page .milton-results-grid .input,
-.milton-page .milton-results-grid .big-score-side,
-.milton-page .milton-results-grid .big-score-vp,
-.milton-page .milton-results-grid .big-score-sub {
-  width: auto;
-  flex: none;
+.milton-page .milton-played-count {
+  text-align: center;
+  font-size: 13px;
+  color: var(--page-muted);
 }
 
-/* Mobile – fully responsive three columns that fit at 360px, 390px, 412px */
-@media (max-width: 412px) {
-  .milton-page .milton-results-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
-  
-  .milton-page .milton-pair-names {
-    grid-template-columns: 1fr 1fr;
-  }
-  
-  .milton-page .milton-pair-names .input {
-    width: 100%;
-    box-sizing: border-box;
-  }
+.milton-page .milton-played-count strong {
+  color: var(--page-ink);
 }
 
-/* Fallback for very narrow screens where centre column might shrink too much */
-@media (max-width: 360px) {
-  .milton-page .milton-results-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 120px) minmax(0, 1fr);
-  }
+.milton-page .imp-diff-line {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
 }

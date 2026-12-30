@@ -142,8 +142,6 @@ function renderMilton() {
 
 function updateMiltonNames() {
   const m = state.milton;
-  el('milton-name-ns').textContent = m.nsName || t('common.ns');
-  el('milton-name-ew').textContent = m.ewName || t('common.ew');
 }
 
 function updateMiltonTotals() {
