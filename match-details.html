@@ -184,8 +184,11 @@
         <textarea id="md-qr-text" class="export-text qr-text" readonly></textarea>
         <div id="md-import-status" class="muted"></div>
       <!-- Modal: Import Results Summary -->
-      <section class="card" id="import-results-summary" hidden>
-        <h2 data-i18n="import.results.summary.status">Podsumowanie importu</h2>
+      <dialog class="entry-confirm-dialog" id="import-results-summary" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 data-i18n="import.results.summary.status">Podsumowanie importu</h2>
+        </div>
         
         <!-- Status tiles 2x2 -->
         <div class="status-tiles" id="import-status-tiles">
@@ -229,13 +232,12 @@
         </section>
         
         <!-- Buttons -->
-        <section class="card bottom-actions-card">
-          <div class="modal-actions">
-            <button id="import-save-package" class="btn btn-primary" data-i18n="import.results.summary.save">Zapisz całą paczkę</button>
-            <button id="import-cancel" class="btn btn-ghost" data-i18n="import.results.summary.cancel">Anuluj</button>
-          </div>
-        </section>
-      </section>
+        <div class="modal-actions">
+          <button id="import-save-package" class="btn btn-primary" data-i18n="import.results.summary.save">Zapisz całą paczkę</button>
+          <button id="import-cancel" class="btn btn-ghost" data-i18n="import.results.summary.cancel">Anuluj</button>
+        </div>
+      </div>
+    </dialog>
 
       </section>
     </main>
