@@ -89,7 +89,6 @@ function updateEntryUI() {
   populateForm(board);
   updateScorePreview(board);
 
-  // Update card icon and hint if already saved
   const entry = ensureBoardEntry(board);
   const c = entry[activeEntryRole()];
   const isSaved = c && (c.level || c.level === 'PASS');
@@ -101,7 +100,7 @@ function updateEntryUI() {
   if (iconWrap && iconUse) {
     if (isSaved) {
       iconWrap.style.background = 'rgba(155, 43, 43, 0.12)';
-      iconWrap.style.color = '#9B2B2B'; // color-conflict token
+      iconWrap.style.color = '#9B2B2B';
       iconUse.setAttribute('href', '#i-alert');
     } else {
       iconWrap.style.background = 'var(--color-light)';
@@ -111,10 +110,7 @@ function updateEntryUI() {
   }
 
   if (hintEl) {
-    const currentLevel = getSelectedValue('entry-level-group');
-    if (!currentLevel || currentLevel === '') {
-      hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
-    }
+    hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
   }
 
   // Update saved status badge
@@ -143,11 +139,10 @@ function populateForm(board) {
 
   setEntryResult(c.result || '=');
 
+  const isSaved = c && (c.level || c.level === 'PASS');
   const hintEl = document.getElementById('entry-hint');
   if (hintEl) {
-    hintEl.textContent = c.level && c.level !== 'PASS'
-      ? t('entry.hintFill')
-      : t('entry.hintDefault');
+    hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
   }
 }
 
