@@ -292,3 +292,78 @@ A board result consists of:
 - Any scoring change must include appropriate tests with known expected results
 
 ---
+## 11. Share Text Formatting Rules
+
+**Purpose:** Rules for generating shareable match text (triple-backtick monospace format).
+
+### 11.1 Triple Backticks
+- Shared text is always wrapped in ``` ``` (triple backticks) for monospace/code block formatting
+- Ensures consistent display in WhatsApp and other sharing platforms
+
+### 11.2 Contract Format
+- **Structure:** `[level][strain] [declarer] [result] [(score)]`
+- **Strain symbols:** `C→♣, D→♦, H→♥, S→♠, NT→NT` (single symbols, not full names like "DIAMONDS", "SPADES")
+- **Double/redouble:** Lowercase `x` or `xx` immediately after strain symbol
+  - Example: `1♠x` (single double), `1♠xx` (redouble)
+  - No space between strain and double/redouble marker
+- **Declarer:** `N`, `E`, `S`, or `W` placed after contract and double
+  - Example: `3NT N`, `1♠x S`, `1♠xx E`
+- **Result signs:**
+  - `=` = contract made exactly (no over/under tricks)
+  - `-n` = n undertricks (e.g., `-1`, `-2`)
+  - `+n` = n overtricks (e.g., `+1`, `+2`; sign added if not present)
+- **Score in brackets:** `(450)` or `(-50)` — visually separates from trick result
+  - Positive scores: `(450)`
+  - Negative scores: `(-50)`
+  - Always in parentheses, never bare negative numbers
+
+### 11.3 Example Per Board
+```
+1. 3NT N = (450) | 2NT E -1 (-50) A: 10 B: 0
+2. 1♠x = (450) | 1♠xx +1 (100)  
+3. PAS | 1♥ N 2 (—)  
+4. 4♥ N = (500) | 3♥ E -1 (-50) A: 10 B: 0
+```
+
+### 11.4 Full Shared Text Layout
+```
+```
+ePierniczek — Drużyna A vs Drużyna B
+Data: środa, 30.12
+Gra: Duplicate · 8 rozdania
+
+Zawodnicy:
+Stół 1 (Drużyna A NS / Drużyna B EW): N: Anna S: Piotr E: Krzysztof W: Kasia
+Stół 2 (Drużyna A EW / Drużyna B NS): N: Bartosz S: Monika E: Adrian W: Zosia
+
+Rozdania:
+1. 3NT N = (450) | 2NT E -1 (-50) A: 10 B: 0
+2. 1♠x = (450) | 1♠xx +1 (100)  
+3. PAS | 1♥ N 2 (—)  
+4. 4♥ N = (500) | 3♥ E -1 (-50) A: 10 B: 0
+5. 1♦ S 2 (—) | 1♦ W = (350)  
+6. 2♣ N = (400) | 2♣ E 1 (—)  
+7. 3NT N 4 (—) | 2NT E -2 (-100)  
+8. 4♠ N = (500) | 4♠ E 1 (—)  
+
+Podsumowanie: 2/8 rozdań ukończonych; 20 IMP dla Drużyna A; VP: 10.0 / 10
+```
+```
+
+### 11.5 Key Formatting Rules Summary
+- **Triple backticks** ``` ``` for monospace
+- **Strain symbols**: ♣ ♦ ♥ ♠ NT (not full names)
+- **Double/redouble**: lowercase `x`/`xx` after strain, no space
+- **Result**: `=`, `-n`, `+n` (sign only for numeric over/under, not for `=`)
+- **Score**: always in brackets `(450)` or `(-50)`
+- **IMP columns**: `A: X B: Y` at end of each board row
+- **Summary**: total IMP difference + VP scores
+
+### 11.6 Design Rationale
+- Lowercase `x`/`xx` for doubles chosen for visual distinctness from Roman numerals
+- Symbol strain suits (♣ ♦ ♥ ♠) save horizontal space vs. full names
+- Brackets around score `(450)` prevent confusion with overtrick `+` sign
+- Explicit seating labels `(NS/EW)` prevent ambiguity about who sits where
+- All text in Polish (`ePierniczek`, `Drużyna`, `rozdania`) with English via i18n
+
+---

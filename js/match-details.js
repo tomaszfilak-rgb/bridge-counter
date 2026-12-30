@@ -82,50 +82,125 @@ function fmtShareContract(c) {
   return s;
 }
 
+// Share text format: [level][strain] [declarer] [result] [score]
+// Strain symbols: ♣ ♦ ♥ ♠, NT = no trump
+function fmtShareContractShare(c, boardNumber) {
+  if (!c || !c.level) return '—';
+  if (c.level === 'PASS') return 'PAS';
+  // Map strain letters to symbols
+  const strainSymbols = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
+  const strainSym = strainSymbols[c.strain] || c.strain;
+  let s = `${c.level}${strainSym}${c.dbl ? c.dbl.toLowerCase() : ''}`;
+  // Add declarer position after contract
+  if (c.decl) s += ` ${c.decl}`;
+  // Add result (overtricks/undertricks) - add + sign only for numeric over/under results
+  // '=' means contract made exactly, no sign needed
+  let resultStr = c.result !== undefined && c.result !== null ? c.result : '—';
+  // Only add + sign for positive numeric results that aren't '='
+  if (resultStr !== '—' && resultStr !== '=' && !resultStr.startsWith('+') && !resultStr.startsWith('-')) {
+    resultStr = '+' + resultStr;
+  }
+  s += ` ${resultStr}`;
+  // Add score in brackets to visually separate from trick result
+  try {
+    const score = contractToScore(c, boardNumber);
+    if (score !== null) {
+      // Format score in brackets: (450) or (-50)
+      s += ` (${score})`;
+    } else {
+      s += ` (—)`;
+    }
+  } catch (e) {
+    s += ` (—)`;
+  }
+  return s;
+}
+
 function buildShareText() {
   const d = state.duplicate;
   const teamA = d.teamA || t('common.teamA');
   const teamB = d.teamB || t('common.teamB');
   const boardsCount = Number(d.boardsCount) || 8;
-  const lines = [];
-  lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
-  const date = d.createdAt ? new Date(d.createdAt) : null;
-  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
-  lines.push(`Data: ${date ? date.toLocaleDateString(locale) : t('common.none')}`);
-  lines.push(`${getLang() === 'en' ? 'Game' : 'Gra'}: Duplicate · ${boardsCount} ${t('common.boards')}`);
-  const p1 = d.players?.t1 || {};
-  const p2 = d.players?.t2 || {};
-  lines.push('');
-  lines.push(getLang() === 'en' ? 'Players:' : 'Zawodnicy:');
-  lines.push(`${t('match.table1')} (${teamA}): N: ${p1.N || t('common.none')} S: ${p1.S || t('common.none')} E: ${p1.E || t('common.none')} W: ${p1.W || t('common.none')}`);
-  lines.push(`${t('match.table2')} (${teamB}): N: ${p2.N || t('common.none')} S: ${p2.S || t('common.none')} E: ${p2.E || t('common.none')} W: ${p2.W || t('common.none')}`);
-  lines.push('');
-  lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
+  // Build table rows for shared text table format
+  const tableRows = [];
+  let played = 0;  // count boards with results
+  // Header row
+  tableRows.push('Rozd | Stol 1 | Stol 2 | IMP A | Imp B');
+  // Vulnerability short labels
+  const vulShort = { none: '-', NS: 'NS', EW: 'EW', both: 'both' };
   for (let b = 1; b <= boardsCount; b++) {
     const c1 = d.boards?.[b]?.t1;
     const c2 = d.boards?.[b]?.t2;
-    lines.push(`${b}. ${fmtShareContract(c1)} | ${fmtShareContract(c2)}`);
+    let rowImpA = '';
+    let rowImpB = '';
+    // Get vulnerability and dealer for this board
+    // Board numbers cycle 1-16, vulnerability/dealer determined by board number
+    // Using simple mapping based on board number modulo 16 (matches actual implementation)
+    const boardNum = ((b - 1) % 16) + 1;
+    // Determine vulnerability from board number pattern
+    const vulMap = {
+      1: 'none', 2: 'NS', 3: 'EW', 4: 'both',
+      5: 'NS', 6: 'EW', 7: 'both', 8: 'none',
+      9: 'NS', 10: 'EW', 11: 'both', 12: 'none',
+      13: 'NS', 14: 'EW', 15: 'both', 16: 'none'
+    };
+    const vulnerability = vulMap[boardNum] || 'none';
+    // Dealer cycles: N, E, S, W repeating every 4 boards
+    const dealerLetters = ['N', 'E', 'S', 'W'];
+    const dealer = dealerLetters[(boardNum - 1) % 4];
+    const vulShortLabel = vulShort[vulnerability] || '-';
+    const firstCol = `${boardNum} ${vulShortLabel}/${dealer}`;
+    if (c1 && c2 && c1.level && c2.level) {
+      const s1 = contractToScore(c1, b);
+      const s2 = contractToScore(c2, b);
+      if (s1 !== null && s2 !== null) {
+        played++;
+        const imp = impFromDiff(s1 - s2);
+        rowImpA = imp > 0 ? imp : 0;
+        rowImpB = imp < 0 ? -imp : 0;
+      }
+    }
+    const share1 = fmtShareContractShare(c1, b);
+    const share2 = fmtShareContractShare(c2, b);
+    // Row: board+vul/dealer | contract1 | contract2 | IMP A | IMP B
+    tableRows.push(`${firstCol} | ${share1} | ${share2} | ${rowImpA} | ${rowImpB}`);
   }
-  let played = 0;
-  let impA = 0;
-  let impB = 0;
-  for (let b = 1; b <= boardsCount; b++) {
-    const be = d.boards?.[b];
-    if (!be || !be.t1 || !be.t1.level || !be.t2 || !be.t2.level) continue;
-    const s1 = contractToScore(be.t1, b);
-    const s2 = contractToScore(be.t2, b);
-    if (s1 === null || s2 === null) continue;
-    played++;
-    const imp = impFromDiff(s1 - s2);
-    impA += Math.max(0, imp);
-    impB += Math.max(0, -imp);
-  }
-  const diff = impA - impB;
-  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
+  // Table separator (optional - thin line for readability)
+  const tableSep = '---|---|---|---|---';
+  // Full shared text: triple backticks wrap everything
+  const dLine = d.createdAt ? new Date(d.createdAt) : null;
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  const lines = [];
+  lines.push('```');
+  lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
+  const dateStr = dLine ? dLine.toLocaleDateString(locale, { weekday: 'long', month: '2-digit', day: '2-digit' }) : t('common.none');
+  lines.push(`Data: ${dateStr}`);
+  lines.push(`${getLang() === 'en' ? 'Game' : 'Gra'}: Duplicate · ${boardsCount} ${t('common.boards')}`);
   lines.push('');
+  lines.push(getLang() === 'en' ? 'Players:' : 'Zawodnicy:');
+  const p1 = d.players?.t1 || {};
+  const p2 = d.players?.t2 || {};
+  lines.push(`${t('match.table1')} (${teamA} NS / ${teamB} EW): N: ${p1.N || t('common.none')} S: ${p1.S || t('common.none')} E: ${p1.E || t('common.none')} W: ${p1.W || t('common.none')}`);
+  lines.push(`${t('match.table2')} (${teamA} EW / ${teamB} NS): N: ${p2.N || t('common.none')} S: ${p2.S || t('common.none')} E: ${p2.E || t('common.none')} W: ${p2.W || t('common.none')}`);
+  lines.push('');
+  lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
+  // Add table header and rows
+  lines.push(tableRows[0]);  // header
+  // Add separator row after header
+  lines.push(tableSep);
+  // Add data rows
+  for (let i = 1; i < tableRows.length; i++) {
+    lines.push(tableRows[i]);
+  }
+  // Add separator after data rows before summary
+  lines.push(tableSep);
+  // Summary
+  const diff = (impA || 0) - (impB || 0);
+  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
   const summaryLabel = getLang() === 'en' ? 'Summary' : 'Podsumowanie';
   const completedLabel = getLang() === 'en' ? 'boards completed' : 'rozdań ukończonych';
-  lines.push(`${summaryLabel}: ${played}/${boardsCount} ${completedLabel}; ${t('match.diff', { diff: Math.abs(diff), team: diff >= 0 ? teamA : teamB })}; VP: ${vpA.toFixed(1)} / ${(Number(d.vpScale) || 20) - vpA}`);
+  lines.push(`${summaryLabel}: ${ played }/${ boardsCount } ${ completedLabel }; ${ Math.abs(diff) } IMP dla ${diff >= 0 ? teamA : teamB}; VP: ${vpA.toFixed(1)} / ${ (Number(d.vpScale) || 20) - vpA}`);
+  lines.push('```');
   return lines.join('\n');
 }
 
