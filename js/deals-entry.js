@@ -21,12 +21,41 @@ document.addEventListener('DOMContentLoaded', () => {
   initDealsEntry();
 });
 
+function bindHeaderNavigation() {
+  const homeLink = document.getElementById('home-link');
+  if (homeLink) {
+    homeLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (state.matchId) {
+        saveCurrentFormToState();
+      }
+      applyStateChange((candidate) => {
+        candidate.ui = candidate.ui || {};
+        candidate.ui.lastActiveMode = 'duplicate';
+        candidate.mode = 'home';
+      });
+      window.location.href = 'index.html';
+    });
+  }
+
+  const matchDataLink = document.getElementById('match-data-link');
+  if (matchDataLink) {
+    matchDataLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!state.matchId) return;
+      saveCurrentFormToState();
+      window.location.href = 'match-details.html';
+    });
+  }
+}
+
 /* ---------- Initialisation ---------- */
 function initDealsEntry() {
+  bindHeaderNavigation();
+
   // Show appropriate screen based on match state
   if (!state.matchId) {
     showScreen('no-match');
-    bindNavigationEvents();
     return;
   }
 
@@ -419,6 +448,7 @@ function bindEntryEvents() {
 
   // Match Data / Summary drawer / modal toggle
   document.getElementById('open-match-data-btn')?.addEventListener('click', () => {
+    if (!state.matchId) return;
     saveCurrentFormToState();
     window.location.href = 'match-details.html';
   });
