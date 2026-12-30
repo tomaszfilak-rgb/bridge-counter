@@ -1,5 +1,3 @@
-'use strict';
-
 // Base64URL alphabet (URL-safe, unpadded)
 const BASE64_URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
@@ -7,7 +5,8 @@ const BASE64_URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy
 
 /**
  * Encode a Uint8Array to unpadded Base64URL string.
- * Uses URL-safe alphabet (replaces + with -, strips = padding).
+ * Uses URL-safe alphabet (replaces + with -, / with _, strips = padding).
+ * Round-trip safe for any payload length modulo 3.
  */
 function base64urlEncode(bytes) {
   // Convert bytes to binary string
@@ -17,15 +16,16 @@ function base64urlEncode(bytes) {
   }
   // Use btoa for base64 encoding
   let b64 = btoa(binary);
-  // Replace URL-unsafe characters: + -> -, and strip = padding
-  // Use bracket expression to avoid Node.js /+/g regex issue
+  // Replace URL-unsafe characters: + -> -, / -> _, and strip = padding
   b64 = b64.replace(/[+]/g, '-');
-  b64 = b64.replace(/[=]/g);
+  b64 = b64.replace(/[/]/g, '_');
+  b64 = b64.replace(/[=]/g, '');
   return b64;
 }
 
 /**
  * Decode an unpadded Base64URL string to Uint8Array.
+ * Uses URL-safe alphabet (replaces - with +, _ with /).
  * Returns the decoded bytes.
  * Throws on invalid Base64URL data.
  */
@@ -39,8 +39,9 @@ function base64urlDecode(b64url) {
   const padLen = (4 - (b64url.length % 4)) % 4;
   b64 += '='.repeat(padLen);
 
-  // Convert URL-safe alphabet back to standard: - -> +
+  // Convert URL-safe alphabet back to standard: - -> +, _ -> /
   b64 = b64.replace(/[-]/g, '+');
+  b64 = b64.replace(/[_]/g, '/');
 
   let binary;
   try {
@@ -66,7 +67,9 @@ function base64urlDecode(b64url) {
  *   strain:    0-4 (0=Clubs, 1=Diamonds, 2=Hearts, 3=Spades, 4=No Trump)
  *   double:    0-2 (0=undoubled, 1=doubled, 2=redoubled)
  *   declarer:  0-3 (0=North, 1=East, 2=South, 3=West)
- *   result:    0-31 (result code: 0-12=-13 to -1, 13=exactly made, 14-19=+1 to +6, 20-31=reserved)
+ *   result:    0-19 (result code: 0-12=-13 to -1, 13=exactly made, 14-19=+1 to +6;
+ *               20-31 are reserved/invalid)
+ *   For PASS (level=0), strain, double, declarer, and result must all be zero.
  * Returns a 3-byte Uint8Array.
  */
 function encodeContract(level, strain, double, declarer, result) {
@@ -75,7 +78,12 @@ function encodeContract(level, strain, double, declarer, result) {
   if (strain < 0 || strain > 4) throw new Error(`Invalid strain: ${strain} (must be 0-4)`);
   if (double < 0 || double > 2) throw new Error(`Invalid double: ${double} (must be 0-2)`);
   if (declarer < 0 || declarer > 3) throw new Error(`Invalid declarer: ${declarer} (must be 0-3)`);
-  if (result < 0 || result > 31) throw new Error(`Invalid result code: ${result} (must be 0-31)`);
+  // Result code 0-19 only; 20-31 are reserved/invalid per V1 spec
+  if (result < 0 || result > 19) throw new Error(`Invalid result code: ${result} (must be 0-19)`);
+  // PASS (level=0) requires all other fields to be zero
+  if (level === 0 && (strain !== 0 || double !== 0 || declarer !== 0 || result !== 0)) {
+    throw new Error('PASS contract requires strain, double, declarer, and result to be zero');
+  }
 
   // Build 24-bit value from MSB to LSB:
   // Level(4) | Strain(3) | Double(2) | Declarer(2) | Result(5) | Reserved(8)
@@ -100,16 +108,6 @@ function encodeContract(level, strain, double, declarer, result) {
   value |= (result & 0x1F) << 8;
 
   // Reserved (8 bits) at positions 16-23 are zero (already zero since value starts at 0)
-  // But we need to ensure the reserved bits in the upper byte are zero.
-  // The reserved bits occupy the high byte (bits 23-16 minus level, bits 15-12 minus double/result).
-  // Since we only set level, strain, double, declarer, and result, and their bits are within
-  // positions 23-8, the remaining bits in the high byte (bits 7-0) are actually part of the
-  // "reserved" field only if we consider the full 24-bit layout. But in our encoding, the
-  // "reserved" 8 bits are at positions 16-23, which overlap with level (23-20), double (16-15),
-  // and result (12-8). Since we always set level, double, and result to valid values and
-  // their bit positions cover the upper part, the true "reserved" bits at positions 16-23
-  // from the spec's perspective are actually the bits not covered by the other fields.
-  // In our scheme, the 8 reserved bits are at the LSB end (bits 7-0), and they're always 0.
 
   // Split into 3 bytes (big-endian: byte 0 = bits 23-16, byte 1 = bits 15-8, byte 2 = bits 7-0)
   const b0 = (value >> 16) & 0xFF;
@@ -128,7 +126,7 @@ function decodeContract(raw) {
   if (raw.length !== 3) {
     throw new Error(`Contract record must be a 3-byte array, got length ${raw.length}`);
   }
-  // Convert to plain array if Uint8Array (Array.isArray check too strict)
+  // Convert to plain array if Uint8Array
   const arr = Array.from(raw);
   const value = (arr[0] << 16) | (arr[1] << 8) | arr[2];
 
@@ -198,83 +196,24 @@ function encodeName(name) {
 
 /**
  * Decode a player name from UTF-8 bytes.
- * Validates UTF-8 manually (rejects invalid sequences).
- * Throws on invalid UTF-8 or empty name.
+ * Validates UTF-8 using TextDecoder({fatal: true}) where supported,
+ * and confirms round-trip byte length consistency.
+ * Throws on invalid UTF-8, overlong sequences, or surrogates.
  */
 function decodeNameFromBytes(utf8Bytes) {
   if (utf8Bytes.length === 0) throw new Error('Empty player name');
   if (utf8Bytes.length > 63) throw new Error(`Player name too long: ${utf8Bytes.length} bytes`);
 
-  // Validate UTF-8 manually and decode
-  let i = 0;
-  while (i < utf8Bytes.length) {
-    const b = utf8Bytes[i];
-    if (b < 0x80) {
-      // ASCII single-byte character
-      i++;
-    } else if (b >= 0xC2 && b <= 0xDF) {
-      // 2-byte sequence: 110xxxxx 10xxxxxx
-      if (i + 1 >= utf8Bytes.length) throw new Error('Truncated UTF-8 2-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF) {
-        throw new Error('Invalid UTF-8: second byte of 2-byte sequence out of range');
-      }
-      i += 2;
-    } else if (b === 0xE0) {
-      // 3-byte sequence: 1110xxxx 10xxxxxx 10xxxxxx
-      if (i + 2 >= utf8Bytes.length) throw new Error('Truncated UTF-8 3-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF || utf8Bytes[i + 2] < 0x80 || utf8Bytes[i + 2] > 0xBF) {
-        throw new Error('Invalid UTF-8: third byte of 3-byte sequence out of range');
-      }
-      i += 3;
-    } else if (b >= 0xE1 && b <= 0xEC) {
-      if (i + 2 >= utf8Bytes.length) throw new Error('Truncated UTF-8 3-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF || utf8Bytes[i + 2] < 0x80 || utf8Bytes[i + 2] > 0xBF) {
-        throw new Error('Invalid UTF-8 in 3-byte sequence');
-      }
-      i += 3;
-    } else if (b === 0xED) {
-      // 3-byte sequence, restricted range
-      if (i + 2 >= utf8Bytes.length) throw new Error('Truncated UTF-8 3-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF || utf8Bytes[i + 2] < 0x80 || utf8Bytes[i + 2] > 0xBF) {
-        throw new Error('Invalid UTF-8 in 3-byte sequence (ED)');
-      }
-      i += 3;
-    } else if (b >= 0xEF && b <= 0xF0) {
-      // 4-byte sequence
-      if (i + 3 >= utf8Bytes.length) throw new Error('Truncated UTF-8 4-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF ||
-          utf8Bytes[i + 2] < 0x80 || utf8Bytes[i + 2] > 0xBF ||
-          utf8Bytes[i + 3] < 0x80 || utf8Bytes[i + 3] > 0xBF) {
-        throw new Error('Invalid UTF-8 in 4-byte sequence');
-      }
-      i += 4;
-    } else if (b >= 0xF1 && b <= 0xF3) {
-      // 4-byte sequence
-      if (i + 3 >= utf8Bytes.length) throw new Error('Truncated UTF-8 4-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF ||
-          utf8Bytes[i + 2] < 0x80 || utf8Bytes[i + 2] > 0xBF ||
-          utf8Bytes[i + 3] < 0x80 || utf8Bytes[i + 3] > 0xBF) {
-        throw new Error('Invalid UTF-8 in 4-byte sequence');
-      }
-      i += 4;
-    } else if (b === 0xF4) {
-      // 4-byte sequence, restricted to code points up to U+10FFFF
-      if (i + 3 >= utf8Bytes.length) throw new Error('Truncated UTF-8 4-byte sequence');
-      if (utf8Bytes[i + 1] < 0x80 || utf8Bytes[i + 1] > 0xBF ||
-          utf8Bytes[i + 2] < 0x80 || utf8Bytes[i + 2] > 0xBF ||
-          utf8Bytes[i + 3] < 0x80 || utf8Bytes[i + 3] > 0x8F) {
-        throw new Error('Invalid UTF-8 in 4-byte sequence (F4)');
-      }
-      i += 4;
-    } else {
-      throw new Error(`Invalid UTF-8 start byte: 0x${b.toString(16)}`);
-    }
+  // Use TextDecoder with fatal error mode to validate UTF-8
+  let text;
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    text = decoder.decode(utf8Bytes);
+  } catch (e) {
+    throw new Error(`Invalid UTF-8 in player name: ${e.message}`);
   }
 
   // Round-trip validation: re-encode and check byte length matches
-  // Use TextDecoder since we've validated
-  const decoder = new TextDecoder('utf-8');
-  const text = decoder.decode(utf8Bytes);
   const reEncoded = new TextEncoder().encode(text);
   if (reEncoded.length !== utf8Bytes.length) {
     throw new Error('Invalid UTF-8: round-trip byte length mismatch');
@@ -298,47 +237,15 @@ function decodeMatchIdFromBytes(bytes, offset, maxLen) {
     throw new Error('Truncated Match ID');
   }
   const idBytes = bytes.slice(offset, offset + maxLen);
-  // Validate UTF-8 manually
-  let i = 0;
-  while (i < idBytes.length) {
-    const b = idBytes[i];
-    if (b < 0x80) {
-      i++;
-    } else if (b >= 0xC2 && b <= 0xDF) {
-      if (i + 1 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
-      i += 2;
-    } else if (b === 0xE0) {
-      if (i + 2 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
-      i += 3;
-    } else if (b >= 0xE1 && b <= 0xEC) {
-      if (i + 2 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
-      i += 3;
-    } else if (b === 0xED) {
-      if (i + 2 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
-      i += 3;
-    } else if (b >= 0xEF && b <= 0xF0) {
-      if (i + 3 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF || idBytes[i + 3] < 0x80 || idBytes[i + 3] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
-      i += 4;
-    } else if (b >= 0xF1 && b <= 0xF3) {
-      if (i + 3 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF || idBytes[i + 3] < 0x80 || idBytes[i + 3] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
-      i += 4;
-    } else if (b === 0xF4) {
-      if (i + 3 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
-      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF || idBytes[i + 3] < 0x80 || idBytes[i + 3] > 0x8F) throw new Error('Invalid UTF-8 in Match ID');
-      i += 4;
-    } else {
-      throw new Error(`Invalid UTF-8 start byte in Match ID: 0x${b.toString(16)}`);
-    }
+  // Validate UTF-8 using TextDecoder({fatal: true}) where supported
+  let text;
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    text = decoder.decode(idBytes);
+  } catch (e) {
+    throw new Error(`Invalid UTF-8 in Match ID: ${e.message}`);
   }
-  // Round-trip validation
-  const decoder = new TextDecoder('utf-8');
-  const text = decoder.decode(idBytes);
+  // Round-trip validation: re-encode and check byte length matches
   const reEncoded = new TextEncoder().encode(text);
   if (reEncoded.length !== idBytes.length) {
     throw new Error('Invalid UTF-8 in Match ID: round-trip mismatch');
@@ -463,6 +370,10 @@ function decodeHeader(bytes, startOffset = 0) {
   // Bit 0 must be set (results section is mandatory for V1)
   if ((flags & 0x01) === 0) {
     throw new Error('Results section flag (bit 0) must be set for Version 1');
+  }
+  // Bit 1 must be zero (card-distribution section not implemented yet)
+  if ((flags & 0x02) !== 0) {
+    throw new Error('Card-distribution section flag (bit 1) must be zero for Version 1');
   }
 
   // --- Match ID length (1 byte) ---
@@ -603,6 +514,15 @@ function encodeResultsSection(boardsCount, contracts) {
     bitmap[byteIdx] |= (1 << bitIdx);
   }
 
+  // Validate unused high bits in the final bitmap byte must be zero
+  // (spec: "Unused high bits in the final bitmap byte must be zero")
+  const lastByte = bitmap[bitmapSize - 1];
+  const boardsInLastByte = boardsCount - (bitmapSize - 1) * 8;
+  const validMask = boardsInLastByte === 8 ? 0xFF : (0xFF >> (8 - boardsInLastByte));
+  if (lastByte & ~validMask) {
+    throw new Error(`Unused bits in last bitmap byte must be zero (got 0x${lastByte.toString(16)})`);
+  }
+
   // Sort contracts by board number (ascending) so records appear in board order
   const sorted = [...contracts].sort((a, b) => a.board - b.board);
 
@@ -658,6 +578,15 @@ function decodeResultsSection(boardsCount, bytes, offset) {
 
   const bitmap = bytes.slice(offset, offset + bitmapSize);
   offset += bitmapSize;
+
+  // Validate unused high bits in the final bitmap byte must be zero
+  // (spec: "Unused high bits in the final bitmap byte must be zero")
+  const lastByte = bitmap[bitmapSize - 1];
+  const boardsInLastByte = boardsCount - (bitmapSize - 1) * 8;
+  const validMask = boardsInLastByte === 8 ? 0xFF : (0xFF >> (8 - boardsInLastByte));
+  if (lastByte & ~validMask) {
+    throw new Error(`Unused bits in last bitmap byte must be zero (got 0x${lastByte.toString(16)})`);
+  }
 
   // Parse the bitmap: determine which boards have set bits
   const setBoards = [];
