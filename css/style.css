@@ -525,7 +525,7 @@ body {
   text-overflow: ellipsis;
 }
 
-.deals-page .match-badges { display: flex; gap: 7px; flex: 0 0 auto; }
+.deals-page .match-badges { display: none; }
 .deals-page .match-badge {
   min-width: 60px;
   padding: 6px 9px;
@@ -568,7 +568,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: nowrap;
 }
 .deals-page .deal-nav .nav-btn {
@@ -590,18 +590,20 @@ body {
 .deals-page .deal-nav .nav-btn:disabled { opacity: 0.45; cursor: default; }
 
 .deals-page .deal-nav .board-number {
-  flex: 1 1 auto;
-  max-width: 200px;
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 8px 6px;
   border: 0;
   border-radius: 12px;
   background: transparent;
   text-align: center;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--page-ink);
+  white-space: nowrap;
 }
+
+.deals-page .deal-nav .match-badges { display: flex; gap: 6px; flex: 0 0 auto; }
 
 /* Result entry card */
 .deals-page .entry-card {
