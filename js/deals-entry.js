@@ -89,6 +89,34 @@ function updateEntryUI() {
   populateForm(board);
   updateScorePreview(board);
 
+  // Update card icon and hint if already saved
+  const entry = ensureBoardEntry(board);
+  const c = entry[activeEntryRole()];
+  const isSaved = c && (c.level || c.level === 'PASS');
+
+  const iconWrap = document.getElementById('entry-card-icon-wrap');
+  const iconUse = document.getElementById('entry-card-icon')?.querySelector('use');
+  const hintEl = document.getElementById('entry-hint');
+
+  if (iconWrap && iconUse) {
+    if (isSaved) {
+      iconWrap.style.background = 'rgba(155, 43, 43, 0.12)';
+      iconWrap.style.color = '#9B2B2B'; // color-conflict token
+      iconUse.setAttribute('href', '#i-alert');
+    } else {
+      iconWrap.style.background = 'var(--color-light)';
+      iconWrap.style.color = 'var(--color-forest)';
+      iconUse.setAttribute('href', '#i-cards');
+    }
+  }
+
+  if (hintEl) {
+    const currentLevel = getSelectedValue('entry-level-group');
+    if (!currentLevel || currentLevel === '') {
+      hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
+    }
+  }
+
   // Update saved status badge
   const savedBadge = document.getElementById('entry-saved-badge');
   if (savedBadge) {

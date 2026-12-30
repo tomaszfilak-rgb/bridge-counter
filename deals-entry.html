@@ -35,6 +35,10 @@
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="m5 12 4 4L19 6"/>
     </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <path d="M12 9v4M12 17h.01"/>
+    </symbol>
   </svg>
 
   <div class="app">
@@ -89,10 +93,6 @@
               <span class="dealer-chip" id="entry-dealer">N</span>
               <span class="dealer-chip" id="entry-dealer-mobile" hidden>N</span>
             </div>
-            <div class="match-badge">
-              <span class="badge-label" data-i18n="entry.boardSavedStatus">Zapisane</span>
-              <span class="dealer-chip" id="entry-saved-badge" style="background:var(--color-light); color:var(--color-deep);">—</span>
-            </div>
           </div>
         </div>
 
@@ -110,8 +110,8 @@
         <!-- Result entry card -->
         <div class="entry-card">
           <div class="entry-card-head">
-            <div class="round-icon" aria-hidden="true">
-              <svg class="icon"><use href="#i-cards"></use></svg>
+            <div class="round-icon" id="entry-card-icon-wrap" aria-hidden="true" style="background: var(--color-light); color: var(--color-forest);">
+              <svg class="icon" id="entry-card-icon"><use href="#i-cards"></use></svg>
             </div>
             <div class="entry-card-title">
               <h2 data-i18n="entry.entryTitle">Wpis wyniku</h2>

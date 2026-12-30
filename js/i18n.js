@@ -134,7 +134,7 @@ const I18N = {
     'entry.tricksTaken': 'wziął {result}',
     'entry.resultMissing': 'rezultat —',
 
-    'entry.boardSavedStatus': 'Zapisane',
+    'entry.alreadySavedHint': 'Rozdanie już zapisane. Możesz edytować wynik jeśli jest błędny.',
     'entry.unsavedWarning': 'Masz niezapisany wynik w tym rozdaniu.',
     'entry.saveReminder': 'Zapisz przed zmianą rozdania lub powrotem.',
 
@@ -400,7 +400,7 @@ const I18N = {
     'entry.tricksTaken': 'made {result}',
     'entry.resultMissing': 'result —',
 
-    'entry.boardSavedStatus': 'Saved',
+    'entry.alreadySavedHint': 'Board already saved. You can edit the result if incorrect.',
     'entry.unsavedWarning': 'You have an unsaved result in this board.',
     'entry.saveReminder': 'Save before switching boards or going back.',
 
