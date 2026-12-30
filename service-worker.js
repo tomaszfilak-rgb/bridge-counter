@@ -22,6 +22,10 @@ const ASSETS = [
   './icon.png',
   './icon-192.png',
   './icon-512.png',
+  './icon-192-maskable.png',
+  './icon-512-maskable.png',
+  './icons/adaptive-bg.png',
+  './icons/adaptive-fg.png',
   './duplicate_guide.png'
 ];
 

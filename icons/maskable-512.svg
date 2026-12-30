@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Transparent border/margin: 48px on each side -->
+  <!-- The actual logo is centered in the remaining 416x416 area -->
+  <rect width="512" height="512" fill="none"/>
+  <!-- Green logo symbol centered with safe margins -->
+  <g transform="translate(48, 48)">
+    <!-- Simplified bridge card/spade symbol, scaled up -->
+    <path d="M192 116 L256 220 M192 116 L256 216 M192 204 L256 220 Z" fill="#075B3C"/>
+    <!-- Alternative: larger circle with spade -->
+    <!-- <circle cx="256" cy="256" r="180" fill="#075B3C"/> -->
+  </g>
+</svg>
