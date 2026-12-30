@@ -21,7 +21,7 @@ function initMilton() {
   state.ui.lastActiveMode = 'milton';
   if (!state.matchId) state.matchId = uid('m');
   if (!state.createdAt) state.createdAt = new Date().toISOString();
-  saveState();
+  if (!saveState()) return;
 
   bindMiltonEvents();
   renderMilton();
@@ -250,8 +250,9 @@ function bindMiltonEvents() {
       state.mode = 'home';
       state.ui = state.ui || {};
       state.ui.lastActiveMode = 'milton';
-      saveState();
-      window.location.href = 'index.html';
+      if (saveState()) {
+        window.location.href = 'index.html';
+      }
     });
   }
 
@@ -299,9 +300,10 @@ function bindMiltonEvents() {
     if (inp) {
       inp.addEventListener('input', (e) => {
         state.milton[field] = e.target.value;
-        saveState();
-        updateMiltonNames();
-        updateMiltonTotals();
+        if (saveState()) {
+          updateMiltonNames();
+          updateMiltonTotals();
+        }
       });
     }
   }
@@ -314,8 +316,7 @@ function bindMiltonEvents() {
     if (!t.matches('input[data-field="hcp"]')) return;
     const entry = ensureMiltonBoardEntry(Number(t.dataset.board));
     entry.hcp = t.value;
-    saveState();
-    recalcMilton();
+    if (saveState()) recalcMilton();
   });
 
   tbody.addEventListener('change', (e) => {
@@ -325,8 +326,7 @@ function bindMiltonEvents() {
     entry[t.dataset.field] = t.value;
     entry.updatedAt = new Date().toISOString();
     entry.deviceId = state.deviceId;
-    saveState();
-    recalcMilton();
+    if (saveState()) recalcMilton();
   });
 }
 
@@ -372,7 +372,7 @@ function registerMiltonDeal(form) {
   entry.result = level === 'PASS' ? '' : resultInput.value;
   entry.updatedAt = new Date().toISOString();
   entry.deviceId = state.deviceId;
-  saveState();
+  if (!saveState()) return false;
   form.reset();
   resetMiltonRegistrationChoices();
   status.textContent = t('milton.registered', { board });

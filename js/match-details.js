@@ -26,8 +26,9 @@ function initMatchDetails() {
       state.ui = state.ui || {};
       state.ui.lastActiveMode = 'duplicate';
       state.mode = 'home';
-      saveState();
-      window.location.href = 'index.html';
+      if (saveState()) {
+        window.location.href = 'index.html';
+      }
     });
   }
 

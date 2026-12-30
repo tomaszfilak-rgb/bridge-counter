@@ -25,7 +25,7 @@ function initDealsEntry() {
   const needsSave = !state.createdAt || state.mode === 'home';
   if (!state.createdAt) state.createdAt = new Date().toISOString();
   if (state.mode === 'home') state.mode = 'duplicate';
-  if (needsSave) saveState();
+  if (needsSave && !saveState()) return;
   updateEntryUI();
   bindEntryEvents();
 }
@@ -183,8 +183,9 @@ function bindNavigationEvents() {
       state.ui = state.ui || {};
       state.ui.lastActiveMode = 'duplicate';
       state.mode = 'home';
-      saveState();
-      window.location.href = 'index.html';
+      if (saveState()) {
+        window.location.href = 'index.html';
+      }
     });
   }
 
@@ -270,9 +271,10 @@ function bindEntryEvents() {
       const board = getCurrentBoard();
       if (board > 1) {
         readEntryFormToState();
-        state.ui.currentBoard = board - 1;
-        saveState();
-        updateEntryUI();
+        if (saveState()) {
+          state.ui.currentBoard = board - 1;
+          updateEntryUI();
+        }
       }
     });
   }
@@ -284,9 +286,10 @@ function bindEntryEvents() {
       const maxBoard = Number(state.duplicate.boardsCount) || 1;
       if (board < maxBoard) {
         readEntryFormToState();
-        state.ui.currentBoard = board + 1;
-        saveState();
-        updateEntryUI();
+        if (saveState()) {
+          state.ui.currentBoard = board + 1;
+          updateEntryUI();
+        }
       }
     });
   }
@@ -335,7 +338,7 @@ function acceptConfirmation() {
   readEntryFormToState();
   const maxBoard = Number(state.duplicate.boardsCount) || 1;
   if (state.ui.currentBoard < maxBoard) state.ui.currentBoard += 1;
-  saveState();
+  if (!saveState()) return;
   updateEntryUI();
   // Hide dialog - using close() since it was shown with showModal()
   const dlg = document.getElementById('entry-confirm-dialog');

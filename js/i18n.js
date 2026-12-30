@@ -229,6 +229,25 @@ const I18N = {
     'scan.wrongMode': 'To jest kod dołączania — użyj okna „Dołącz do meczu” zamiast importu wyników.',
     'scan.errorPrefix': 'Błąd: {message}',
     'scan.joined': 'Dołączono do meczu {id} jako Stół 2.',
+    'import.results.summary.status': 'Podsumowanie importu',
+    'import.results.summary.counter.already-saved': 'Już zapisane',
+    'import.results.summary.counter.new': 'Nowe',
+    'import.results.summary.counter.conflict': 'Konflikt',
+    'import.results.summary.counter.waiting': 'Oczekiwanie',
+    'import.results.summary.status.already': '✓ Już zapisane',
+    'import.results.summary.status.already.desc': 'Szary',
+    'import.results.summary.status.new': '↓ Nowe',
+    'import.results.summary.status.new.desc': 'Zielony',
+    'import.results.summary.status.conflict': '! Konflikt',
+    'import.results.summary.status.conflict.desc': 'Czerwony',
+    'import.results.summary.status.waiting': '⌛ Oczekiwanie',
+    'import.results.summary.status.waiting.desc': 'Szary',
+    'import.results.summary.deals': 'Status rozdań',
+    'import.results.summary.deal.aria': 'Rozdanie {board}: {status}',
+    'import.results.summary.legend': 'Legenda',
+    'import.results.summary.warning': 'Zapisz paczkę doda nowe wyniki i nadpisze wyniki oznaczone konfliktem. Rozdania oczekujące pozostaną bez zmian.',
+    'import.results.summary.save': 'Zapisz całą paczkę',
+    'import.results.summary.cancel': 'Anuluj',
     'save.error.quotaspace': 'Brak miejsca w pamięci urządzenia na zapisanie danych.',
     'save.error.security': 'Nie można zapisać danych: localStorage jest zablokowany.',
     'save.error.generic': 'Nie udało się zapisać danych.',
@@ -463,6 +482,25 @@ const I18N = {
     'scan.wrongMode': 'This is a join code — use "Join a match" instead of importing results.',
     'scan.errorPrefix': 'Error: {message}',
     'scan.joined': 'Joined match {id} as Table 2.',
+    'import.results.summary.status': 'Import summary',
+    'import.results.summary.counter.already-saved': 'Already saved',
+    'import.results.summary.counter.new': 'New',
+    'import.results.summary.counter.conflict': 'Conflict',
+    'import.results.summary.counter.waiting': 'Waiting',
+    'import.results.summary.status.already': '✓ Already saved',
+    'import.results.summary.status.already.desc': 'Gray',
+    'import.results.summary.status.new': '↓ New',
+    'import.results.summary.status.new.desc': 'Green',
+    'import.results.summary.status.conflict': '! Conflict',
+    'import.results.summary.status.conflict.desc': 'Red',
+    'import.results.summary.status.waiting': '⌛ Waiting',
+    'import.results.summary.status.waiting.desc': 'Gray',
+    'import.results.summary.deals': 'Deals status',
+    'import.results.summary.deal.aria': 'Board {board}: {status}',
+    'import.results.summary.legend': 'Legend',
+    'import.results.summary.warning': 'Saving the package will add new results and overwrite results marked as conflict. Boards pending will remain unchanged.',
+    'import.results.summary.save': 'Save entire package',
+    'import.results.summary.cancel': 'Cancel',
     'save.error.quotaspace': 'Not enough storage space to save data.',
     'save.error.security': 'Cannot save data: localStorage is blocked.',
     'save.error.generic': 'Failed to save data.',
@@ -493,8 +531,7 @@ function t(key, vars) {
 function setLang(lang) {
   if (!state || !state.ui) return;
   state.ui.lang = lang === 'en' ? 'en' : 'pl';
-  saveState();
-  applyTranslations(document);
+  if (saveState()) applyTranslations(document);
 }
 
 function applyTranslations(root) {

@@ -132,8 +132,9 @@ function bindHomeEvents() {
     state.ui = state.ui || {};
     state.ui.lastActiveMode = 'duplicate';
     state.mode = 'duplicate';
-    saveState();
-    window.location.href = 'new-match.html';
+    if (saveState()) {
+      window.location.href = 'new-match.html';
+    }
   });
 
   for (const id of ['btn-new-dup', 'btn-start-dup']) {
@@ -148,8 +149,9 @@ function bindHomeEvents() {
       state.mode = isMilton ? 'milton' : 'duplicate';
       state.ui = state.ui || {};
       state.ui.lastActiveMode = state.mode;
-      saveState();
-      window.location.href = isMilton ? 'milton.html' : 'deals-entry.html';
+      if (saveState()) {
+        window.location.href = isMilton ? 'milton.html' : 'deals-entry.html';
+      }
     });
   }
 
