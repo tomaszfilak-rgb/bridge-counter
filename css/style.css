@@ -2465,23 +2465,30 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
 
+/* Milton pair names – two equal-width columns via CSS Grid */
 .milton-page .milton-pair-names {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-bottom: 8px;
   align-items: center;
 }
 
-.milton-page .milton-pair-names .input {
-  flex: 1 1 200px;
-  width: auto;
+.milton-page .milton-pair-names .field-label {
+  min-width: 0;
+  display: block;
 }
 
+.milton-page .milton-pair-names .input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Milton results grid – three responsive columns */
 .milton-page .milton-results-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 180px) minmax(0, 1fr);
   gap: 12px;
   align-items: center;
 }
@@ -2491,43 +2498,49 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
 
 .milton-page .milton-results-grid .big-score-side {
   width: auto;
   text-align: center;
   flex: none;
+  min-width: 0;
 }
 
 .milton-page .milton-results-grid .big-score-vp {
   font-size: 28px;
   font-weight: 700;
+  min-width: 0;
 }
 
 .milton-page .milton-results-grid .big-score-sub {
   font-size: 11px;
   color: var(--page-muted);
-}
-
-/* Pair names: NS left, EW right, equal width */
-.milton-page .milton-pair-names .input {
-  flex: 1;
   min-width: 0;
 }
 
-/* Ensure layout integrity on very narrow screens */
+/* Ensure all grid children and inputs shrink rather than expand */
+.milton-page .milton-results-grid .input,
+.milton-page .milton-results-grid .big-score-side,
+.milton-page .milton-results-grid .big-score-vp,
+.milton-page .milton-results-grid .big-score-sub {
+  width: auto;
+  flex: none;
+}
+
+/* Mobile – keep three columns aligned; only reduce input size if needed */
 @media (max-width: 400px) {
   .milton-page .milton-results-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 150px) minmax(0, 1fr);
   }
   
   .milton-page .milton-pair-names {
-    flex-direction: row;
-    gap: 8px;
+    grid-template-columns: 1fr 1fr;
   }
   
   .milton-page .milton-pair-names .input {
-    min-width: 100px;
-    flex: 1 1 100px;
+    width: 100%;
+    box-sizing: border-box;
   }
 }
