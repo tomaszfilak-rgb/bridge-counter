@@ -28,7 +28,6 @@ const defaultState = () => ({
   milton: {
     nsName: 'NS',
     ewName: 'EW',
-    boardsCount: 8,
     boards: {} // boardNum -> { hcp, level,strain,dbl,decl,result }
   }
 });

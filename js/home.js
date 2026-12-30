@@ -32,7 +32,7 @@ function renderHome() {
   const title = document.getElementById('home-continue-title');
   const date = document.getElementById('home-continue-date');
   const meta = document.getElementById('home-continue-meta');
-  const maxBoard = Number(mode === 'milton' ? state.milton.boardsCount : state.duplicate.boardsCount) || 1;
+  const maxBoard = mode === 'milton' ? (Number(state.milton.boardsCount) || 9999) : (Number(state.duplicate.boardsCount) || 1);
   const board = clampInt(state.ui?.currentBoard || 1, 1, maxBoard, 1);
 
   if (title) title.textContent = t('home.continueMatch');

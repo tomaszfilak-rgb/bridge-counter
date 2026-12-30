@@ -161,7 +161,6 @@ function updateMiltonTotals() {
   el('milton-imp-ns').textContent = impNS;
   el('milton-imp-ew').textContent = impEW;
   el('milton-played-count').textContent = played;
-  el('milton-total-count').textContent = boards.length;
   const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName || t('common.ns')) : (m.ewName || t('common.ew')));
   el('milton-diff-line').textContent = !leader ? t('milton.balanceZero') : t('milton.balance', { leader, diff: Math.abs(impNS) });
 }

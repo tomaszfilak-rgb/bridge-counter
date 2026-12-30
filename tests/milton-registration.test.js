@@ -291,7 +291,6 @@ assert.equal(registered[1].decl, 'S', 'button selection saves the declarer');
 assert.equal(registered[2].dbl, 'XX', 'button selection saves XX');
 assert.equal(registered[2].decl, 'W', 'button selection saves West');
 assert.equal(registered[2].result, '+1', 'stepper saves the overtrick value');
-assert.equal(nodes.get('milton-total-count').textContent, 20, 'registered total includes deal 20');
 assert.equal(nodes.get('milton-played-count').textContent, 20, 'all registered deals are scored');
 assert.equal(nodes.get('milton-tbody').children.length, 20, 'table renders all 20 deals');
 assert.equal(nodes.get('milton-imp-ns').textContent, expectedTotalImp, 'total IMP updates on registration');
