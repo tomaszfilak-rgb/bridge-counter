@@ -46,6 +46,16 @@ function showScreen(screenName) {
   }
 }
 
+/* ---------- Date formatting helper ---------- */
+function formatMatchDate(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  return d.toLocaleString(locale, {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+}
+
 /* ---------- UI Update ---------- */
 function updateEntryUI() {
   const board = getCurrentBoard();
@@ -62,6 +72,23 @@ function updateEntryUI() {
       const teamA = d.teamA || t('common.teamA');
       const teamB = d.teamB || t('common.teamB');
       matchNameNode.textContent = `${teamA}${t('common.vs')}${teamB}`;
+    }
+  }
+
+  const matchDateNode = document.getElementById('match-date');
+  if (matchDateNode) {
+    if (!state.createdAt) {
+      matchDateNode.textContent = t('common.none');
+      matchDateNode.removeAttribute('datetime');
+    } else {
+      const formatted = formatMatchDate(state.createdAt);
+      if (formatted) {
+        matchDateNode.textContent = formatted;
+        matchDateNode.setAttribute('datetime', state.createdAt);
+      } else {
+        matchDateNode.textContent = t('common.none');
+        matchDateNode.removeAttribute('datetime');
+      }
     }
   }
 
@@ -96,6 +123,7 @@ function updateEntryUI() {
   const iconWrap = document.getElementById('entry-card-icon-wrap');
   const iconUse = document.getElementById('entry-card-icon')?.querySelector('use');
   const hintEl = document.getElementById('entry-hint');
+  const titleEl = document.getElementById('entry-card-title-text');
 
   if (iconWrap && iconUse) {
     if (isSaved) {
@@ -119,9 +147,6 @@ function updateEntryUI() {
   // Update saved status badge
   const savedBadge = document.getElementById('entry-saved-badge');
   if (savedBadge) {
-    const entry = ensureBoardEntry(board);
-    const c = entry[activeEntryRole()];
-    const isSaved = c && (c.level || c.level === 'PASS');
     savedBadge.textContent = isSaved ? '✓' : '—';
     savedBadge.style.color = isSaved ? 'var(--color-forest)' : 'var(--color-muted)';
   }
@@ -145,9 +170,6 @@ function populateForm(board) {
   const isSaved = c && (c.level || c.level === 'PASS');
   const hintEl = document.getElementById('entry-hint');
   const titleEl = document.getElementById('entry-card-title-text');
-  if (titleEl) {
-    titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
-  }
   if (titleEl) {
     titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
   }
@@ -577,11 +599,11 @@ function buildShareTextSimple() {
   const teamA = d.teamA || t('common.teamA');
   const teamB = d.teamB || t('common.teamB');
   const boardsCount = Number(d.boardsCount) || 8;
-  const date = d.createdAt ? new Date(d.createdAt) : null;
+  const date = state.createdAt ? new Date(state.createdAt) : null;
   const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
   const lines = [];
   lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
-  if (date) {
+  if (date && !Number.isNaN(date.getTime())) {
     lines.push(`${t('match.shareDate')} ${date.toLocaleDateString(locale)}`);
   }
   lines.push(`${t('match.totalImp')}: —`);
