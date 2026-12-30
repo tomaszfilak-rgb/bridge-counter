@@ -392,8 +392,34 @@ function bindEntryEvents() {
     });
   });
 
+  // Header navigation (Home & Match Data)
+  const homeLink = document.getElementById('home-link');
+  if (homeLink) {
+    homeLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      saveCurrentFormToState();
+      if (applyStateChange((candidate) => {
+        candidate.ui = candidate.ui || {};
+        candidate.ui.lastActiveMode = 'duplicate';
+        candidate.mode = 'home';
+      })) {
+        window.location.href = 'index.html';
+      }
+    });
+  }
+
+  const matchDataLink = document.getElementById('match-data-link');
+  if (matchDataLink) {
+    matchDataLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      saveCurrentFormToState();
+      window.location.href = 'match-details.html';
+    });
+  }
+
   // Match Data / Summary drawer / modal toggle
   document.getElementById('open-match-data-btn')?.addEventListener('click', () => {
+    saveCurrentFormToState();
     window.location.href = 'match-details.html';
   });
 
