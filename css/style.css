@@ -2459,3 +2459,75 @@ body {
 .entry-confirm-dialog .btn-primary:hover { background: var(--color-deep); }
 .entry-confirm-dialog .btn-ghost { background: var(--color-light); color: var(--color-deep); }
 .entry-confirm-dialog .btn-ghost:hover { background: var(--color-line); }
+
+/* Milton results layout */
+.milton-page .milton-results-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.milton-page .milton-pair-names {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.milton-page .milton-pair-names .input {
+  flex: 1 1 200px;
+  width: auto;
+}
+
+.milton-page .milton-results-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.milton-page .milton-result-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.milton-page .milton-results-grid .big-score-side {
+  width: auto;
+  text-align: center;
+  flex: none;
+}
+
+.milton-page .milton-results-grid .big-score-vp {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.milton-page .milton-results-grid .big-score-sub {
+  font-size: 11px;
+  color: var(--page-muted);
+}
+
+/* Pair names: NS left, EW right, equal width */
+.milton-page .milton-pair-names .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ensure layout integrity on very narrow screens */
+@media (max-width: 400px) {
+  .milton-page .milton-results-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .milton-page .milton-pair-names {
+    flex-direction: row;
+    gap: 8px;
+  }
+  
+  .milton-page .milton-pair-names .input {
+    min-width: 100px;
+    flex: 1 1 100px;
+  }
+}

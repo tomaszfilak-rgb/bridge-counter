@@ -42,38 +42,44 @@
     </header>
 
     <main>
-      <section class="milton-card">
-        <h2 data-i18n="milton.settings">Ustawienia par</h2>
-        <p class="muted" data-i18n="milton.settingsDesc">Zapis miltonowy: wynik porównywany z tabelą oczekiwaną dla liczby PC. Różnica przeliczana na IMP.</p>
-        <div class="milton-settings">
-          <label class="field-label" for="milton-ns-name"><span data-i18n="milton.pairNs">Para NS</span>
-            <input id="milton-ns-name" class="input" value="NS">
-          </label>
-          <label class="field-label" for="milton-ew-name"><span data-i18n="milton.pairEw">Para EW</span>
-            <input id="milton-ew-name" class="input" value="EW">
-          </label>
-        </div>
-      </section>
-
-      <section class="milton-card milton-score-card">
+      <section class="milton-card milton-results-card">
         <h2 data-i18n="milton.result">Wynik</h2>
-        <div class="big-score milton-score">
-          <div class="big-score-side">
-            <div class="big-score-name" id="milton-name-ns">NS</div>
-            <div class="big-score-vp" id="milton-imp-ns">0</div>
-            <div class="big-score-sub">IMP</div>
+        <div class="milton-results-wrapper">
+          <!-- Pair names row -->
+          <div class="milton-pair-names">
+            <label class="field-label" for="milton-ns-name"><span data-i18n="milton.pairNs">Para NS</span>
+              <input id="milton-ns-name" class="input" value="NS">
+            </label>
+            <label class="field-label" for="milton-ew-name"><span data-i18n="milton.pairEw">Para EW</span>
+              <input id="milton-ew-name" class="input" value="EW">
+            </label>
           </div>
-          <div class="big-score-divider">
-            <div class="vp-label" data-i18n="common.sum">SUMA</div>
-            <div class="big-score-boards"><span data-i18n="milton.rozegraneRozdania"></span> <span id="milton-played-count">0</span></div>
+
+          <!-- Results grid: three columns + balance -->
+          <div class="milton-results-grid">
+            <!-- NS IMP column -->
+            <div class="milton-result-col">
+              <div class="big-score-side" id="milton-name-ns"></div>
+              <div class="big-score-vp" id="milton-imp-ns">0</div>
+              <div class="big-score-sub">IMP</div>
+            </div>
+
+            <!-- Played boards column -->
+            <div class="milton-result-col">
+              <span data-i18n="milton.rozegraneRozdania"></span> <span id="milton-played-count">0</span>
+            </div>
+
+            <!-- EW IMP column -->
+            <div class="milton-result-col">
+              <div class="big-score-side" id="milton-name-ew"></div>
+              <div class="big-score-vp" id="milton-imp-ew">0</div>
+              <div class="big-score-sub">IMP</div>
+            </div>
           </div>
-          <div class="big-score-side">
-            <div class="big-score-name" id="milton-name-ew">EW</div>
-            <div class="big-score-vp" id="milton-imp-ew">0</div>
-            <div class="big-score-sub">IMP</div>
-          </div>
+
+          <!-- Balance line -->
+          <div class="imp-diff-line" id="milton-diff-line" data-i18n="milton.balanceZero">Saldo: 0 IMP</div>
         </div>
-        <div class="imp-diff-line" id="milton-diff-line" data-i18n="milton.balanceZero">Saldo: 0 IMP</div>
       </section>
 
       <section class="milton-card">
