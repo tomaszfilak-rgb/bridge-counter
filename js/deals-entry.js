@@ -116,8 +116,10 @@ function populateForm(board) {
 function setSelectedInGroup(groupId, value) {
   const group = document.getElementById(groupId);
   if (!group) return;
+  // 'bez' (empty value) is never visually highlighted, even when selected
   group.querySelectorAll('.choice').forEach(btn => {
-    btn.classList.toggle('selected', value !== undefined && value !== null && btn.dataset.value === value);
+    const isSelected = value !== '' && value !== undefined && value !== null && btn.dataset.value === value;
+    btn.classList.toggle('selected', isSelected);
   });
 }
 
