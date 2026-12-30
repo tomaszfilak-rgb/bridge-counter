@@ -5,6 +5,15 @@ const ENTRY_RESULT_STEPS = [
   '=', '+1', '+2', '+3', '+4', '+5', '+6',
 ];
 
+function formatMatchDate(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  return d.toLocaleString(locale, {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+}
+
 /* ---------- On DOM load ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   initI18n();
@@ -63,6 +72,11 @@ function updateEntryUI() {
       const teamB = d.teamB || t('common.teamB');
       matchNameNode.textContent = `${teamA}${t('common.vs')}${teamB}`;
     }
+  }
+
+  const matchDateNode = document.getElementById('match-date');
+  if (matchDateNode) {
+    matchDateNode.textContent = state.createdAt ? formatMatchDate(state.createdAt) : '—';
   }
 
   for (const id of ['entry-vul', 'entry-vul-mobile']) {

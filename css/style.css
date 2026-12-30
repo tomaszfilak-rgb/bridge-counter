@@ -527,7 +527,7 @@ body {
 
 .deals-page .match-badges { display: none; }
 .deals-page .match-badge {
-  min-width: 60px;
+  min-width: 51px;
   padding: 6px 9px;
   border-radius: 12px;
   background: var(--page-soft);
