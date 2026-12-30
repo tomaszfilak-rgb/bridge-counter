@@ -16,12 +16,14 @@ const MILTON_RESULT_STEPS = [
 
 /* ---------- Initialisation ---------- */
 function initMilton() {
-  state.mode = 'milton';
-  state.ui = state.ui || {};
-  state.ui.lastActiveMode = 'milton';
-  if (!state.matchId) state.matchId = uid('m');
-  if (!state.createdAt) state.createdAt = new Date().toISOString();
-  if (!saveState()) return;
+  const ok = applyStateChange((candidate) => {
+    candidate.mode = 'milton';
+    candidate.ui = candidate.ui || {};
+    candidate.ui.lastActiveMode = 'milton';
+    if (!candidate.matchId) candidate.matchId = uid('m');
+    if (!candidate.createdAt) candidate.createdAt = new Date().toISOString();
+  });
+  if (!ok) return;
 
   bindMiltonEvents();
   renderMilton();
@@ -247,10 +249,11 @@ function bindMiltonEvents() {
   if (homeLink) {
     homeLink.addEventListener('click', (e) => {
       e.preventDefault();
-      state.mode = 'home';
-      state.ui = state.ui || {};
-      state.ui.lastActiveMode = 'milton';
-      if (saveState()) {
+      if (applyStateChange((candidate) => {
+        candidate.mode = 'home';
+        candidate.ui = candidate.ui || {};
+        candidate.ui.lastActiveMode = 'milton';
+      })) {
         window.location.href = 'index.html';
       }
     });
@@ -299,8 +302,10 @@ function bindMiltonEvents() {
     const inp = el(id);
     if (inp) {
       inp.addEventListener('input', (e) => {
-        state.milton[field] = e.target.value;
-        if (saveState()) {
+        const value = e.target.value;
+        if (applyStateChange((candidate) => {
+          candidate.milton[field] = value;
+        })) {
           updateMiltonNames();
           updateMiltonTotals();
         }
@@ -308,29 +313,48 @@ function bindMiltonEvents() {
     }
   }
 
+  bindMiltonRegisterConfirmEvents();
+
   const tbody = el('milton-tbody');
   if (!tbody) return;
 
   tbody.addEventListener('input', (e) => {
     const t = e.target;
     if (!t.matches('input[data-field="hcp"]')) return;
-    const entry = ensureMiltonBoardEntry(Number(t.dataset.board));
-    entry.hcp = t.value;
-    if (saveState()) recalcMilton();
+    const board = Number(t.dataset.board);
+    const value = t.value;
+    if (applyStateChange((candidate) => {
+      ensureMiltonBoardEntry(board, candidate).hcp = value;
+    })) recalcMilton();
   });
 
   tbody.addEventListener('change', (e) => {
     const t = e.target;
     if (!t.matches('select[data-field]')) return;
-    const entry = ensureMiltonBoardEntry(Number(t.dataset.board));
-    entry[t.dataset.field] = t.value;
-    entry.updatedAt = new Date().toISOString();
-    entry.deviceId = state.deviceId;
-    if (saveState()) recalcMilton();
+    const board = Number(t.dataset.board);
+    const field = t.dataset.field;
+    const value = t.value;
+    const now = new Date().toISOString();
+    if (applyStateChange((candidate) => {
+      const entry = ensureMiltonBoardEntry(board, candidate);
+      entry[field] = value;
+      entry.updatedAt = now;
+      entry.deviceId = candidate.deviceId;
+    })) recalcMilton();
   });
 }
 
+/* ---------- Register Milton deal (confirmation popup first) ---------- */
+let pendingMiltonRegistration = null;
+
 function registerMiltonDeal(form) {
+  const data = validateMiltonRegistrationInputs();
+  if (!data) return false;
+  pendingMiltonRegistration = data;
+  showMiltonRegisterConfirm();
+}
+
+function validateMiltonRegistrationInputs() {
   const hcpInput = el('milton-register-hcp');
   const levelInput = el('milton-register-level');
   const strainInput = el('milton-register-strain');
@@ -349,7 +373,7 @@ function registerMiltonDeal(form) {
     status.textContent = message;
     status.classList.add('is-error');
     hcpInput.focus();
-    return false;
+    return null;
   };
   if (hcpInput.value.trim() === '' || !Number.isInteger(hcp) || hcp < 0 || hcp > 40) {
     return fail('Enter a whole number of NS points from 0 to 40.');
@@ -362,22 +386,125 @@ function registerMiltonDeal(form) {
     if (!validResults.includes(resultInput.value)) return fail('Select a result.');
   }
 
+  return {
+    hcp: String(hcp),
+    level,
+    strain: level === 'PASS' ? '' : strainInput.value,
+    dbl: level === 'PASS' ? '' : dblInput.value,
+    decl: level === 'PASS' ? '' : declarerInput.value,
+    result: level === 'PASS' ? '' : resultInput.value
+  };
+}
+
+/* ---------- Confirmation popup content helpers ---------- */
+const MILTON_SUIT_SYMBOLS = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
+
+function miltonContractText(data) {
+  if (data.level === 'PASS') return 'PASS';
+  const suitSym = MILTON_SUIT_SYMBOLS[data.strain] || data.strain;
+  return `${data.level}${suitSym}${data.dbl || ''}`;
+}
+
+function miltonContractDetail(data) {
+  const declText = data.decl || t('common.none');
+  let trickSummary;
+  if (data.result === '=') trickSummary = t('entry.asContract');
+  else if (data.result) trickSummary = t('entry.tricksTaken', { result: data.result });
+  else trickSummary = t('entry.resultMissing');
+  return `${declText} · ${trickSummary}`;
+}
+
+function miltonRegistrationScore(data) {
+  const entry = {
+    hcp: data.hcp,
+    level: data.level,
+    strain: data.strain,
+    dbl: data.dbl,
+    decl: data.decl,
+    result: data.result
+  };
+  return contractToScore(entry, nextMiltonBoardNumber());
+}
+
+function showMiltonRegisterConfirm() {
+  const data = pendingMiltonRegistration;
+  if (!data) return;
+  const contractMain = el('confirm-contract-main');
+  const contractDetail = el('confirm-contract-detail');
+  const scoreValue = el('confirm-score-value');
+  if (contractMain) contractMain.textContent = miltonContractText(data);
+  if (contractDetail) contractDetail.textContent = miltonContractDetail(data);
+  const score = miltonRegistrationScore(data);
+  if (scoreValue) {
+    scoreValue.textContent = (score === null || score === undefined)
+      ? t('common.none')
+      : `${score > 0 ? '+' : ''}${score}`;
+  }
+  const dlg = el('milton-register-confirm');
+  if (dlg) {
+    dlg.hidden = false;
+    dlg.showModal();
+  }
+}
+
+/* ---------- Confirmation dialog actions ---------- */
+function acceptMiltonRegisterConfirm() {
+  const data = pendingMiltonRegistration;
+  if (!data) return;
+  pendingMiltonRegistration = null;
+  const dlg = el('milton-register-confirm');
+  if (dlg) dlg.close();
+  applyMiltonRegistration(data);
+}
+
+function rejectMiltonRegisterConfirm() {
+  const dlg = el('milton-register-confirm');
+  if (dlg) dlg.close();
+}
+
+function applyMiltonRegistration(data) {
   const board = nextMiltonBoardNumber();
-  const entry = ensureMiltonBoardEntry(board);
-  entry.hcp = String(hcp);
-  entry.level = level;
-  entry.strain = level === 'PASS' ? '' : strainInput.value;
-  entry.dbl = level === 'PASS' ? '' : dblInput.value;
-  entry.decl = level === 'PASS' ? '' : declarerInput.value;
-  entry.result = level === 'PASS' ? '' : resultInput.value;
-  entry.updatedAt = new Date().toISOString();
-  entry.deviceId = state.deviceId;
-  if (!saveState()) return false;
-  form.reset();
+  const entryData = {
+    hcp: data.hcp,
+    level: data.level,
+    strain: data.strain,
+    dbl: data.dbl,
+    decl: data.decl,
+    result: data.result,
+    updatedAt: new Date().toISOString(),
+    deviceId: state.deviceId
+  };
+  const ok = applyStateChange((candidate) => {
+    candidate.milton.boards = candidate.milton.boards || {};
+    candidate.milton.boards[board] = { ...(candidate.milton.boards[board] || {}), ...entryData };
+  });
+  if (!ok) return false;
+  const form = el('milton-register-form');
+  if (form) form.reset();
   resetMiltonRegistrationChoices();
-  status.textContent = t('milton.registered', { board });
-  status.classList.remove('is-error');
+  const status = el('milton-register-status');
+  if (status) {
+    status.textContent = t('milton.registered', { board });
+    status.classList.remove('is-error');
+  }
   renderMilton();
-  hcpInput.focus();
+  const hcpInput = el('milton-register-hcp');
+  if (hcpInput) hcpInput.focus();
   return true;
+}
+
+/* ---------- Wire up the confirmation dialog events ---------- */
+function bindMiltonRegisterConfirmEvents() {
+  const dlg = el('milton-register-confirm');
+  if (!dlg) return;
+
+  const acceptBtn = el('confirm-accept');
+  if (acceptBtn) acceptBtn.addEventListener('click', acceptMiltonRegisterConfirm);
+  const rejectBtn = el('confirm-reject');
+  if (rejectBtn) rejectBtn.addEventListener('click', rejectMiltonRegisterConfirm);
+  const closeBtn = el('confirm-close');
+  if (closeBtn) closeBtn.addEventListener('click', rejectMiltonRegisterConfirm);
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) rejectMiltonRegisterConfirm();
+  });
 }

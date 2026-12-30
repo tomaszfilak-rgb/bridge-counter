@@ -10,6 +10,7 @@ const container = { innerHTML: '' };
 const context = {
   document: { addEventListener() {} },
   state: {
+    ui: { lang: 'en' },
     duplicate: {
       boardsCount: 17,
       teamA: 'Team A',
@@ -44,6 +45,7 @@ const context = {
 };
 
 vm.runInNewContext(
+  fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'js', 'match-details.js'), 'utf8'),
   context,
 );
@@ -67,7 +69,7 @@ assert.match(html, /class="team-imp-cell team-a-imp">10<\/td>/);
 assert.match(html, /class="team-imp-cell team-b-imp">0<\/td>/);
 assert.match(
   html,
-  /class="results-total-row"[\s\S]*?>Razem IMP[\s\S]*?>10<\/td>[\s\S]*?>0<\/td>/,
+  /class="results-total-row"[\s\S]*?>Total IMP[\s\S]*?>10<\/td>[\s\S]*?>0<\/td>/,
 );
 assert.doesNotMatch(html, /class="match-result-card/);
 

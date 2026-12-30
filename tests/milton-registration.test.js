@@ -48,6 +48,14 @@ function createNode(id = '') {
 }
 
 const nodes = new Map();
+function createDialogNode() {
+  const node = createNode('milton-register-confirm');
+  node.hidden = true;
+  node.open = false;
+  node.showModal = function () { this.open = true; };
+  node.close = function () { this.open = false; };
+  return node;
+}
 function createChoiceGroup(id, inputId, values) {
   const group = createNode(id);
   group.dataset.input = inputId;
@@ -78,7 +86,11 @@ function setup(initialState) {
     'milton-register-strain', 'milton-register-dbl', 'milton-register-decl',
     'milton-register-result', 'milton-register-result-display', 'milton-register-result-down',
     'milton-register-result-up', 'milton-register-status', 'milton-register-contract-details',
+    'confirm-title', 'confirm-close', 'confirm-message', 'confirm-contract',
+    'confirm-contract-main', 'confirm-contract-detail', 'confirm-score',
+    'confirm-score-label', 'confirm-score-value', 'confirm-reject', 'confirm-accept',
   ]) nodes.set(id, createNode(id));
+  nodes.set('milton-register-confirm', createDialogNode());
   nodes.get('milton-register-result').value = '=';
   nodes.get('milton-register-contract-details').hidden = true;
   nodes.set('milton-register-level-group', createChoiceGroup(
@@ -118,6 +130,9 @@ function setup(initialState) {
     addEventListener(type, callback) { if (type === 'DOMContentLoaded') domReady = callback; },
     getElementById(id) { return nodes.get(id) || null; },
     createElement(tag) { return createNode(tag); },
+    documentElement: { lang: 'pl' },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
   };
   let persisted = JSON.stringify(initialState);
   const context = {
@@ -137,7 +152,18 @@ function setup(initialState) {
       if (!context.state.milton.boards[board]) context.state.milton.boards[board] = { hcp: '', ...context.emptyContract() };
       return context.state.milton.boards[board];
     },
-    saveState() { persisted = JSON.stringify(context.state); },
+    saveState(candidate) { persisted = JSON.stringify(candidate || context.state); return true; },
+    applyStateChange(updater) {
+      const previous = context.state;
+      const candidate = JSON.parse(JSON.stringify(previous));
+      updater(candidate);
+      if (!context.saveState(candidate)) {
+        context.state = previous;
+        return false;
+      }
+      context.state = candidate;
+      return true;
+    },
     uid(prefix) { return `${prefix}-test`; },
     scoreClass: scoring.scoreClass || ((value) => value > 0 ? 'score-positive' : value < 0 ? 'score-negative' : value === 0 ? 'score-zero' : ''),
     esc(value) { return String(value ?? '').replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]); },
@@ -147,6 +173,7 @@ function setup(initialState) {
     Date,
   };
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8'), context);
   vm.runInContext(source, context);
   domReady();
   return { context, persisted: () => persisted };
@@ -160,7 +187,7 @@ function emptyLegacyBoards(count) {
   return boards;
 }
 
-function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '', decl = 'N', result = '=' } = {}) {
+function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '', decl = 'N', result = '=' } = {}, { accept = true } = {}) {
   nodes.get('milton-register-hcp').value = hcp;
   nodes.get('milton-register-level-group').clickValue(level);
   if (level !== 'PASS') {
@@ -180,12 +207,13 @@ function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '',
       .listeners.click();
   }
   nodes.get('milton-register-form').listeners.submit({ preventDefault() {} });
+  if (accept) nodes.get('confirm-accept').listeners.click();
 }
 
 const initialState = {
   deviceId: 'device-test',
   mode: 'milton',
-  ui: {},
+  ui: { lang: 'en' },
   milton: { nsName: 'NS', ewName: 'EW', boardsCount: 8, boards: emptyLegacyBoards(8) },
 };
 
@@ -268,7 +296,7 @@ assert.equal(nodes.get('milton-tbody').children.length, 20, 'table renders all 2
 assert.equal(nodes.get('milton-imp-ns').textContent, expectedTotalImp, 'total IMP updates on registration');
 assert.equal(nodes.get('milton-imp-ew').textContent, -expectedTotalImp, 'EW total mirrors NS');
 assert.equal(nodes.get('milton-register-hcp').value, '', 'form clears after registration');
-assert.equal(nodes.get('milton-register-status').textContent, 'Deal 20 registered.', 'success feedback names the deal');
+assert.equal(nodes.get('milton-register-status').textContent, 'Board 20 registered.', 'success feedback names the deal');
 
 const restored = setup(JSON.parse(app.persisted()));
 assert.equal(restored.context.state.milton.boards[20].hcp, '24', 'deal 20 survives reload');

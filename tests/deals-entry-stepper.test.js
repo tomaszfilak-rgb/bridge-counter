@@ -27,9 +27,11 @@ const context = {
   getSelectedValue(groupId) { return selections.get(groupId) || ''; },
   getCurrentBoard() { return 1; },
   contractToScore: scoring.contractToScore,
+  state: { ui: { lang: 'pl' } },
 };
 
 vm.runInNewContext(
+  fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'js', 'deals-entry.js'), 'utf8'),
   context,
 );

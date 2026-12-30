@@ -133,9 +133,13 @@ async function runTwoDeviceMatch(browser, t1Contracts, t2Contracts, boardsCount 
   await pageA.fill('#scan-input', resultsPayload);
   await pageA.click('#scan-apply');
 
+  // Potwierdź zapis paczki w podsumowaniu importu
+  await expect(pageA.locator('#import-results-summary')).toBeVisible();
+  await pageA.click('#import-save-package');
+
   // Oczekaj na komunikat importu
   await pageA.waitForFunction(() => {
-    const s = document.getElementById('scan-status');
+    const s = document.getElementById('entry-save-feedback');
     return !!(s && /zaimportowano/i.test(s.textContent));
   });
 
@@ -158,7 +162,7 @@ async function runTwoDeviceMatch(browser, t1Contracts, t2Contracts, boardsCount 
         expect(entry[side].decl).toBe(norm.decl);
         expect(entry[side].result).toBe(norm.result);
       } else {
-        expect(entry[side].level).toBe('');
+        expect(entry && entry[side] ? entry[side].level : '').toBe('');
       }
     }
   }
@@ -185,14 +189,14 @@ test('tie: oba tabele 0 IMP, VP 10.0 / 10.0', async ({ browser }) => {
   await assertOverview(pageA, 1, '0', '0', '10.0', '10.0', 8);
 });
 
-test('table 1 wins: IMP +9 / -9, VP 18.0 / 2.0', async ({ browser }) => {
+test('table 1 wins: IMP +9 / -9, VP 15.0 / 5.0', async ({ browser }) => {
   const pageA = await runTwoDeviceMatch(browser, [WIN_CONTRACT], [PASS_CONTRACT]);
-  await assertOverview(pageA, 1, '+9', '-9', '18.0', '2.0', 8);
+  await assertOverview(pageA, 1, '+9', '-9', '15.0', '5.0', 8);
 });
 
-test('table 2 wins: IMP -9 / +9, VP 2.0 / 18.0', async ({ browser }) => {
+test('table 2 wins: IMP -9 / +9, VP 5.0 / 15.0', async ({ browser }) => {
   const pageA = await runTwoDeviceMatch(browser, [PASS_CONTRACT], [WIN_CONTRACT]);
-  await assertOverview(pageA, 1, '-9', '+9', '2.0', '18.0', 8);
+  await assertOverview(pageA, 1, '-9', '+9', '5.0', '15.0', 8);
 });
 
 test('partial sync: t1 ma 2, t2 ma 4 -> rozegrane tylko board 1-2 (2 boards)', async ({ browser }) => {

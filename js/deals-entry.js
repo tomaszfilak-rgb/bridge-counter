@@ -23,9 +23,13 @@ function initDealsEntry() {
   state.ui = state.ui || {};
   state.ui.lastActiveMode = 'duplicate';
   const needsSave = !state.createdAt || state.mode === 'home';
-  if (!state.createdAt) state.createdAt = new Date().toISOString();
-  if (state.mode === 'home') state.mode = 'duplicate';
-  if (needsSave && !saveState()) return;
+  if (needsSave) {
+    const ok = applyStateChange((candidate) => {
+      if (!candidate.createdAt) candidate.createdAt = new Date().toISOString();
+      if (candidate.mode === 'home') candidate.mode = 'duplicate';
+    });
+    if (!ok) return;
+  }
   updateEntryUI();
   bindEntryEvents();
 }
@@ -180,10 +184,11 @@ function bindNavigationEvents() {
   if (homeLink) {
     homeLink.addEventListener('click', (e) => {
       e.preventDefault();
-      state.ui = state.ui || {};
-      state.ui.lastActiveMode = 'duplicate';
-      state.mode = 'home';
-      if (saveState()) {
+      if (applyStateChange((candidate) => {
+        candidate.ui = candidate.ui || {};
+        candidate.ui.lastActiveMode = 'duplicate';
+        candidate.mode = 'home';
+      })) {
         window.location.href = 'index.html';
       }
     });
@@ -270,11 +275,7 @@ function bindEntryEvents() {
     prevBtn.addEventListener('click', () => {
       const board = getCurrentBoard();
       if (board > 1) {
-        readEntryFormToState();
-        if (saveState()) {
-          state.ui.currentBoard = board - 1;
-          updateEntryUI();
-        }
+        readEntryFormToState(board - 1);
       }
     });
   }
@@ -285,11 +286,7 @@ function bindEntryEvents() {
       const board = getCurrentBoard();
       const maxBoard = Number(state.duplicate.boardsCount) || 1;
       if (board < maxBoard) {
-        readEntryFormToState();
-        if (saveState()) {
-          state.ui.currentBoard = board + 1;
-          updateEntryUI();
-        }
+        readEntryFormToState(board + 1);
       }
     });
   }
@@ -335,11 +332,9 @@ function showConfirmation() {
 
 /* ---------- Hide confirmation dialog and accept ---------- */
 function acceptConfirmation() {
-  readEntryFormToState();
   const maxBoard = Number(state.duplicate.boardsCount) || 1;
-  if (state.ui.currentBoard < maxBoard) state.ui.currentBoard += 1;
-  if (!saveState()) return;
-  updateEntryUI();
+  const nextBoard = state.ui.currentBoard < maxBoard ? state.ui.currentBoard + 1 : state.ui.currentBoard;
+  if (!readEntryFormToState(nextBoard)) return;
   // Hide dialog - using close() since it was shown with showModal()
   const dlg = document.getElementById('entry-confirm-dialog');
   if (dlg) dlg.close();
@@ -386,16 +381,22 @@ function bindConfirmationEvents() {
 }
 
 /* ---------- Save form to state ---------- */
-function readEntryFormToState() {
-  if (!state.createdAt) state.createdAt = new Date().toISOString();
+function readEntryFormToState(nextBoard = null) {
   const board = getCurrentBoard();
-  const entry = ensureBoardEntry(board);
   const role = activeEntryRole();
-  entry[role] = {
-    ...entry[role],
-    ...contractFromForm(),
-    updatedAt: new Date().toISOString(),
-    deviceId: state.deviceId
-  };
-  saveState();
+  const formContract = contractFromForm();
+  const now = new Date().toISOString();
+  const ok = applyStateChange((candidate) => {
+    if (!candidate.createdAt) candidate.createdAt = now;
+    const entry = ensureBoardEntry(board, candidate);
+    entry[role] = {
+      ...entry[role],
+      ...formContract,
+      updatedAt: now,
+      deviceId: candidate.deviceId
+    };
+    if (nextBoard !== null) candidate.ui.currentBoard = nextBoard;
+  });
+  if (ok && nextBoard !== null) updateEntryUI();
+  return ok;
 }

@@ -23,10 +23,11 @@ function initMatchDetails() {
   if (homeLink) {
     homeLink.addEventListener('click', (e) => {
       e.preventDefault();
-      state.ui = state.ui || {};
-      state.ui.lastActiveMode = 'duplicate';
-      state.mode = 'home';
-      if (saveState()) {
+      if (applyStateChange((candidate) => {
+        candidate.ui = candidate.ui || {};
+        candidate.ui.lastActiveMode = 'duplicate';
+        candidate.mode = 'home';
+      })) {
         window.location.href = 'index.html';
       }
     });
@@ -298,10 +299,12 @@ function bindMatchDetailsPlayerInputs() {
       const inp = el(`md-p-${table}-${seat}`);
       if (!inp) continue;
       inp.addEventListener('input', (e) => {
-        state.duplicate.players = state.duplicate.players || { t1:{N:'',S:'',E:'',W:''}, t2:{N:'',S:'',E:'',W:''} };
-        state.duplicate.players[table] = state.duplicate.players[table] || { N:'', S:'', E:'', W:'' };
-        state.duplicate.players[table][seat] = e.target.value;
-        saveState();
+        const value = e.target.value;
+        applyStateChange((candidate) => {
+          candidate.duplicate.players = candidate.duplicate.players || { t1:{N:'',S:'',E:'',W:''}, t2:{N:'',S:'',E:'',W:''} };
+          candidate.duplicate.players[table] = candidate.duplicate.players[table] || { N:'', S:'', E:'', W:'' };
+          candidate.duplicate.players[table][seat] = value;
+        });
       });
     }
   }

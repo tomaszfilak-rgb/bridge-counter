@@ -25,9 +25,10 @@ function initNewMatch() {
   const nextBtn = el('new-next');
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
-      applyNewMatchConfig();
-      setStep(2);
-      renderJoinQr();
+      if (applyNewMatchConfig()) {
+        setStep(2);
+        renderJoinQr();
+      }
     });
   }
 
@@ -35,8 +36,9 @@ function initNewMatch() {
   if (submitBtn) {
     submitBtn.addEventListener('click', () => {
       // Ensure the new match is created from the form before leaving the page.
-      applyNewMatchConfig();
-      window.location.href = 'deals-entry.html';
+      if (applyNewMatchConfig()) {
+        window.location.href = 'deals-entry.html';
+      }
     });
   }
 }
@@ -74,16 +76,10 @@ function applyNewMatchConfig() {
   const vpScale = Number(el('new-vp-scale').value) || 20;
 
   // Reuse the match ID shown in the join QR when the wizard is submitted.
-  startNewMatch({ role: 't1', teamA, teamB, boardsCount, matchId: wizardMatchId });
+  const ok = startNewMatch({ role: 't1', teamA, teamB, boardsCount, vpScale, matchId: wizardMatchId, onboarded: true });
+  if (!ok) return false;
   wizardMatchId = state.matchId;
-  state.duplicate.vpScale = vpScale;
-  state.mode = 'duplicate';
-  state.ui = state.ui || {};
-  state.ui.lastActiveMode = 'duplicate';
-  state.ui.dupSubtab = 'entry';
-  state.ui.currentBoard = 1;
-  state.ui.onboarded = true;
-  saveState();
+  return true;
 }
 
 /* ---------- Join QR (step 2) ---------- */

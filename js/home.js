@@ -129,10 +129,11 @@ function bindHomeEvents() {
   }
 
   const startDuplicate = () => confirmNewGame('duplicate', () => {
-    state.ui = state.ui || {};
-    state.ui.lastActiveMode = 'duplicate';
-    state.mode = 'duplicate';
-    if (saveState()) {
+    if (applyStateChange((candidate) => {
+      candidate.ui = candidate.ui || {};
+      candidate.ui.lastActiveMode = 'duplicate';
+      candidate.mode = 'duplicate';
+    })) {
       window.location.href = 'new-match.html';
     }
   });
@@ -146,10 +147,11 @@ function bindHomeEvents() {
   if (cont) {
     cont.addEventListener('click', () => {
       const isMilton = activeHomeMode() === 'milton';
-      state.mode = isMilton ? 'milton' : 'duplicate';
-      state.ui = state.ui || {};
-      state.ui.lastActiveMode = state.mode;
-      if (saveState()) {
+      if (applyStateChange((candidate) => {
+        candidate.mode = isMilton ? 'milton' : 'duplicate';
+        candidate.ui = candidate.ui || {};
+        candidate.ui.lastActiveMode = candidate.mode;
+      })) {
         window.location.href = isMilton ? 'milton.html' : 'deals-entry.html';
       }
     });
@@ -159,8 +161,9 @@ function bindHomeEvents() {
     const btn = document.getElementById(id);
     if (btn) {
       btn.addEventListener('click', () => confirmNewGame('milton', () => {
-        startNewMiltonSession();
-        window.location.href = 'milton.html';
+        if (startNewMiltonSession()) {
+          window.location.href = 'milton.html';
+        }
       }));
     }
   }

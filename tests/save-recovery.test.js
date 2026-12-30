@@ -1,125 +1,441 @@
+/**
+ * Tests for saveState(), backup integrity, recovery and call-site rollback.
+ * Every test fails loudly on thrown exceptions or failed assertions.
+ */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-// ---- LocalStorage mock ----
+const ROOT = path.join(__dirname, '..');
+const readJs = (name) => fs.readFileSync(path.join(ROOT, 'js', name), 'utf8');
+
+const STORAGE_KEY = 'bridge-counter-v2';
+const STORAGE_KEY_BACKUP = 'bridge-counter-v2-backup';
+
 class LocalStorageMock {
-  constructor() { this.store = {}; }
-  clear() { this.store = {}; }
-  getItem(key) { return Object.prototype.hasOwnProperty.call(this.store, key) ? this.store[key] : null; }
-  setItem(key, value) { this.store[key] = String(value); }
+  constructor() {
+    this.store = {};
+    this.setError = null; // { error, key }
+    this.setItemCalls = [];
+  }
+  clear() {
+    this.store = {};
+    this.setError = null;
+    this.setItemCalls = [];
+  }
+  getItem(key) {
+    return Object.prototype.hasOwnProperty.call(this.store, key) ? this.store[key] : null;
+  }
+  setItem(key, value) {
+    this.setItemCalls.push(key);
+    if (this.setError && (!this.setError.key || this.setError.key === key)) {
+      const err = typeof this.setError.error === 'function' ? this.setError.error() : this.setError.error;
+      throw err;
+    }
+    this.store[key] = String(value);
+  }
   removeItem(key) { delete this.store[key]; }
 }
 
-function createContext() {
-  const ctx = {
-    localStorage: new LocalStorageMock(),
-    document: {
-      getElementById: () => null,
-      querySelector: () => null,
-      querySelectorAll: () => [],
-      documentElement: { lang: 'pl' },
-      addEventListener: () => {}
+function makeError(name, code) {
+  const err = new Error(name);
+  err.name = name;
+  if (code !== undefined) err.code = code;
+  return err;
+}
+
+function createNode(id = '') {
+  const classes = new Set();
+  const node = {
+    id,
+    value: '',
+    textContent: '',
+    innerHTML: '',
+    hidden: false,
+    disabled: false,
+    open: false,
+    dataset: {},
+    style: {},
+    listeners: {},
+    resetCalled: false,
+    classList: {
+      add(c) { classes.add(c); },
+      remove(c) { classes.delete(c); },
+      toggle(c, force) { if (force) classes.add(c); else classes.delete(c); return classes.has(c); },
+      contains(c) { return classes.has(c); }
     },
-    window: {},
-    setTimeout: () => {},
-    clearTimeout: () => {}
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    dispatch(type, event = {}) {
+      const fn = this.listeners[type];
+      if (fn) fn({ preventDefault() {}, target: node, ...event });
+    },
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    setAttribute() {},
+    getAttribute() { return null; },
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    reset() { this.resetCalled = true; },
+    focus() {}
+  };
+  return node;
+}
+
+function createHarness({ pageScript = null, main = null, backup = null, lang = 'pl', extra = {} } = {}) {
+  const localStorage = new LocalStorageMock();
+  if (main !== null) localStorage.store[STORAGE_KEY] = typeof main === 'string' ? main : JSON.stringify(main);
+  if (backup !== null) localStorage.store[STORAGE_KEY_BACKUP] = typeof backup === 'string' ? backup : JSON.stringify(backup);
+
+  const nodes = new Map();
+  const getNode = (id) => {
+    if (!nodes.has(id)) nodes.set(id, createNode(id));
+    return nodes.get(id);
+  };
+  const domReady = [];
+  const document = {
+    documentElement: { lang },
+    getElementById: getNode,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    createElement: (tag) => createNode(tag),
+    addEventListener(type, fn) { if (type === 'DOMContentLoaded') domReady.push(fn); },
+    body: { classList: { add() {}, remove() {} } }
+  };
+  const window = { location: { href: '' } };
+  const ctx = {
+    localStorage,
+    document,
+    window,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    cancelAnimationFrame: () => {},
+    requestAnimationFrame: () => 0,
+    confirm: () => true,
+    Date,
+    console,
+    ...extra
   };
   ctx.global = ctx;
   vm.createContext(ctx);
-  return ctx;
-}
-
-const i18nSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8');
-const appSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
-
-function runScripts(ctx) {
-  vm.runInContext(i18nSrc + '\n' + appSrc, ctx);
-}
-
-// ---- Test 1: normal save/load, backup creation, save returns true ----
-{
-  const ctx = createContext();
-  const validState = JSON.stringify({ matchId: 'm-1', createdAt: new Date().toISOString(), version: 2, mode: 'duplicate' });
-  ctx.localStorage.setItem('bridge-counter-v2', validState);
-  runScripts(ctx);
-  const loadState = ctx.loadState;
-  const state = loadState();
-  assert.strictEqual(state.matchId, 'm-1', 'loadState should load saved matchId');
-  const saved = saveStateCall(ctx);
-  assert.strictEqual(saved, true, 'saveState should return true on success');
-  const loaded = loadState();
-  assert.strictEqual(loaded.matchId, 'm-1', 'matchId should survive save/load roundtrip');
-  assert.ok(ctx.localStorage.getItem('bridge-counter-v2-backup'), 'backup key should be created');
-  console.log('✅ Test 1 passed: Normal save and load, backup created');
-}
-
-function saveStateCall(ctx) {
-  // saveState is a function declaration, accessible on the context global
-  return ctx.saveState();
-}
-
-// ---- Test 2: backup recovery when main key is corrupted ----
-{
-  const ctx = createContext();
-  ctx.localStorage.setItem('bridge-counter-v2-backup', JSON.stringify({ matchId: 'backup-m-2', createdAt: new Date().toISOString(), version: 2 }));
-  ctx.localStorage.setItem('bridge-counter-v2', 'CORRUPTED_JSON{{{');
-  runScripts(ctx);
-  const state = ctx.loadState();
-  assert.strictEqual(state.matchId, 'backup-m-2', 'loadState should recover from backup when main key is corrupted');
-  console.log('✅ Test 2 passed: Backup recovery on corrupted main key');
-}
-
-// ---- Test 3: backup recovery when main key is missing entirely ----
-{
-  const ctx = createContext();
-  ctx.localStorage.setItem('bridge-counter-v2-backup', JSON.stringify({ matchId: 'backup-m-3', createdAt: new Date().toISOString(), version: 2 }));
-  runScripts(ctx);
-  const state = ctx.loadState();
-  assert.strictEqual(state.matchId, 'backup-m-3', 'loadState should recover from backup when main key is missing');
-  console.log('✅ Test 3 passed: Backup recovery when main key is missing');
-}
-
-// ---- Test 4: QuotaExceededError in saveState returns false ----
-{
-  const ctx = createContext();
-  ctx.localStorage.setItem('bridge-counter-v2', JSON.stringify({ matchId: 'm-4', createdAt: new Date().toISOString(), version: 2 }));
-  runScripts(ctx);
-  ctx.localStorage.setItem = function () {
-    const err = new Error('Quota exceeded');
-    err.name = 'QuotaExceededError';
-    throw err;
+  const scripts = [fs.readFileSync(path.join(ROOT, 'scoring.js'), 'utf8'), readJs('i18n.js'), readJs('app.js')];
+  if (pageScript) scripts.push(readJs(pageScript));
+  vm.runInContext(scripts.join('\n'), ctx);
+  return {
+    ctx,
+    localStorage,
+    nodes,
+    getNode,
+    getState: () => vm.runInContext('state', ctx),
+    getGlobal: (name) => vm.runInContext(name, ctx),
+    run: (code) => vm.runInContext(code, ctx),
+    fireDomReady: () => domReady.forEach((fn) => fn())
   };
-  let saved = false;
-  try {
-    saved = ctx.saveState();
-  } catch (e) {
-    // should not throw
-  }
-  assert.strictEqual(saved, false, 'saveState should return false when QuotaExceededError occurs');
-  console.log('✅ Test 4 passed: QuotaExceededError handled, returns false');
 }
 
-// ---- Test 5: SecurityError in saveState returns false ----
-{
-  const ctx = createContext();
-  ctx.localStorage.setItem('bridge-counter-v2', JSON.stringify({ matchId: 'm-5', createdAt: new Date().toISOString(), version: 2 }));
-  runScripts(ctx);
-  ctx.localStorage.setItem = function () {
-    const err = new Error('Security denied');
-    err.name = 'SecurityError';
-    throw err;
+function validState(overrides = {}) {
+  return {
+    version: 2,
+    mode: 'duplicate',
+    matchId: 'match-good',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    deviceId: 'device-good',
+    role: 't1',
+    ui: { lang: 'pl', currentBoard: 1, lastActiveMode: 'duplicate', dupSubtab: 'entry' },
+    duplicate: {
+      teamA: 'Team A',
+      teamB: 'Team B',
+      boardsCount: 8,
+      vpScale: 20,
+      players: { t1: { N: 'A', S: 'B', E: 'C', W: 'D' }, t2: { N: 'E', S: 'F', E: 'G', W: 'H' } },
+      boards: {}
+    },
+    milton: { nsName: 'NS', ewName: 'EW', boardsCount: 8, boards: {} },
+    ...overrides
   };
-  let saved = false;
-  try {
-    saved = ctx.saveState();
-  } catch (e) {
-    // should not throw
-  }
-  assert.strictEqual(saved, false, 'saveState should return false when SecurityError occurs');
-  console.log('✅ Test 5 passed: SecurityError handled, returns false');
 }
 
-console.log('🎉 All save/load/recovery tests passed successfully!');
+let passed = 0;
+let failed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log(`✓ ${name}`);
+  } catch (err) {
+    failed++;
+    console.error(`FAIL ${name}\n  ${err.stack || err.message}`);
+  }
+}
+
+// ---------- Core save/load & backup integrity ----------
+
+test('normal save/load writes main key and keeps previous state as backup', () => {
+  const h = createHarness({ main: validState({ matchId: 'match-old' }) });
+  const loaded = h.ctx.loadState();
+  assert.equal(loaded.matchId, 'match-old');
+  assert.equal(h.ctx.saveState(), true);
+  assert.equal(h.ctx.loadState().matchId, 'match-old');
+  assert.equal(JSON.parse(h.localStorage.getItem(STORAGE_KEY_BACKUP)).matchId, 'match-old');
+});
+
+test('backup recovery when main key contains corrupted JSON', () => {
+  const h = createHarness({
+    main: 'CORRUPTED_JSON{{{',
+    backup: validState({ matchId: 'match-backup' })
+  });
+  const state = h.ctx.loadState();
+  assert.equal(state.matchId, 'match-backup');
+  assert.equal(h.getNode('entry-save-feedback').textContent, '');
+});
+
+test('backup recovery when main key is missing', () => {
+  const h = createHarness({ backup: validState({ matchId: 'match-only-backup' }) });
+  assert.equal(h.ctx.loadState().matchId, 'match-only-backup');
+});
+
+test('QuotaExceededError returns false and leaves main key and backup untouched (no swallowed exceptions)', () => {
+  const h = createHarness({ main: validState({ matchId: 'match-good' }) });
+  const mainBefore = h.localStorage.getItem(STORAGE_KEY);
+  const backupBefore = h.localStorage.getItem(STORAGE_KEY_BACKUP);
+  h.run("state.matchId = 'match-unsaved';");
+  h.localStorage.setError = { error: makeError('QuotaExceededError', 22), key: STORAGE_KEY };
+
+  h.localStorage.setItemCalls = [];
+  const result = h.ctx.saveState(); // must NOT throw; try/catch would hide a regression
+  assert.equal(result, false);
+  assert.equal(h.localStorage.getItem(STORAGE_KEY), mainBefore, 'main key must remain unchanged');
+  assert.equal(h.localStorage.getItem(STORAGE_KEY_BACKUP), backupBefore, 'backup must remain unchanged');
+  assert.ok(!h.localStorage.setItemCalls.includes(STORAGE_KEY_BACKUP), 'backup must not be written before main succeeds');
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
+});
+
+test('SecurityError returns false and leaves main key and backup untouched', () => {
+  const h = createHarness({ main: validState({ matchId: 'match-good' }) });
+  const mainBefore = h.localStorage.getItem(STORAGE_KEY);
+  const backupBefore = h.localStorage.getItem(STORAGE_KEY_BACKUP);
+  h.localStorage.setError = { error: makeError('SecurityError', 18), key: STORAGE_KEY };
+
+  assert.equal(h.ctx.saveState(), false);
+  assert.equal(h.localStorage.getItem(STORAGE_KEY), mainBefore);
+  assert.equal(h.localStorage.getItem(STORAGE_KEY_BACKUP), backupBefore);
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Nie można zapisać danych: localStorage jest zablokowany.');
+});
+
+test('generic storage error returns false with PL message and generic EN message', () => {
+  const h = createHarness({ main: validState({ matchId: 'match-good' }) });
+  const backupBefore = h.localStorage.getItem(STORAGE_KEY_BACKUP);
+  h.localStorage.setError = { error: new Error('disk failure'), key: STORAGE_KEY };
+  assert.equal(h.ctx.saveState(), false);
+  assert.equal(h.localStorage.getItem(STORAGE_KEY_BACKUP), backupBefore);
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Nie udało się zapisać danych.');
+
+  h.localStorage.setError = { error: makeError('QuotaExceededError', 1014), key: STORAGE_KEY };
+  vm.runInContext("state.ui.lang = 'en';", h.ctx);
+  assert.equal(h.ctx.saveState(), false);
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Not enough storage space to save data.');
+});
+
+test('failed save never overwrites backup with corrupted main JSON', () => {
+  const h = createHarness({
+    main: 'CORRUPTED_JSON{{{',
+    backup: validState({ matchId: 'match-backup-good' })
+  });
+  const backupBefore = h.localStorage.getItem(STORAGE_KEY_BACKUP);
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+  assert.equal(h.ctx.saveState(), false);
+  assert.equal(h.localStorage.getItem(STORAGE_KEY_BACKUP), backupBefore);
+  assert.equal(h.ctx.loadState().matchId, 'match-backup-good');
+});
+
+test('applyStateChange restores previous state on failure or updater exception', () => {
+  const h = createHarness({ main: validState({ matchId: 'match-good' }) });
+  const before = JSON.stringify(h.getState());
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+  assert.equal(h.ctx.applyStateChange((candidate) => { candidate.matchId = 'match-new'; }), false);
+  assert.equal(JSON.stringify(h.getState()), before, 'in-memory state must be restored');
+
+  h.localStorage.setError = null;
+  assert.equal(h.ctx.applyStateChange(() => { throw new Error('updater failed'); }), false);
+  assert.equal(JSON.stringify(h.getState()), before, 'updater exception must not mutate state');
+});
+
+// ---------- new-match.js ----------
+
+function newMatchHarness(main) {
+  const h = createHarness({ pageScript: 'new-match.js', main, extra: {
+    qrcode: () => ({ addData() {}, make() {}, createSvgTag: () => '<svg></svg>' })
+  } });
+  h.getNode('new-team-a').value = 'Nowa A';
+  h.getNode('new-team-b').value = 'Nowa B';
+  h.getNode('new-boards').value = '10';
+  h.getNode('new-vp-scale').value = '30';
+  h.getNode('nm-step-2').hidden = true;
+  h.getNode('new-submit').hidden = true;
+  h.fireDomReady();
+  return h;
+}
+
+test('new-match: failed save keeps step 1, form data, wizard ID and previous state', () => {
+  const h = newMatchHarness(validState({ matchId: 'match-good' }));
+  const stateBefore = JSON.stringify(h.getState());
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+
+  h.getNode('new-next').dispatch('click');
+  assert.equal(h.getState().matchId, 'match-good', 'previous match must remain in memory');
+  assert.equal(JSON.stringify(h.getState()), stateBefore);
+  assert.equal(h.getGlobal('wizardMatchId'), null, 'wizardMatchId must not be assigned');
+  assert.equal(h.getNode('nm-step-1').hidden, false, 'must stay on step 1');
+  assert.equal(h.getNode('nm-step-2').hidden, true, 'QR step must not open');
+  assert.equal(h.getNode('new-qr-visual').innerHTML, '');
+  assert.equal(h.getNode('new-team-a').value, 'Nowa A', 'user input preserved');
+  assert.equal(h.getNode('new-team-b').value, 'Nowa B');
+  assert.equal(h.getNode('new-boards').value, '10');
+  assert.equal(h.getNode('new-vp-scale').value, '30');
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
+  assert.equal(h.localStorage.getItem(STORAGE_KEY), JSON.stringify(validState({ matchId: 'match-good' })));
+
+  h.getNode('new-submit').dispatch('click');
+  assert.equal(h.ctx.window.location.href, '', 'must not navigate on failed save');
+});
+
+test('new-match: successful save advances to QR step and navigates on submit', () => {
+  const h = newMatchHarness(validState({ matchId: 'match-good' }));
+  h.getNode('new-next').dispatch('click');
+  assert.notEqual(h.getState().matchId, 'match-good');
+  assert.equal(h.getState().duplicate.teamA, 'Nowa A');
+  assert.equal(h.getState().duplicate.boardsCount, 10);
+  assert.equal(h.getState().duplicate.vpScale, 30);
+  assert.equal(h.getNode('nm-step-2').hidden, false);
+  assert.equal(h.getNode('new-qr-visual').innerHTML, '<svg></svg>');
+  assert.equal(h.getGlobal('wizardMatchId'), h.getState().matchId);
+
+  h.localStorage.setError = { error: makeError('SecurityError'), key: STORAGE_KEY };
+  const stateBefore = JSON.stringify(h.getState());
+  h.getNode('new-submit').dispatch('click');
+  assert.equal(h.ctx.window.location.href, '', 'submit must not navigate on failed save');
+  assert.equal(JSON.stringify(h.getState()), stateBefore);
+
+  h.localStorage.setError = null;
+  h.getNode('new-submit').dispatch('click');
+  assert.equal(h.ctx.window.location.href, 'deals-entry.html');
+  assert.equal(h.getGlobal('wizardMatchId'), h.getState().matchId, 'QR match ID reused on submit');
+});
+
+// ---------- app.js QR join ----------
+
+function joinHarness(main) {
+  const h = createHarness({ main });
+  h.ctx.onJoinApplied = () => { h.ctx.joinNavigated = true; };
+  h.ctx.openScan('join');
+  h.getNode('scan-input').value = JSON.stringify({
+    kind: 'join',
+    match: { id: 'match-joined', teamA: 'A2', teamB: 'B2', boardsCount: 8, vpScale: 30 }
+  });
+  return h;
+}
+
+test('QR join: failed save keeps previous state, dialog/input and shows no success', () => {
+  const h = joinHarness(validState({ matchId: 'match-good' }));
+  const stateBefore = JSON.stringify(h.getState());
+  const inputBefore = h.getNode('scan-input').value;
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+
+  h.ctx.applyScanInput();
+  assert.equal(JSON.stringify(h.getState()), stateBefore, 'in-memory state must be restored');
+  assert.equal(h.getState().role, 't1');
+  assert.equal(h.getNode('scan-input').value, inputBefore, 'QR payload must stay in input');
+  assert.equal(h.ctx.joinNavigated, undefined, 'must not trigger navigation');
+  assert.equal(h.getNode('scan-dialog').open, true, 'dialog stays open');
+  assert.notEqual(h.getNode('scan-status').textContent, 'Dołączono do meczu match-joined jako Stół 2.');
+  assert.equal(h.getNode('scan-status').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
+});
+
+test('QR join: successful save updates state and triggers navigation callback', () => {
+  const h = joinHarness(validState({ matchId: 'match-good' }));
+  h.ctx.applyScanInput();
+  assert.equal(h.getState().matchId, 'match-joined');
+  assert.equal(h.getState().role, 't2');
+  assert.equal(h.getState().duplicate.vpScale, 30);
+  assert.equal(h.ctx.joinNavigated, true);
+  assert.equal(h.getNode('scan-status').textContent, 'Dołączono do meczu match-joined jako Stół 2.');
+});
+
+// ---------- match-details.js player editing ----------
+
+test('match-details: player edit failure preserves previous state and typed input', () => {
+  const h = createHarness({ pageScript: 'match-details.js', main: validState() });
+  h.fireDomReady();
+  const stateBefore = JSON.stringify(h.getState());
+  const input = h.getNode('md-p-t1-N');
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+
+  input.value = 'Nowy Gracz';
+  input.dispatch('input');
+  assert.equal(JSON.stringify(h.getState()), stateBefore, 'previous state must be restored');
+  assert.equal(h.getState().duplicate.players.t1.N, 'A');
+  assert.equal(input.value, 'Nowy Gracz', 'typed player name must stay in input');
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
+  assert.equal(h.localStorage.getItem(STORAGE_KEY_BACKUP), JSON.stringify(validState()));
+});
+
+test('match-details: successful player edit updates state and backup', () => {
+  const h = createHarness({ pageScript: 'match-details.js', main: validState() });
+  h.fireDomReady();
+  const input = h.getNode('md-p-t1-N');
+  input.value = 'Nowy Gracz';
+  input.dispatch('input');
+  assert.equal(h.getState().duplicate.players.t1.N, 'Nowy Gracz');
+  assert.equal(JSON.parse(h.localStorage.getItem(STORAGE_KEY)).duplicate.players.t1.N, 'Nowy Gracz');
+  assert.equal(JSON.parse(h.localStorage.getItem(STORAGE_KEY_BACKUP)).duplicate.players.t1.N, 'A');
+});
+
+// ---------- deals-entry.js draft save ----------
+
+function dealsEntryHarness(main) {
+  const h = createHarness({ pageScript: 'deals-entry.js', main });
+  h.fireDomReady();
+  h.ctx.getSelectedValue = (groupId) => h.ctx.selectionValues?.[groupId] || '';
+  h.ctx.selectionValues = {
+    'entry-level-group': '3',
+    'entry-strain-group': 'NT',
+    'entry-dbl-group': '',
+    'entry-decl-group': 'N'
+  };
+  h.getNode('entry-result').value = '=';
+  return h;
+}
+
+test('deals-entry: draft save failure keeps board, dialog, form data and previous state', () => {
+  const h = dealsEntryHarness(validState());
+  const stateBefore = JSON.stringify(h.getState());
+  h.ctx.showConfirmation();
+  assert.equal(h.getNode('entry-confirm-dialog').open, true);
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+
+  h.getNode('confirm-accept').dispatch('click');
+  assert.equal(JSON.stringify(h.getState()), stateBefore, 'in-memory state must be restored');
+  assert.notEqual(h.getState().duplicate.boards['1']?.t1?.level, '3', 'draft contract must not be saved');
+  assert.equal(h.getState().ui.currentBoard, 1, 'must not advance to next board');
+  assert.equal(h.getNode('entry-confirm-dialog').open, true, 'dialog must stay open');
+  assert.equal(h.getNode('entry-result').value, '=', 'form data preserved');
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
+
+  h.getNode('entry-next').dispatch('click');
+  assert.equal(h.getState().ui.currentBoard, 1, 'next board must not advance on failed draft save');
+  assert.equal(h.getNode('entry-confirm-dialog').open, true);
+});
+
+test('deals-entry: successful draft save closes dialog, advances board and shows success', () => {
+  const h = dealsEntryHarness(validState());
+  h.ctx.showConfirmation();
+  h.getNode('confirm-accept').dispatch('click');
+  assert.equal(h.getState().ui.currentBoard, 2);
+  assert.equal(h.getState().duplicate.boards['1'].t1.level, '3');
+  assert.equal(h.getNode('entry-confirm-dialog').open, false);
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Zapisano. Przejdź do następnego rozdania.');
+});
+
+console.log(`\nSave/recovery tests: ${passed} passed, ${failed} failed`);
+if (failed > 0) process.exitCode = 1;

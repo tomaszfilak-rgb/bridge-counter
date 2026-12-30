@@ -84,9 +84,11 @@ function loadState() {
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
     if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
     if (!['pl', 'en'].includes(merged.ui.lang)) merged.ui.lang = 'pl';
-    // Store backup on successful load of main key
+    // Store backup on successful load of a valid main key
     try {
-      localStorage.setItem(STORAGE_KEY_BACKUP, raw);
+      if (s && typeof s === 'object' && !Array.isArray(s)) {
+        localStorage.setItem(STORAGE_KEY_BACKUP, raw);
+      }
     } catch {}
     return merged;
   } catch (e) {
@@ -125,37 +127,83 @@ function loadState() {
   }
 }
 
-function saveState(candidate) {
+function reportSaveError(e) {
+  // Save failed - QuotaExceededError, SecurityError, or other
+  let errKey = 'save.error.generic';
+  if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
+    errKey = 'save.error.quotaspace';
+  } else if (e && (e.name === 'SecurityError' || e.code === 18)) {
+    errKey = 'save.error.security';
+  }
+  let lang = 'pl';
+  try { lang = getLang(); } catch {}
+  const dict = I18N[lang] || I18N.pl;
+  const msg = dict[errKey] || 'Failed to save data.';
   try {
-    // Step 3: Before overwriting, keep backup of last good copy
+    showSaveFeedback(msg);
+    const scanStatus = el('scan-status');
+    const scanDialog = el('scan-dialog');
+    if (scanStatus && scanDialog && scanDialog.open !== false) scanStatus.textContent = msg;
+  } catch {}
+  return false;
+}
+
+function saveState(candidate) {
+  // Serialize first: a serialization error must not touch storage or backup
+  let nextRaw;
+  try {
+    nextRaw = JSON.stringify(candidate || state);
+  } catch (e) {
+    return reportSaveError(e);
+  }
+  if (typeof nextRaw !== 'string') return reportSaveError(new Error('Invalid state'));
+
+  // Read the last known-good state without copying corrupted JSON into backup
+  let previousRaw = null;
+  try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      try {
-        const current = JSON.parse(raw);
-        localStorage.setItem(STORAGE_KEY_BACKUP, JSON.stringify(current));
-      } catch {
-        // Main key has corrupted JSON, proceed anyway
-      }
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) previousRaw = raw;
     }
-    // Save new state (optional candidate for atomic imports)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate || state));
-    return true;
+  } catch {
+    previousRaw = null;
+  }
+
+  try {
+    // Write the main key first: if it fails, the backup stays completely untouched
+    localStorage.setItem(STORAGE_KEY, nextRaw);
   } catch (e) {
-    // Save failed - QuotaExceededError, SecurityError, or other
-    let errKey = 'save.error.generic';
-    if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
-      errKey = 'save.error.quotaspace';
-    } else if (e && (e.name === 'SecurityError' || e.code === 18)) {
-      errKey = 'save.error.security';
-    }
-    const lang = getLang();
-    const dict = I18N[lang] || I18N.pl;
-    const msg = dict[errKey] || 'Failed to save data.';
-    try {
-      showSaveFeedback(msg);
-    } catch {}
+    return reportSaveError(e);
+  }
+
+  // Store a backup of the previous good state; failure here cannot corrupt the backup
+  try {
+    localStorage.setItem(STORAGE_KEY_BACKUP, previousRaw || nextRaw);
+  } catch {}
+  return true;
+}
+
+/**
+ * Apply an update to a deep copy of state and commit it only when saving succeeds.
+ * On failure the previous in-memory state is restored and the form/DOM is left alone.
+ */
+function applyStateChange(updater) {
+  const previous = state;
+  let candidate;
+  try {
+    candidate = JSON.parse(JSON.stringify(previous));
+    updater(candidate);
+  } catch (e) {
+    state = previous;
+    return reportSaveError(e);
+  }
+  if (!saveState(candidate)) {
+    state = previous;
     return false;
   }
+  state = candidate;
+  return true;
 }
 
 let state = loadState();
@@ -194,16 +242,16 @@ function getCurrentBoard() {
 }
 
 /* ---------- State update helpers ---------- */
-function ensureBoardEntry(board) {
-  if (!state.duplicate.boards[board]) state.duplicate.boards[board] = { t1: emptyContract(), t2: emptyContract() };
-  if (!state.duplicate.boards[board].t1) state.duplicate.boards[board].t1 = emptyContract();
-  if (!state.duplicate.boards[board].t2) state.duplicate.boards[board].t2 = emptyContract();
-  return state.duplicate.boards[board];
+function ensureBoardEntry(board, target = state) {
+  if (!target.duplicate.boards[board]) target.duplicate.boards[board] = { t1: emptyContract(), t2: emptyContract() };
+  if (!target.duplicate.boards[board].t1) target.duplicate.boards[board].t1 = emptyContract();
+  if (!target.duplicate.boards[board].t2) target.duplicate.boards[board].t2 = emptyContract();
+  return target.duplicate.boards[board];
 }
 
-function ensureMiltonBoardEntry(board) {
-  if (!state.milton.boards[board]) state.milton.boards[board] = { hcp: '', ...emptyContract() };
-  return state.milton.boards[board];
+function ensureMiltonBoardEntry(board, target = state) {
+  if (!target.milton.boards[board]) target.milton.boards[board] = { hcp: '', ...emptyContract() };
+  return target.milton.boards[board];
 }
 
 function emptyContract() { return { level: '', strain: '', dbl: '', decl: '', result: '', updatedAt: null, deviceId: null }; }
@@ -224,30 +272,36 @@ function activeEntryRole() {
 function startNewMatch(options = {}) {
   const deviceId = state.deviceId || uid('d');
   const role = options.role || state.role || 't1';
-  state = defaultState();
-  state.deviceId = deviceId;
-  state.role = role;
-  state.matchId = options.matchId || uid('m');
-  if (options.boardsCount) {
-    state.duplicate.boardsCount = clampInt(options.boardsCount, 1, 16, 8);
-  }
-  if (options.teamA) state.duplicate.teamA = options.teamA;
-  if (options.teamB) state.duplicate.teamB = options.teamB;
-  saveState();
-  return state;
+  return applyStateChange((candidate) => {
+    const fresh = defaultState();
+    fresh.deviceId = deviceId;
+    fresh.role = role;
+    fresh.matchId = options.matchId || uid('m');
+    if (options.boardsCount) {
+      fresh.duplicate.boardsCount = clampInt(options.boardsCount, 1, 16, 8);
+    }
+    if (options.teamA) fresh.duplicate.teamA = options.teamA;
+    if (options.teamB) fresh.duplicate.teamB = options.teamB;
+    if (options.vpScale) fresh.duplicate.vpScale = Number(options.vpScale) || 20;
+    fresh.ui.lastActiveMode = 'duplicate';
+    if (options.onboarded) fresh.ui.onboarded = true;
+    for (const k of Object.keys(candidate)) delete candidate[k];
+    Object.assign(candidate, fresh);
+  });
 }
 
 function startNewMiltonSession() {
   // Keep the existing Duplicate match intact; only reset the Milton session.
-  state.mode = 'milton';
-  state.ui = state.ui || {};
-  state.ui.lastActiveMode = 'milton';
-  state.ui.currentBoard = 1;
-  if (!state.matchId) state.matchId = uid('m');
-  if (!state.createdAt) state.createdAt = new Date().toISOString();
-  state.milton.boards = {};
-  saveState();
-  return state;
+  const ok = applyStateChange((candidate) => {
+    candidate.mode = 'milton';
+    candidate.ui = candidate.ui || {};
+    candidate.ui.lastActiveMode = 'milton';
+    candidate.ui.currentBoard = 1;
+    if (!candidate.matchId) candidate.matchId = uid('m');
+    if (!candidate.createdAt) candidate.createdAt = new Date().toISOString();
+    candidate.milton.boards = {};
+  });
+  return ok;
 }
 
 function getSelectedValue(groupId) {
@@ -384,15 +438,17 @@ function handleScanFile(e) {
 function applyScanInput() {
   try {
     const payload = decodePayload(el('scan-input').value);
+    let applied = true;
     if (payload.kind === 'join') {
       if (scanMode !== 'join') throw new Error(t('scan.wrongMode'));
-      applyJoinPayload(payload);
+      applied = applyJoinPayload(payload);
     } else if (payload.kind === 'results') {
       if (typeof applyResultsPayload !== 'function') throw new Error('Import wyników niedostępny na tym ekranie.');
       applyResultsPayload(payload);
     } else {
       throw new Error(t('scan.unknownFormat'));
     }
+    if (applied === false) return;
     stopScan();
   } catch (e) {
     el('scan-status').textContent = t('scan.errorPrefix', { message: e.message });
@@ -402,23 +458,26 @@ function applyScanInput() {
 function applyJoinPayload(payload) {
   if (!payload.match || !payload.match.id) throw new Error(t('match.importNoData'));
   const m = payload.match;
-  state.matchId = m.id;
-  state.mode = 'duplicate';
-  state.role = 't2';
-  state.captainUnlocked = false;
-  if (!state.createdAt) state.createdAt = new Date().toISOString();
-  state.ui = state.ui || {};
-  state.ui.lastActiveMode = 'duplicate';
-  state.ui.currentBoard = 1;
-  state.duplicate.teamA = m.teamA || state.duplicate.teamA;
-  state.duplicate.teamB = m.teamB || state.duplicate.teamB;
-  state.duplicate.boardsCount = clampInt(m.boardsCount || 8, 1, 16, 8);
-  state.duplicate.vpScale = Number(m.vpScale) || 20;
-  state.duplicate.boards = {};
-  state.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
-  saveState();
+  const ok = applyStateChange((candidate) => {
+    candidate.matchId = m.id;
+    candidate.mode = 'duplicate';
+    candidate.role = 't2';
+    candidate.captainUnlocked = false;
+    if (!candidate.createdAt) candidate.createdAt = new Date().toISOString();
+    candidate.ui = candidate.ui || {};
+    candidate.ui.lastActiveMode = 'duplicate';
+    candidate.ui.currentBoard = 1;
+    candidate.duplicate.teamA = m.teamA || candidate.duplicate.teamA;
+    candidate.duplicate.teamB = m.teamB || candidate.duplicate.teamB;
+    candidate.duplicate.boardsCount = clampInt(m.boardsCount || 8, 1, 16, 8);
+    candidate.duplicate.vpScale = Number(m.vpScale) || 20;
+    candidate.duplicate.boards = {};
+    candidate.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
+  });
+  if (!ok) return false;
   el('scan-status').textContent = t('scan.joined', { id: m.id });
   if (typeof onJoinApplied === 'function') onJoinApplied(m);
+  return true;
 }
 
 function bindScanDialogEvents() {

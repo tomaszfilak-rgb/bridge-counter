@@ -147,6 +147,31 @@
         </form>
       </section>
 
+      <!-- Confirmation dialog for registering a deal -->
+      <dialog id="milton-register-confirm" class="entry-confirm-dialog" hidden>
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2 id="confirm-title" data-i18n="entry.confirmTitle">Potwierdź zapis</h2>
+            <button id="confirm-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno" data-i18n-aria-label="entry.confirmClose">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="muted" id="confirm-message" data-i18n="entry.confirmMessage">Czy na pewno chcesz zapisać ten kontrakt i wynik?</p>
+            <div class="confirm-contract" id="confirm-contract">
+              <strong class="confirm-contract-main" id="confirm-contract-main"></strong>
+              <span class="confirm-contract-detail" id="confirm-contract-detail"></span>
+            </div>
+            <div class="confirm-score" id="confirm-score">
+              <span class="confirm-score-label" data-i18n="entry.confirmScoreLabel">Zapis strony rozgrywającej</span>
+              <strong class="confirm-score-value" id="confirm-score-value"></strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="confirm-reject" class="btn btn-ghost" type="button" data-i18n="entry.confirmReject">Odrzuć</button>
+            <button id="confirm-accept" class="btn btn-primary" type="button" data-i18n="entry.confirmAccept">Zaakceptuj</button>
+          </div>
+        </div>
+      </dialog>
+
       <section class="milton-card">
         <h2 data-i18n="milton.deals">Rozdania</h2>
         <p class="muted" data-i18n="milton.dealsDesc">Zarejestrowane rozdania. Założenia i rozdający wynikają z automatycznego numeru pudełka; oczekiwany zapis liczony jest dla NS.</p>

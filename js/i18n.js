@@ -530,8 +530,10 @@ function t(key, vars) {
 
 function setLang(lang) {
   if (!state || !state.ui) return;
-  state.ui.lang = lang === 'en' ? 'en' : 'pl';
-  if (saveState()) applyTranslations(document);
+  const nextLang = lang === 'en' ? 'en' : 'pl';
+  if (applyStateChange((candidate) => { candidate.ui.lang = nextLang; })) {
+    applyTranslations(document);
+  }
 }
 
 function applyTranslations(root) {
