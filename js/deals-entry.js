@@ -109,6 +109,9 @@ function updateEntryUI() {
     }
   }
 
+  if (titleEl) {
+    titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
+  }
   if (hintEl) {
     hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
   }
@@ -142,6 +145,9 @@ function populateForm(board) {
   const isSaved = c && (c.level || c.level === 'PASS');
   const hintEl = document.getElementById('entry-hint');
   const titleEl = document.getElementById('entry-card-title-text');
+  if (titleEl) {
+    titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
+  }
   if (titleEl) {
     titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
   }
