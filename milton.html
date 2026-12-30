@@ -42,46 +42,6 @@
     </header>
 
     <main>
-      <section class="milton-card milton-results-card">
-        <h2 data-i18n="milton.result">Wynik</h2>
-        <div class="milton-results-wrapper">
-          <!-- Pair names row -->
-          <div class="milton-pair-names">
-            <label class="field-label" for="milton-ns-name"><span data-i18n="milton.pairNs">Para NS</span>
-              <input id="milton-ns-name" class="input" value="NS">
-            </label>
-            <label class="field-label" for="milton-ew-name"><span data-i18n="milton.pairEw">Para EW</span>
-              <input id="milton-ew-name" class="input" value="EW">
-            </label>
-          </div>
-
-          <!-- Results grid: three columns + balance -->
-          <div class="milton-results-grid">
-            <!-- NS IMP column -->
-            <div class="milton-result-col">
-              <div class="big-score-side" id="milton-name-ns"></div>
-              <div class="big-score-vp" id="milton-imp-ns">0</div>
-              <div class="big-score-sub">IMP</div>
-            </div>
-
-            <!-- Played boards column -->
-            <div class="milton-result-col">
-              <span data-i18n="milton.rozegraneRozdania"></span> <span id="milton-played-count">0</span>
-            </div>
-
-            <!-- EW IMP column -->
-            <div class="milton-result-col">
-              <div class="big-score-side" id="milton-name-ew"></div>
-              <div class="big-score-vp" id="milton-imp-ew">0</div>
-              <div class="big-score-sub">IMP</div>
-            </div>
-          </div>
-
-          <!-- Balance line -->
-          <div class="imp-diff-line" id="milton-diff-line" data-i18n="milton.balanceZero">Saldo: 0 IMP</div>
-        </div>
-      </section>
-
       <section class="milton-card">
         <h2 data-i18n="milton.registerTitle">Register next deal</h2>
         <p class="muted" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
@@ -151,6 +111,46 @@
             <p class="milton-form-status muted" id="milton-register-status" aria-live="polite"></p>
           </div>
         </form>
+      </section>
+
+      <section class="milton-card milton-results-card">
+        <h2 data-i18n="milton.result">Wynik</h2>
+        <div class="milton-results-wrapper">
+          <!-- Pair names row -->
+          <div class="milton-pair-names">
+            <label class="field-label" for="milton-ns-name"><span data-i18n="milton.pairNs">Para NS</span>
+              <input id="milton-ns-name" class="input" value="NS">
+            </label>
+            <label class="field-label" for="milton-ew-name"><span data-i18n="milton.pairEw">Para EW</span>
+              <input id="milton-ew-name" class="input" value="EW">
+            </label>
+          </div>
+
+          <!-- Results grid: three columns + balance -->
+          <div class="milton-results-grid">
+            <!-- NS IMP column -->
+            <div class="milton-result-col">
+              <div class="big-score-side" id="milton-name-ns"></div>
+              <div class="big-score-vp" id="milton-imp-ns">0</div>
+              <div class="big-score-sub">IMP</div>
+            </div>
+
+            <!-- Played boards column -->
+            <div class="milton-result-col">
+              <span data-i18n="milton.rozegraneRozdania"></span> <span id="milton-played-count">0</span>
+            </div>
+
+            <!-- EW IMP column -->
+            <div class="milton-result-col">
+              <div class="big-score-side" id="milton-name-ew"></div>
+              <div class="big-score-vp" id="milton-imp-ew">0</div>
+              <div class="big-score-sub">IMP</div>
+            </div>
+          </div>
+
+          <!-- Balance line -->
+          <div class="imp-diff-line" id="milton-diff-line" data-i18n="milton.balanceZero">Saldo: 0 IMP</div>
+        </div>
       </section>
 
       <!-- Confirmation dialog for registering a deal -->
