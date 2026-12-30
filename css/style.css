@@ -11,6 +11,7 @@
   --color-ink: #202522;
   --color-muted: #62645F;
   --color-line: #D8DDD3;
+  --color-conflict: #9B2B2B;
   --shadow-card: 0 4px 12px rgba(6, 69, 47, 0.08);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
@@ -2176,6 +2177,63 @@ body {
   font-size: 11px;
 }
 .match-data-page #md-import-status { margin-top: 8px; color: var(--color-muted); }
+
+/* Import results summary counters, deals grid and legend */
+.status-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.status-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.status-tile--already-saved .status-number,
+.status-tile--waiting .status-number { color: var(--color-muted); }
+.status-tile--new .status-number { color: var(--color-forest); }
+.status-tile--conflict .status-number { color: var(--color-conflict); }
+.status-number { font-size: 26px; font-weight: 700; line-height: 1; }
+.status-label { font-size: 13px; font-weight: 600; }
+.deals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 8px;
+}
+.deal-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-card);
+  font-size: 13px;
+  font-weight: 600;
+}
+.deal-status { width: 8px; height: 8px; border-radius: 50%; background: var(--color-muted); }
+.deal-status.status-new { background: var(--color-forest); }
+.deal-status.status-conflict { background: var(--color-conflict); }
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
 
 @media (max-width: 640px) {
   .match-data-page .app { max-width: 460px; padding: 12px 12px 20px; }

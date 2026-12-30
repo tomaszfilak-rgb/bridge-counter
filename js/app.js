@@ -125,7 +125,7 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(candidate) {
   try {
     // Step 3: Before overwriting, keep backup of last good copy
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -137,8 +137,8 @@ function saveState() {
         // Main key has corrupted JSON, proceed anyway
       }
     }
-    // Save new state
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Save new state (optional candidate for atomic imports)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate || state));
     return true;
   } catch (e) {
     // Save failed - QuotaExceededError, SecurityError, or other
