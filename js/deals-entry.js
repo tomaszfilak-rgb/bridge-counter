@@ -96,6 +96,7 @@ function updateEntryUI() {
   const iconWrap = document.getElementById('entry-card-icon-wrap');
   const iconUse = document.getElementById('entry-card-icon')?.querySelector('use');
   const hintEl = document.getElementById('entry-hint');
+  const titleEl = document.getElementById('entry-card-title-text');
 
   if (iconWrap && iconUse) {
     if (isSaved) {
@@ -145,9 +146,6 @@ function populateForm(board) {
   const isSaved = c && (c.level || c.level === 'PASS');
   const hintEl = document.getElementById('entry-hint');
   const titleEl = document.getElementById('entry-card-title-text');
-  if (titleEl) {
-    titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
-  }
   if (titleEl) {
     titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
   }
