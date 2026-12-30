@@ -1,4 +1,4 @@
-const CACHE = 'bridge-counter-v2-r23';
+const CACHE = 'bridge-counter-v2-r24';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,8 @@ const ASSETS = [
   './js/qrcode.min.js',
   './js/jsqr.js',
   './manifest.json',
-  './icon.png'
+  './icon.png',
+  './duplicate_guide.png'
 ];
 
 self.addEventListener('install', e => {
@@ -27,10 +28,10 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  // ePierniczek service worker — cache r22
+  // ePierniczek service worker — cache r24
   // Clear old caches and take control
   console.log('[ePierniczek SW] Activated, cleared old caches, taking control');
-  console.log('[ePierniczek SW] Installed, cache r22');
+  console.log('[ePierniczek SW] Installed, cache r24');
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 

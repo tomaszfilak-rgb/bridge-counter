@@ -280,7 +280,9 @@
   <!-- Service Worker Registration -->
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+        console.error('[ePierniczek] Service Worker registration failed:', err);
+      }));
     }
   </script>
 </body>
