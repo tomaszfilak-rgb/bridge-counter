@@ -20,6 +20,8 @@ const ASSETS = [
   './js/jsqr.js',
   './manifest.json',
   './icon.png',
+  './icon-192.png',
+  './icon-512.png',
   './duplicate_guide.png'
 ];
 

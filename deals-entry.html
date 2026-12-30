@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#075B3C">
   <title>ePierniczek — Wpis wyniku</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.png" type="image/svg+xml">
+  <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="deals-page">
@@ -238,7 +238,9 @@
   <script src="js/deals-entry.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+        console.error('[ePierniczek] Service Worker registration failed:', err);
+      }));
     }
   </script>
 </body>
