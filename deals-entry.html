@@ -218,6 +218,39 @@
             <span data-i18n="entry.saveNext">Zapisz i następne</span>
           </button>
         </div>
+
+  <!-- 4. Bottom action buttons card (QR) -->
+  <section class="card bottom-actions-card">
+    <h2 data-i18n="match.exchangeTitle">Wymiana wyników i dołączenie</h2>
+    <div class="modal-actions exchange-actions">
+      <div class="exchange-buttons">
+        <button id="de-btn-share-our-qr" class="action-btn">
+          <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
+          <span data-i18n="match.shareQr">Udostępnij QR wyników</span>
+          <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
+        </button>
+        <button id="de-btn-join-qr" class="action-btn">
+          <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
+          <span data-i18n="match.showJoinQr">Pokaż QR dołączenia</span>
+          <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
+        </button>
+        <button id="de-btn-import-qr" class="action-btn">
+          <svg class="icon exchange-icon"><use href="#i-qr"></use></svg>
+          <span data-i18n="match.importQr">Importuj QR wyników drugiego stołu</span>
+          <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
+        </button>
+        <button id="de-btn-share-whatsapp" class="action-btn">
+          <svg class="icon exchange-icon"><use href="#i-share"></use></svg>
+          <span data-i18n="match.shareResults">Udostępnij wyniki meczu</span>
+          <svg class="icon exchange-arrow"><use href="#i-arrow-right"></use></svg>
+        </button>
+      </div>
+    </div>
+    <div id="de-qr-visual" class="qr-visual"></div>
+    <textarea id="de-qr-text" class="export-text qr-text" readonly></textarea>
+    <div id="de-import-status" class="muted"></div>
+  </section>
+
       </div>
     </main>
 
@@ -232,6 +265,8 @@
     </div>
   </div>
 
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/jsqr.js"></script>
   <script src="scoring.js"></script>
   <script src="js/app.js"></script>
   <script src="js/i18n.js"></script>

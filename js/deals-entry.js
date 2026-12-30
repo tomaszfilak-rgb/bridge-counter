@@ -402,3 +402,203 @@ function readEntryFormToState(nextBoard = null) {
   if (ok && nextBoard !== null) updateEntryUI();
   return ok;
 }
+
+/* ---------- QR button handlers (matches match-details layout) ---------- */
+
+/**
+ * Generate and display QR code for match results.
+ * Same logic as renderMatchQr('results') in match-details.js.
+ */
+function displayMatchResultsQr() {
+  const visual = document.getElementById('de-qr-visual');
+  const textarea = document.getElementById('de-qr-text');
+  if (!visual || !textarea) return;
+  visual.innerHTML = '';
+
+  if (!state.matchId) {
+    document.getElementById('de-import-status').textContent = t('match.noMatchFirst');
+    return;
+  }
+
+  const boardsCount = Number(state.duplicate.boardsCount) || 8;
+  let hasData = false;
+  for (let b = 1; b <= boardsCount && !hasData; b++) {
+    const entry = state.duplicate.boards?.[b]?.[state.role === 't2' ? 't2' : 't1'];
+    if (entry && entry.level) hasData = true;
+  }
+  if (!hasData) {
+    document.getElementById('de-import-status').textContent = t('match.noSavedDeals');
+    return;
+  }
+
+  const tableId = state.role === 't2' ? 't2' : 't1';
+  const results = [];
+  for (let b = 1; b <= boardsCount; b++) {
+    const entry = state.duplicate.boards?.[b]?.[tableId];
+    if (entry && entry.level) {
+      results.push({ board: b, contract: entry });
+    }
+  }
+
+  const payload = { kind: 'results', matchId: state.matchId, tableId, results };
+  const jsonStr = JSON.stringify(payload);
+  textarea.value = jsonStr;
+  textarea.style.display = 'block';
+
+  // Generate QR code
+  try {
+    let qr = null;
+    for (let type = 0; type <= 40; type++) {
+      try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
+    }
+    if (!qr) throw new Error('QR size');
+    visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    document.getElementById('de-import-status').textContent = '';
+  } catch (e) {
+    visual.innerHTML = `<p class="muted">${t('match.qrError', { error: e.message })}</p>`;
+    document.getElementById('de-import-status').textContent = t('match.scannerUnavailable');
+    textarea.style.display = 'block';
+  }
+}
+
+/**
+ * Generate and display QR code for joining a match (Table 2).
+ * Same logic as renderMatchQr('join') in match-details.js.
+ */
+function displayJoinQr() {
+  const visual = document.getElementById('de-qr-visual');
+  const textarea = document.getElementById('de-qr-text');
+  if (!visual || !textarea) return;
+  visual.innerHTML = '';
+
+  if (!state.matchId) {
+    document.getElementById('de-import-status').textContent = t('match.noMatchFirst');
+    return;
+  }
+
+  const payload = {
+    kind: 'join',
+    match: {
+      id: state.matchId,
+      teamA: state.duplicate.teamA,
+      teamB: state.duplicate.teamB,
+      boardsCount: state.duplicate.boardsCount,
+      vpScale: state.duplicate.vpScale
+    }
+  };
+
+  const jsonStr = JSON.stringify(payload);
+  textarea.value = jsonStr;
+  textarea.style.display = 'block';
+
+  // Generate QR code
+  try {
+    let qr = null;
+    for (let type = 0; type <= 40; type++) {
+      try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
+    }
+    if (!qr) throw new Error('QR size');
+    visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    document.getElementById('de-import-status').textContent = '';
+  } catch (e) {
+    visual.innerHTML = `<p class="muted">${t('match.qrError', { error: e.message })}</p>`;
+    document.getElementById('de-import-status').textContent = t('match.scannerUnavailable');
+    textarea.style.display = 'block';
+  }
+}
+
+/**
+ * Open the QR scan/import dialog (same as openScan('import') from app.js).
+ */
+function openImportScan() {
+  openScan('import');
+}
+
+/* ---------- Event binding for QR buttons inside initDealsEntry ---------- */
+function buildShareTextSimple() {
+  const d = state.duplicate;
+  const teamA = d.teamA || t('common.teamA');
+  const teamB = d.teamB || t('common.teamB');
+  const boardsCount = Number(d.boardsCount) || 8;
+  const date = d.createdAt ? new Date(d.createdAt) : null;
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  const lines = [];
+  lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
+  if (date) {
+    lines.push(`${t('match.shareDate')} ${date.toLocaleDateString(locale)}`);
+  }
+  lines.push(`${t('match.totalImp')}: —`);
+  lines.push('');
+  lines.push(getLang() === 'en' ? 'Players:' : 'Zawodnicy:');
+  lines.push(`${t('match.table1')} (${teamA}): N: — S: — E: — W: —`);
+  lines.push(`${t('match.table2')} (${teamB}): N: — S: — E: — W: —`);
+  lines.push('');
+  lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
+  for (let b = 1; b <= boardsCount; b++) {
+    lines.push(`${b}. —`);
+  }
+  lines.push('');
+  lines.push(`VP: 0.0 / ${boardsCount - 0}`);
+  return lines.join('\n');
+}
+
+/* ---------- Event binding for QR buttons inside initDealsEntry ---------- */
+function bindEntryQrButtons() {
+  const btnShare = document.getElementById('de-btn-share-our-qr');
+  if (btnShare) {
+    btnShare.addEventListener('click', () => displayMatchResultsQr());
+  }
+
+  const btnJoin = document.getElementById('de-btn-join-qr');
+  if (btnJoin) {
+    btnJoin.addEventListener('click', () => displayJoinQr());
+  }
+
+  const btnImport = document.getElementById('de-btn-import-qr');
+  if (btnImport) {
+    btnImport.addEventListener('click', () => openImportScan());
+  }
+
+  // WhatsApp share (adapted for deals-entry; buildShareText from match-details.js not available)
+  const btnShareWhatsapp = document.getElementById('de-btn-share-whatsapp');
+  if (btnShareWhatsapp) {
+    btnShareWhatsapp.addEventListener('click', () => {
+      if (!state.matchId) {
+        showSaveFeedback(t('match.noActive'));
+        return;
+      }
+      if (state.mode !== 'duplicate') {
+        showSaveFeedback(t('match.shareOnlyDuplicate'));
+        return;
+      }
+      const text = buildShareTextSimple();
+      const nav = { title: t('match.pageTitle'), text };
+      try {
+        if (typeof navigator.share === 'function') {
+          try {
+            navigator.share(nav).then(() => {}).catch(() => {});
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+      } catch (e) {
+        // fall through to fallback
+      }
+      // Show fallback dialog (from match-details.js pattern)
+      const ta = document.getElementById('md-share-fallback-text');
+      if (ta) ta.value = text;
+      const dlg = document.getElementById('md-share-fallback');
+      if (dlg && dlg.showModal) dlg.showModal();
+      else if (dlg) dlg.setAttribute('open', '');
+    });
+  }
+}
+
+/* Bind QR buttons at end of initDealsEntry */
+initDealsEntry = (function(originalInitDealsEntry) {
+  return function() {
+    originalInitDealsEntry();
+    bindEntryQrButtons();
+  };
+})(initDealsEntry);
