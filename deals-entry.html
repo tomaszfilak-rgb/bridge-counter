@@ -249,6 +249,23 @@
     <div id="de-qr-visual" class="qr-visual"></div>
     <textarea id="de-qr-text" class="export-text qr-text" readonly></textarea>
     <div id="de-import-status" class="muted"></div>
+
+    <!-- QR scan/import dialog -->
+    <dialog id="scan-dialog" class="scan-dialog">
+      <h2 id="scan-title" data-i18n="scan.importTitle">Importuj wyniki drugiego stołu</h2>
+      <div class="scan-video-wrap" id="scan-video-wrap" hidden>
+        <video id="scan-video" class="scan-video" autoplay muted playsinline></video>
+        <div class="scan-ui">
+          <div class="scan-box">
+            <div class="scan-frame"></div>
+            <div class="scan-line"></div>
+          </div>
+          <button class="scan-close" aria-label="Zamknij skaner" onclick="closeScan()">&times;</button>
+        </div>
+      </div>
+      <textarea id="scan-input" class="export-text qr-text" placeholder="Wklej tutaj kod JSON..." data-i18n-placeholder="scan.placeholder"></textarea>
+      <p class="muted" id="scan-status"></p>
+    </dialog>
   </section>
 
       </div>
