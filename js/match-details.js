@@ -245,13 +245,11 @@ function renderMatchQr(kind = 'results') {
 function renderOverview() {
   const d = state.duplicate;
 
-  // Update match name display
-  const nameDisplay = el('match-name-display');
-  if (state.matchId) {
-    nameDisplay.textContent = `${d.teamA || t('common.teamA')} vs ${d.teamB || t('common.teamB')}`;
-  } else {
-    nameDisplay.textContent = t('match.noActive');
-  }
+  // Team names in match meta rows
+  const teamAEl = el('match-team-a');
+  const teamBEl = el('match-team-b');
+  if (teamAEl) teamAEl.textContent = d.teamA || t('common.teamA');
+  if (teamBEl) teamBEl.textContent = d.teamB || t('common.teamB');
 
   const nameA = el('md-score-name-a');
   const nameB = el('md-score-name-b');

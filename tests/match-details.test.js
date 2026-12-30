@@ -99,13 +99,11 @@ function el(id) {
 function renderOverview(state) {
   const d = state.duplicate;
 
-  // Update match name display
-  const nameDisplay = el('match-name-display');
-  if (state.matchId) {
-    nameDisplay.textContent = `${d.teamA || t('common.teamA')} vs ${d.teamB || t('common.teamB')}`;
-  } else {
-    nameDisplay.textContent = t('match.noActive');
-  }
+  // Team names in match meta rows
+  const teamAEl = el('match-team-a');
+  const teamBEl = el('match-team-b');
+  if (teamAEl) teamAEl.textContent = d.teamA || t('common.teamA');
+  if (teamBEl) teamBEl.textContent = d.teamB || t('common.teamB');
 
   const nameA = el('md-score-name-a');
   const nameB = el('md-score-name-b');
@@ -168,11 +166,13 @@ test('Render overview: aktywny mecz wyświetla nazwy drużyn', () => {
   };
   Object.values(elements).forEach(e => { e.textContent = '' });
   renderOverview(state);
-  const nameDisplay = el('match-name-display');
-  assert.strictEqual(nameDisplay.textContent, 'Drużyna A vs Drużyna B', 'Aktywny mecz: should display "Drużyna A vs Drużyna B"');
+  const teamAEl = el('match-team-a');
+  const teamBEl = el('match-team-b');
+  assert.strictEqual(teamAEl.textContent, 'Drużyna A', 'Aktywny mecz: match-team-a should display "Drużyna A"');
+  assert.strictEqual(teamBEl.textContent, 'Drużyna B', 'Aktywny mecz: match-team-b should display "Drużyna B"');
 });
 
-test('Render overview: brak meczu wyświetla tłumaczenie noActive', () => {
+test('Render overview: brak meczu wyświetla odpowiednie nazwy drużyn', () => {
   const state = {
     matchId: null,
     duplicate: {
@@ -186,8 +186,11 @@ test('Render overview: brak meczu wyświetla tłumaczenie noActive', () => {
   };
   Object.values(elements).forEach(e => { e.textContent = '' });
   renderOverview(state);
-  const nameDisplay = el('match-name-display');
-  assert.strictEqual(nameDisplay.textContent, t('match.noActive'), 'Brak meczu: should display translation t("match.noActive")');
+  const teamAEl = el('match-team-a');
+  const teamBEl = el('match-team-b');
+  // Without a match, team names should still fall back to the duplicate values
+  assert.strictEqual(teamAEl.textContent, 'Drużyna A', 'Brak meczu: match-team-a should display "Drużyna A"');
+  assert.strictEqual(teamBEl.textContent, 'Drużyna B', 'Brak meczu: match-team-b should display "Drużyna B"');
 });
 
 test('Render overview: angielski język aktywny mecz', () => {
@@ -205,8 +208,10 @@ test('Render overview: angielski język aktywny mecz', () => {
   };
   Object.values(elements).forEach(e => { e.textContent = '' });
   renderOverview(state);
-  const nameDisplay = el('match-name-display');
-  assert.strictEqual(nameDisplay.textContent, 'Team A vs Team B', 'Angielski: should display "Team A vs Team B"');
+  const teamAEl = el('match-team-a');
+  const teamBEl = el('match-team-b');
+  assert.strictEqual(teamAEl.textContent, 'Team A', 'Angielski: match-team-a should display "Team A"');
+  assert.strictEqual(teamBEl.textContent, 'Team B', 'Angielski: match-team-b should display "Team B"');
 });
 
 test('Render overview: angielski język brak meczu', () => {
@@ -224,8 +229,10 @@ test('Render overview: angielski język brak meczu', () => {
   };
   Object.values(elements).forEach(e => { e.textContent = '' });
   renderOverview(state);
-  const nameDisplay = el('match-name-display');
-  assert.strictEqual(nameDisplay.textContent, t('match.noActive'), 'Angielski brak meczu: should display t("match.noActive")');
+  const teamAEl = el('match-team-a');
+  const teamBEl = el('match-team-b');
+  assert.strictEqual(teamAEl.textContent, 'Team A', 'Angielski brak meczu: match-team-a should display "Team A"');
+  assert.strictEqual(teamBEl.textContent, 'Team B', 'Angielski brak meczu: match-team-b should display "Team B"');
 });
 
 console.log('\n=== Podsumowanie ===');
