@@ -61,7 +61,7 @@
       <!-- Step 1: Konfiguracja -->
       <section class="card" id="nm-step-1">
         <h2 data-i18n="newMatch.configTitle">Nowy mecz — Konfiguracja</h2>
-        <p class="muted" data-i18n="newMatch.configDesc">Podaj parametry nowej rozgrywki. Drużyna A/B, liczba rozdań i skala VP.</p>
+        <p class="muted" data-i18n="newMatch.configDesc">Tworzysz mecz dla obu stołów. Po skonfigurowaniu wygenerujesz kod QR dla drugiego stołu.</p>
         <div class="nm-field">
           <label class="field-label" for="new-team-a" data-i18n="newMatch.teamA">Drużyna A</label>
           <input id="new-team-a" class="input" value="Drużyna A" data-i18n-value="common.teamA">
@@ -73,8 +73,8 @@
         <div class="nm-field">
           <label class="field-label" for="new-boards" data-i18n="newMatch.boardsCount">Liczba rozdań</label>
           <input id="new-boards" class="input" type="number" min="1" max="16" value="8">
+          <p class="nm-hint" data-i18n="newMatch.boardsHint">Oba stoły rozgrywają te same rozdania. Wybrana liczba dotyczy całego meczu (maks. 16).</p>
         </div>
-        <p class="muted" data-i18n="newMatch.boardsLimit"></p>
         <div class="nm-field">
           <label class="field-label" for="new-vp-scale" data-i18n="newMatch.vpScale">Skala VP</label>
           <select id="new-vp-scale" class="input">
@@ -87,7 +87,7 @@
       <!-- Step 2: Dołączenie drugiego stołu (QR) -->
       <section class="card" id="nm-step-2" hidden>
         <h2 data-i18n="newMatch.joinTitle">Dołączenie drugiego stołu (QR)</h2>
-        <p data-i18n="newMatch.joinDesc">Drugi stół musi zeskanować poniżej kod QR, aby dołączyć do meczu jako Stół 2.</p>
+        <p class="muted" data-i18n="newMatch.joinDesc">Mecz został utworzony. Pokaż ten kod QR drugiemu stołowi — drugi stół skanuje go, aby dołączyć do meczu jako Stół 2.</p>
         <div id="new-qr-visual" class="qr-visual"></div>
         <textarea id="new-qr-text" class="export-text qr-text" readonly></textarea>
       </section>
