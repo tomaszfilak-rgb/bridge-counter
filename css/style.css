@@ -2461,10 +2461,12 @@ body {
 .entry-confirm-dialog .btn-ghost:hover { background: var(--color-line); }
 
 /* Milton results layout */
+
 .milton-page .milton-results-wrapper {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
 
 /* Milton pair names – two equal-width columns via CSS Grid */
 .milton-page .milton-pair-names {
@@ -2488,7 +2490,7 @@ body {
 /* Milton results grid – three responsive columns */
 .milton-page .milton-results-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 180px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   align-items: center;
 }
@@ -2529,10 +2531,10 @@ body {
   flex: none;
 }
 
-/* Mobile – keep three columns aligned; only reduce input size if needed */
-@media (max-width: 400px) {
+/* Mobile – fully responsive three columns that fit at 360px, 390px, 412px */
+@media (max-width: 412px) {
   .milton-page .milton-results-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 150px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   }
   
   .milton-page .milton-pair-names {
@@ -2542,5 +2544,12 @@ body {
   .milton-page .milton-pair-names .input {
     width: 100%;
     box-sizing: border-box;
+  }
+}
+
+/* Fallback for very narrow screens where centre column might shrink too much */
+@media (max-width: 360px) {
+  .milton-page .milton-results-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 120px) minmax(0, 1fr);
   }
 }

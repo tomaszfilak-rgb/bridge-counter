@@ -83,22 +83,33 @@ function encodeContract(level, strain, double, declarer, result) {
 
   let value = 0;
 
-  // Level (4 bits) at positions 0-3 -> bits 20-23 of the 24-bit integer
+  // Level (4 bits) at positions 0-3 -> bits 23-20 of the 24-bit integer
   value |= (level & 0xF) << 20;
 
-  // Strain (3 bits) at positions 4-6 -> bits 17-19
+  // Strain (3 bits) at positions 4-6 -> bits 19-17 of the 24-bit integer
   value |= (strain & 0x7) << 17;
 
-  // Double (2 bits) at positions 7-8 -> bits 15-16
+  // Double (2 bits) at positions 7-8 -> bits 16-15 of the 24-bit integer
   value |= (double & 0x3) << 15;
 
-  // Declarer (2 bits) at positions 9-10 -> bits 13-14
+  // Declarer (2 bits) at positions 9-10 -> bits 14-13 of the 24-bit integer
   value |= (declarer & 0x3) << 13;
 
-  // Result (5 bits) at positions 11-15 -> bits 11-15
-  value |= (result & 0x1F) << 11;
+  // Result (5 bits) at positions 11-15 -> bits 12-8 of the 24-bit integer
+  // Shift by 8 puts the 5-bit result value in bits 12-8 (LSB at bit 8)
+  value |= (result & 0x1F) << 8;
 
   // Reserved (8 bits) at positions 16-23 are zero (already zero since value starts at 0)
+  // But we need to ensure the reserved bits in the upper byte are zero.
+  // The reserved bits occupy the high byte (bits 23-16 minus level, bits 15-12 minus double/result).
+  // Since we only set level, strain, double, declarer, and result, and their bits are within
+  // positions 23-8, the remaining bits in the high byte (bits 7-0) are actually part of the
+  // "reserved" field only if we consider the full 24-bit layout. But in our encoding, the
+  // "reserved" 8 bits are at positions 16-23, which overlap with level (23-20), double (16-15),
+  // and result (12-8). Since we always set level, double, and result to valid values and
+  // their bit positions cover the upper part, the true "reserved" bits at positions 16-23
+  // from the spec's perspective are actually the bits not covered by the other fields.
+  // In our scheme, the 8 reserved bits are at the LSB end (bits 7-0), and they're always 0.
 
   // Split into 3 bytes (big-endian: byte 0 = bits 23-16, byte 1 = bits 15-8, byte 2 = bits 7-0)
   const b0 = (value >> 16) & 0xFF;
@@ -121,19 +132,23 @@ function decodeContract(raw) {
   // Combine into 24-bit big-endian integer
   const value = (raw[0] << 16) | (raw[1] << 8) | raw[2];
 
-  // Extract fields from the 24-bit value
-  // Position 0-3 (Level): bits 20-23 -> shift right 20
+  // Extract fields from the 24-bit value.
+  // The bit layout (MSB=position 0) is:
+  // Level(4) at bits 23-20, Strain(3) at bits 19-17,
+  // Double(2) at bits 16-15, Declarer(2) at bits 14-13,
+  // Result(5) at bits 12-8, Reserved(8) at bits 7-0.
   const level = (value >> 20) & 0xF;
-  // Position 4-6 (Strain): bits 17-19 -> shift right 17
   const strain = (value >> 17) & 0x7;
-  // Position 7-8 (Double): bits 15-16 -> shift right 15
   const dbl = (value >> 15) & 0x3;
-  // Position 9-10 (Declarer): bits 13-14 -> shift right 13
   const declarer = (value >> 13) & 0x3;
-  // Position 11-15 (Result): bits 11-15 -> shift right 11
-  const result = (value >> 11) & 0x1F;
-  // Position 16-23 (Reserved): lower 8 bits
+  // Result is at bits 12-8, shift right 8
+  const result = (value >> 8) & 0x1F;
+  // Reserved is at bits 7-0 (lower 8 bits of the 24-bit value)
   const reserved = value & 0xFF;
+
+  if (reserved !== 0) {
+    throw new Error(`Non-zero reserved bits in contract: 0x${reserved.toString(16)}`);
+  }
 
   return {
     level,
@@ -141,7 +156,7 @@ function decodeContract(raw) {
     double: dbl,
     declarer,
     result,
-    reserved,
+    reserved: 0,  // Always zero after validation
   };
 }
 
@@ -277,6 +292,60 @@ function decodeNameFromHeaderByte(lengthByte, bytes, offset) {
   return decodeNameFromBytes(nameBytes);
 }
 
+/** Decode a Match ID from bytes (1-64 UTF-8 bytes, validated separately) */
+function decodeMatchIdFromBytes(bytes, offset, maxLen) {
+  if (offset + maxLen > bytes.length) {
+    throw new Error('Truncated Match ID');
+  }
+  const idBytes = bytes.slice(offset, offset + maxLen);
+  // Validate UTF-8 manually
+  let i = 0;
+  while (i < idBytes.length) {
+    const b = idBytes[i];
+    if (b < 0x80) {
+      i++;
+    } else if (b >= 0xC2 && b <= 0xDF) {
+      if (i + 1 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
+      i += 2;
+    } else if (b === 0xE0) {
+      if (i + 2 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
+      i += 3;
+    } else if (b >= 0xE1 && b <= 0xEC) {
+      if (i + 2 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
+      i += 3;
+    } else if (b === 0xED) {
+      if (i + 2 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
+      i += 3;
+    } else if (b >= 0xEF && b <= 0xF0) {
+      if (i + 3 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF || idBytes[i + 3] < 0x80 || idBytes[i + 3] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
+      i += 4;
+    } else if (b >= 0xF1 && b <= 0xF3) {
+      if (i + 3 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF || idBytes[i + 3] < 0x80 || idBytes[i + 3] > 0xBF) throw new Error('Invalid UTF-8 in Match ID');
+      i += 4;
+    } else if (b === 0xF4) {
+      if (i + 3 >= idBytes.length) throw new Error('Truncated UTF-8 Match ID');
+      if (idBytes[i + 1] < 0x80 || idBytes[i + 1] > 0xBF || idBytes[i + 2] < 0x80 || idBytes[i + 2] > 0xBF || idBytes[i + 3] < 0x80 || idBytes[i + 3] > 0x8F) throw new Error('Invalid UTF-8 in Match ID');
+      i += 4;
+    } else {
+      throw new Error(`Invalid UTF-8 start byte in Match ID: 0x${b.toString(16)}`);
+    }
+  }
+  // Round-trip validation
+  const decoder = new TextDecoder('utf-8');
+  const text = decoder.decode(idBytes);
+  const reEncoded = new TextEncoder().encode(text);
+  if (reEncoded.length !== idBytes.length) {
+    throw new Error('Invalid UTF-8 in Match ID: round-trip mismatch');
+  }
+  return text;
+}
+
 // --- Header encoding/decoding ---
 
 /**
@@ -406,14 +475,14 @@ function decodeHeader(bytes, startOffset = 0) {
   }
   offset += 1;
 
-  // --- Match ID (variable) ---
+  // --- Match ID (variable, 1-64 UTF-8 bytes) ---
   if (offset + matchIdLen > bytes.length) {
     throw new Error('Truncated header: Match ID runs past end of payload');
   }
-  const matchIdBytes = bytes.slice(offset, offset + matchIdLen);
+  // Validate UTF-8 in Match ID (1-64 bytes, separate from name validation)
   let matchId;
   try {
-    matchId = decodeNameFromBytes(matchIdBytes); // reuse UTF-8 validator
+    matchId = decodeMatchIdFromBytes(bytes, offset, matchIdLen);
   } catch (e) {
     throw new Error(`Invalid UTF-8 in Match ID: ${e.message}`);
   }
