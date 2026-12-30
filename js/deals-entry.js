@@ -29,7 +29,7 @@ function initDealsEntry() {
     bindNavigationEvents();
     return;
   }
-  
+
   if (!state.createdAt) {
     const ok = applyStateChange((candidate) => {
       candidate.createdAt = new Date().toISOString();
