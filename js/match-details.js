@@ -117,8 +117,8 @@ function buildShareText() {
     if (s1 === null || s2 === null) continue;
     played++;
     const imp = impFromDiff(s1 - s2);
-    impA += imp;
-    impB -= imp;
+    impA += Math.max(0, imp);
+    impB += Math.max(0, -imp);
   }
   const diff = impA - impB;
   const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
@@ -270,10 +270,11 @@ function renderOverview() {
     const c2 = contractToScore(bEntry.t2, b);
     if (c1 !== null && c2 !== null && bEntry.t1.level && bEntry.t2.level) {
       playedCount++;
-      const net = c1 - c2;
-      const boardImp = impFromDiff(net);
-      impA += boardImp;
-      impB -= boardImp;
+      const signedTeamAImp = impFromDiff(c1 - c2);
+      const teamAImp = Math.max(0, signedTeamAImp);
+      const teamBImp = Math.max(0, -signedTeamAImp);
+      impA += teamAImp;
+      impB += teamBImp;
     }
   }
 
