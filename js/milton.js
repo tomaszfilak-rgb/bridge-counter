@@ -406,6 +406,7 @@ function miltonContractText(data) {
 }
 
 function miltonContractDetail(data) {
+  if (data.level === 'PASS') return '';
   const declText = data.decl || t('common.none');
   let trickSummary;
   if (data.result === '=') trickSummary = t('entry.asContract');

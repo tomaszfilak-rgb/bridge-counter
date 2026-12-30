@@ -311,4 +311,32 @@ submitDeal(restored.context, { hcp: '20', level: 'PASS' });
 assert.equal(restored.context.state.milton.boards[22].level, 'PASS', 'PASS can be registered');
 assert.equal(restored.context.miltonBoardCalc(22).actual, 0, 'PASS actual score is zero');
 
-console.log('Milton registration: button choices, PASS, X/XX, declarers, 20+ deals, scoring and reload persistence passed.');
+// Confirmation popup: submitting the registration form opens the dialog first
+const stateBeforePopup = JSON.stringify(restored.context.state);
+submitDeal(restored.context, { hcp: '24', level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' }, { accept: false });
+assert.equal(nodes.get('milton-register-confirm').open, true, 'submitting the registration form opens the confirmation dialog');
+assert.equal(nodes.get('milton-register-confirm').hidden, false, 'confirmation dialog is visible');
+assert.equal(nodes.get('confirm-contract-main').textContent, '4♥X', 'dialog shows the contract');
+assert.ok(nodes.get('confirm-contract-detail').textContent.includes('S'), 'dialog shows the declarer');
+assert.ok(nodes.get('confirm-score-value').textContent.length > 0, 'dialog shows the score');
+assert.equal(JSON.stringify(restored.context.state), stateBeforePopup, 'submit alone does not register the deal');
+assert.equal(nodes.get('milton-register-hcp').value, '24', 'form values are preserved while the dialog is open');
+nodes.get('confirm-reject').listeners.click();
+assert.equal(nodes.get('milton-register-confirm').open, false, 'reject closes the dialog');
+assert.equal(JSON.stringify(restored.context.state), stateBeforePopup, 'reject does not register the deal');
+assert.equal(nodes.get('milton-register-hcp').value, '24', 'form values are preserved after reject');
+submitDeal(restored.context, { hcp: '24', level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' }, { accept: false });
+nodes.get('confirm-accept').listeners.click();
+assert.equal(restored.context.state.milton.boards[23].hcp, '24', 'accepted registration saves the deal');
+assert.equal(restored.context.state.milton.boards[23].level, '4', 'accepted registration saves the contract level');
+assert.equal(nodes.get('milton-register-hcp').value, '', 'form clears after registration');
+assert.equal(nodes.get('milton-register-status').textContent, 'Board 23 registered.', 'success feedback names the deal');
+submitDeal(restored.context, { hcp: '20', level: 'PASS' }, { accept: false });
+assert.equal(nodes.get('confirm-contract-main').textContent, 'PASS', 'PASS contract is shown in the dialog');
+assert.equal(nodes.get('milton-register-confirm').open, true, 'PASS submission also opens the dialog');
+const stateAfterPassSubmit = JSON.stringify(restored.context.state);
+nodes.get('confirm-reject').listeners.click();
+assert.equal(nodes.get('milton-register-confirm').open, false, 'PASS reject closes the dialog');
+assert.equal(JSON.stringify(restored.context.state), stateAfterPassSubmit, 'PASS reject does not register the deal');
+
+console.log('Milton registration: button choices, PASS, X/XX, declarers, 20+ deals, scoring, reload persistence and confirmation popup passed.');
