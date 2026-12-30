@@ -80,6 +80,9 @@ function showImportResultsSummary(payload) {
   const modal = document.getElementById('import-results-summary');
   if (modal) {
     modal.hidden = false;
+    if (typeof modal.showModal === 'function') {
+      modal.showModal();
+    }
     document.body.classList.add('import-results-active');
   }
 }
