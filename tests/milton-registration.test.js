@@ -88,7 +88,8 @@ function setup(initialState) {
     'milton-register-result-up', 'milton-register-status', 'milton-register-contract-details',
     'confirm-title', 'confirm-close', 'confirm-message', 'confirm-contract',
     'confirm-contract-main', 'confirm-contract-detail', 'confirm-score',
-    'confirm-score-label', 'confirm-score-value', 'confirm-reject', 'confirm-accept',
+    'confirm-score-label', 'confirm-score-value', 'confirm-hcp-value', 'confirm-expected-value',
+    'confirm-nsimp-value', 'confirm-ewimp-value', 'confirm-reject', 'confirm-accept',
   ]) nodes.set(id, createNode(id));
   nodes.set('milton-register-confirm', createDialogNode());
   nodes.get('milton-register-result').value = '=';
@@ -319,6 +320,10 @@ assert.equal(nodes.get('milton-register-confirm').hidden, false, 'confirmation d
 assert.equal(nodes.get('confirm-contract-main').textContent, '4♥X', 'dialog shows the contract');
 assert.ok(nodes.get('confirm-contract-detail').textContent.includes('S'), 'dialog shows the declarer');
 assert.ok(nodes.get('confirm-score-value').textContent.length > 0, 'dialog shows the score');
+assert.equal(nodes.get('confirm-hcp-value').textContent, '24', 'dialog shows the PC');
+assert.ok(nodes.get('confirm-expected-value').textContent.length > 0, 'dialog shows the expected NS score');
+assert.ok(nodes.get('confirm-nsimp-value').textContent.length > 0, 'dialog shows the IMP NS');
+assert.ok(nodes.get('confirm-ewimp-value').textContent.length > 0, 'dialog shows the IMP EW');
 assert.equal(JSON.stringify(restored.context.state), stateBeforePopup, 'submit alone does not register the deal');
 assert.equal(nodes.get('milton-register-hcp').value, '24', 'form values are preserved while the dialog is open');
 nodes.get('confirm-reject').listeners.click();

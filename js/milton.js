@@ -199,7 +199,9 @@ function setMiltonRegistrationChoice(groupId, value) {
   if (!group) return;
 
   group.querySelectorAll('.choice').forEach((button) => {
-    button.classList.toggle('selected', value !== null && value !== undefined && button.dataset.value === value);
+    // 'bez' (empty value) is never visually highlighted, even when selected
+    const isSelected = value !== '' && value !== null && value !== undefined && button.dataset.value === value;
+    button.classList.toggle('selected', isSelected);
   });
   const valueInput = el(group.dataset.input);
   if (valueInput) valueInput.value = value || '';
@@ -415,7 +417,11 @@ function miltonContractDetail(data) {
   return `${declText} · ${trickSummary}`;
 }
 
-function miltonRegistrationScore(data) {
+function miltonPendingComparison(data) {
+  const board = nextMiltonBoardNumber();
+  const meta = getBoardMeta(board);
+  const nsVul = meta.vulnerability === 'NS' || meta.vulnerability === 'both';
+  const expected = miltonExpected(data.hcp, nsVul);
   const entry = {
     hcp: data.hcp,
     level: data.level,
@@ -424,7 +430,19 @@ function miltonRegistrationScore(data) {
     decl: data.decl,
     result: data.result
   };
-  return contractToScore(entry, nextMiltonBoardNumber());
+  const actual = contractToScore(entry, board);
+  let nsImp = null;
+  let ewImp = null;
+  if (actual !== null && actual !== undefined) {
+    nsImp = impFromDiff(actual - expected);
+    ewImp = -nsImp;
+  }
+  return { expected, actual, nsImp, ewImp };
+}
+
+function miltonImpText(value) {
+  if (value === null || value === undefined) return t('common.none');
+  return `${value > 0 ? '+' : ''}${value}`;
 }
 
 function showMiltonRegisterConfirm() {
@@ -433,14 +451,26 @@ function showMiltonRegisterConfirm() {
   const contractMain = el('confirm-contract-main');
   const contractDetail = el('confirm-contract-detail');
   const scoreValue = el('confirm-score-value');
+  const hcpValue = el('confirm-hcp-value');
+  const expectedValue = el('confirm-expected-value');
+  const nsImpValue = el('confirm-nsimp-value');
+  const ewImpValue = el('confirm-ewimp-value');
   if (contractMain) contractMain.textContent = miltonContractText(data);
   if (contractDetail) contractDetail.textContent = miltonContractDetail(data);
-  const score = miltonRegistrationScore(data);
+  const comparison = miltonPendingComparison(data);
   if (scoreValue) {
-    scoreValue.textContent = (score === null || score === undefined)
+    scoreValue.textContent = (comparison.actual === null || comparison.actual === undefined)
       ? t('common.none')
-      : `${score > 0 ? '+' : ''}${score}`;
+      : `${comparison.actual > 0 ? '+' : ''}${comparison.actual}`;
   }
+  if (hcpValue) hcpValue.textContent = data.hcp;
+  if (expectedValue) {
+    expectedValue.textContent = (comparison.expected === null || comparison.expected === undefined)
+      ? t('common.none')
+      : String(comparison.expected);
+  }
+  if (nsImpValue) nsImpValue.textContent = miltonImpText(comparison.nsImp);
+  if (ewImpValue) ewImpValue.textContent = miltonImpText(comparison.ewImp);
   const dlg = el('milton-register-confirm');
   if (dlg) {
     dlg.hidden = false;
