@@ -196,7 +196,7 @@
     const pc = Math.max(0, Math.min(40, Number(nsHcp)));
     // NS PC < 20: mirror through EW (total HCP = 40) — expected NS score
     // is the negative of EW's expected score at PC = 40 - pc.
-    if (pc < 20) return -miltonExpected(40 - pc, nsVulnerable);
+    if (pc < 20) return -miltonExpected(40 - pc, !nsVulnerable);
     const row = MILTON_TABLE.find(r => r.pc === pc);
     if (!row) return nsVulnerable ? 1950 : 1300;
     return nsVulnerable ? row.post : row.pre;

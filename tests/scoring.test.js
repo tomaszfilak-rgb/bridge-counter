@@ -115,12 +115,12 @@ test('Milton: tabela oczekiwanego zapisu', () => {
 test('Milton: PC < 20 daje ujemny oczekiwany zapisu (lustro EW, 40 - PC)', () => {
   assert.equal(scoring.miltonExpected(19, false), -50);
   assert.equal(scoring.miltonExpected(19, true), -50);
-  assert.equal(scoring.miltonExpected(15, false), -300);
-  assert.equal(scoring.miltonExpected(15, true), -440);
-  assert.equal(scoring.miltonExpected(10, false), -490);
-  assert.equal(scoring.miltonExpected(10, true), -690);
-  assert.equal(scoring.miltonExpected(0, false), -1400);
-  assert.equal(scoring.miltonExpected(0, true), -2100);
+  assert.equal(scoring.miltonExpected(15, false), -440);
+  assert.equal(scoring.miltonExpected(15, true), -300);
+  assert.equal(scoring.miltonExpected(10, false), -690);
+  assert.equal(scoring.miltonExpected(10, true), -490);
+  assert.equal(scoring.miltonExpected(0, false), -2100);
+  assert.equal(scoring.miltonExpected(0, true), -1400);
 });
 
 console.log(`Testy scoringu: ${passed} passed, ${failed} failed`);
