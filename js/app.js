@@ -231,7 +231,33 @@ function clampInt(v, min, max, def) {
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
-/* ---------- Pure scoring lives in scoring.js (UMD, loaded before app.js) ---------- */
+/* ---------- Contract Validation ---------- */
+const VALID_LEVELS = ['1', '2', '3', '4', '5', '6', '7', 'PASS'];
+const VALID_STRAINS = ['C', 'D', 'H', 'S', 'NT'];
+const VALID_DBLS = ['', 'X', 'XX'];
+const VALID_DECLARERS = ['N', 'E', 'S', 'W'];
+if (typeof ENTRY_RESULT_STEPS === 'undefined') {
+  const ENTRY_RESULT_STEPS = [
+    '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
+    '=', '+1', '+2', '+3', '+4', '+5', '+6',
+  ];
+}
+
+function isCompleteContract(c) {
+  if (!c || typeof c !== 'object') return false;
+  const level = String(c.level || '');
+  if (!VALID_LEVELS.includes(level)) return false;
+  if (level === 'PASS') return true;
+  const strain = String(c.strain || '');
+  if (!VALID_STRAINS.includes(strain)) return false;
+  const dbl = String(c.dbl || '');
+  if (!VALID_DBLS.includes(dbl)) return false;
+  const decl = String(c.decl || '');
+  if (!VALID_DECLARERS.includes(decl)) return false;
+  const result = String(c.result || '');
+  if (!ENTRY_RESULT_STEPS.includes(result)) return false;
+  return true;
+}
 
 /* ---------- Current board helpers ---------- */
 function getCurrentBoard() {

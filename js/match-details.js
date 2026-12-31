@@ -74,7 +74,7 @@ function initMatchDetails() {
 
 /* ---------- Share via Web Share (Duplicate only) ---------- */
 function fmtShareContract(c) {
-  if (!c || !c.level) return '—';
+  if (!isCompleteContract(c)) return '—';
   if (c.level === 'PASS') return 'PAS';
   let s = `${c.level}${c.strain}${c.dbl || ''}`;
   if (c.decl) s += ` (${c.decl})`;
@@ -85,7 +85,7 @@ function fmtShareContract(c) {
 // Share text format: [level][strain] [declarer] [result] [score]
 // Strain symbols: ♣ ♦ ♥ ♠, NT = no trump
 function fmtShareContractShare(c, boardNumber) {
-  if (!c || !c.level) return '—';
+  if (!isCompleteContract(c)) return '—';
   if (c.level === 'PASS') return 'PAS';
   // Map strain letters to symbols
   const strainSymbols = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
@@ -134,9 +134,13 @@ function buildShareText() {
   const vulShort = { none: '-', NS: 'NS', EW: 'EW', both: 'both' };
   // Data rows cell values
   const dataCells = [];
+  let played = 0;
+  let impA = 0;
+  let impB = 0;
   for (let b = 1; b <= boardsCount; b++) {
-    const c1 = d.boards?.[b]?.t1;
-    const c2 = d.boards?.[b]?.t2;
+    const bEntry = d.boards?.[b] || { t1: emptyContract(), t2: emptyContract() };
+    const c1 = bEntry.t1;
+    const c2 = bEntry.t2;
     let rowImpA = '';
     let rowImpB = '';
     // Get vulnerability and dealer for this board
@@ -156,7 +160,7 @@ function buildShareText() {
     const dealer = dealerLetters[(boardNum - 1) % 4];
     const vulShortLabel = vulShort[vulnerability] || '-';
     const firstCol = `${boardNum} ${vulShortLabel}/${dealer}`;
-    if (c1 && c2 && c1.level && c2.level) {
+    if (isCompleteContract(c1) && isCompleteContract(c2)) {
       const s1 = contractToScore(c1, b);
       const s2 = contractToScore(c2, b);
       if (s1 !== null && s2 !== null) {
@@ -164,6 +168,8 @@ function buildShareText() {
         const imp = impFromDiff(s1 - s2);
         rowImpA = imp > 0 ? imp : 0;
         rowImpB = imp < 0 ? -imp : 0;
+        impA += rowImpA;
+        impB += rowImpB;
       }
     }
     const share1 = fmtShareContractShare(c1, b);
@@ -172,8 +178,8 @@ function buildShareText() {
     columnValues[0].push(firstCol);
     columnValues[1].push(share1);
     columnValues[2].push(share2);
-    columnValues[3].push(rowImpA);
-    columnValues[4].push(rowImpB);
+    columnValues[3].push(rowImpA.toString());
+    columnValues[4].push(rowImpB.toString());
     // Row: board+vul/dealer | contract1 | contract2 | IMP A | IMP B
     dataCells.push({ firstCol, share1, share2, rowImpA, rowImpB });
   }
@@ -304,7 +310,7 @@ function renderMatchQr(kind = 'results') {
     let hasData = false;
     for (let b = 1; b <= boardsCount && !hasData; b++) {
       const entry = state.duplicate.boards?.[b]?.[state.role === 't2' ? 't2' : 't1'];
-      if (entry && entry.level) hasData = true;
+      if (isCompleteContract(entry)) hasData = true;
     }
     if (!hasData) {
       el('md-import-status').textContent = t('match.noSavedDeals');
@@ -315,7 +321,7 @@ function renderMatchQr(kind = 'results') {
     const results = [];
     for (let b = 1; b <= boardsCount; b++) {
       const entry = state.duplicate.boards?.[b]?.[tableId];
-      if (entry && entry.level) {
+      if (isCompleteContract(entry)) {
         results.push({ board: b, contract: entry });
       }
     }
@@ -374,15 +380,19 @@ function renderOverview() {
   for (let b = 1; b <= boardsCount; b++) {
     const bEntry = d.boards?.[b];
     if (!bEntry) continue;
-    const c1 = contractToScore(bEntry.t1, b);
-    const c2 = contractToScore(bEntry.t2, b);
-    if (c1 !== null && c2 !== null && bEntry.t1.level && bEntry.t2.level) {
-      playedCount++;
-      const signedTeamAImp = impFromDiff(c1 - c2);
-      const teamAImp = Math.max(0, signedTeamAImp);
-      const teamBImp = Math.max(0, -signedTeamAImp);
-      impA += teamAImp;
-      impB += teamBImp;
+    const c1 = bEntry.t1;
+    const c2 = bEntry.t2;
+    if (isCompleteContract(c1) && isCompleteContract(c2)) {
+      const s1 = contractToScore(c1, b);
+      const s2 = contractToScore(c2, b);
+      if (s1 !== null && s2 !== null) {
+        playedCount++;
+        const signedTeamAImp = impFromDiff(s1 - s2);
+        const teamAImp = Math.max(0, signedTeamAImp);
+        const teamBImp = Math.max(0, -signedTeamAImp);
+        impA += teamAImp;
+        impB += teamBImp;
+      }
     }
   }
 
@@ -448,7 +458,7 @@ function renderBoardStatusTable() {
 
   const vulnerabilityLabels = { none: 'None', NS: 'NS', EW: 'EW', both: 'Both' };
   const formatContract = (contract) => {
-    if (!contract || !contract.level) return '—';
+    if (!isCompleteContract(contract)) return '—';
     if (contract.level === 'PASS') return 'PASS · — · 0';
     const strain = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' }[contract.strain] || contract.strain || '—';
     const declarer = contract.decl || '—';
@@ -462,7 +472,7 @@ function renderBoardStatusTable() {
     return `${contract.level}${strain}${contract.dbl || ''} ${declarer} · ${tricks}`;
   };
   const formatNsScore = (score, contract) => {
-    if (!contract || !contract.level || score === null) return '—';
+    if (!isCompleteContract(contract) || score === null) return '—';
     return score > 0 ? `+${score}` : String(score);
   };
   const formatTableResult = (contract, score) => {
@@ -500,10 +510,10 @@ function renderBoardStatusTable() {
     const c1 = bEntry.t1;
     const c2 = bEntry.t2;
 
-    const hasT1 = c1 && c1.level !== '';
-    const hasT2 = c2 && c2.level !== '';
-    const s1 = contractToScore(c1, b);
-    const s2 = contractToScore(c2, b);
+    const hasT1 = isCompleteContract(c1);
+    const hasT2 = isCompleteContract(c2);
+    const s1 = hasT1 ? contractToScore(c1, b) : null;
+    const s2 = hasT2 ? contractToScore(c2, b) : null;
 
     let teamAImp = null;
     let teamBImp = null;

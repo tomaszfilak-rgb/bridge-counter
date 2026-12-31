@@ -30,6 +30,7 @@ const context = {
   el(id) {
     return id === 'md-board-status-table' ? container : null;
   },
+  isCompleteContract(c) { return c && !!c.level; },
   emptyContract() {
     return { level: '', strain: '', dbl: '', decl: '', result: '' };
   },

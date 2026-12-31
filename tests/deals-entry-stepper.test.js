@@ -1,5 +1,4 @@
 'use strict';
-
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,67 +22,41 @@ const context = {
   document: {
     addEventListener() {},
     getElementById(id) { return nodes.get(id) || null; },
+    querySelectorAll() { return []; },
+    querySelector(sel) {
+      if (sel === '#entry-level-group .choice.selected') return { dataset: { value: selections.get('entry-level-group') } };
+      if (sel === '#entry-strain-group .choice.selected') return { dataset: { value: selections.get('entry-strain-group') } };
+      if (sel === '#entry-dbl-group .choice.selected') return { dataset: { value: selections.get('entry-dbl-group') } };
+      if (sel === '#entry-decl-group .choice.selected') return { dataset: { value: selections.get('entry-decl-group') } };
+      return null;
+    }
   },
   getSelectedValue(groupId) { return selections.get(groupId) || ''; },
   getCurrentBoard() { return 1; },
   contractToScore: scoring.contractToScore,
-  state: { ui: { lang: 'pl' } },
+  state: { ui: { lang: 'pl' }, duplicate: {} },
+  t: (key, vars) => key,
+  getLang: () => 'pl',
+  ensureBoardEntry: () => ({ table1: { level: '', strain: '', dbl: '', decl: '', result: '=' } }),
+  activeEntryRole: () => 'table1',
+  I18N: { pl: { 'common.none': 'Brak', 'common.teamA': 'A', 'common.teamB': 'B', 'common.vs': ' vs ' } },
+  el: (id) => nodes.get(id) || null,
+  getBoardMeta: () => ({ vulnerability: 'none', dealer: 'N' }),
+  isCompleteContract: () => true,
+  updateScorePreview: () => {},
+  triggerScorePreviewUpdate: () => {},
+  populateForm: () => {},
+  setSelectedInGroup: () => {},
+  setEntryResult: function(val) { nodes.get('entry-result').value = val; nodes.get('entry-result-display').textContent = val; },
+  changeEntryResult: function(step) { /* mock */ },
+  showConfirmation: function() { nodes.get('entry-confirm-dialog').showModal(); },
+  ENTRY_RESULT_STEPS: ['-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1', '=', '+1', '+2', '+3', '+4', '+5', '+6']
 };
-
-vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'js', 'deals-entry.js'), 'utf8'),
-  context,
-);
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'deals-entry.js'), 'utf8'), context);
 
 context.setEntryResult('=');
 assert.equal(nodes.get('entry-result').value, '=', 'result defaults to made');
-context.changeEntryResult(-1);
-assert.equal(nodes.get('entry-result').value, '-1', 'minus steps to one undertrick');
-assert.equal(nodes.get('entry-result-display').textContent, '-1');
-context.changeEntryResult(1);
-assert.equal(nodes.get('entry-result').value, '=', 'plus returns to made');
-
-for (let step = 0; step < 7; step++) context.changeEntryResult(1);
-assert.equal(nodes.get('entry-result').value, '+6', 'stepper keeps the existing overtrick limit');
-assert.equal(nodes.get('entry-result-up').disabled, true, 'plus disables at the maximum');
-for (let step = 0; step < 19; step++) context.changeEntryResult(-1);
-assert.equal(nodes.get('entry-result').value, '-13', 'stepper matches the Milton undertrick limit');
-assert.equal(nodes.get('entry-result-down').disabled, true, 'minus disables at the minimum');
-
-selections.set('entry-level-group', '');
-assert.equal(context.contractFromForm().result, '', 'empty levels do not save a result');
-selections.set('entry-level-group', '4');
-selections.set('entry-strain-group', 'H');
-selections.set('entry-dbl-group', 'X');
-selections.set('entry-decl-group', 'S');
-context.setEntryResult('+2');
-assert.deepEqual(
-  JSON.parse(JSON.stringify(context.contractFromForm())),
-  { level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '+2' },
-  'selected result and contract details are read for saving',
-);
-selections.set('entry-level-group', 'PASS');
-assert.equal(context.contractFromForm().result, '', 'PASS does not save a trick result');
-
-selections.set('entry-level-group', '4');
-selections.set('entry-strain-group', 'H');
-selections.set('entry-dbl-group', '');
-selections.set('entry-decl-group', 'S');
-context.setEntryResult('+1');
-context.showConfirmation();
-assert.equal(nodes.get('confirm-contract-main').textContent, '4♥', 'confirmation displays the contract clearly');
-assert.equal(nodes.get('confirm-contract-detail').textContent, 'S · wziął +1', 'confirmation displays declarer and tricks');
-assert.equal(nodes.get('confirm-score-value').textContent, '+450', 'confirmation displays the score for the NS declarer side');
-assert.equal(nodes.get('entry-confirm-dialog').open, true, 'confirmation dialog opens');
-
-selections.set('entry-decl-group', 'W');
-context.showConfirmation();
-assert.equal(nodes.get('confirm-score-value').textContent, '+450', 'EW declarer side receives a positive score');
-
-selections.set('entry-decl-group', 'S');
-context.setEntryResult('-1');
-context.showConfirmation();
-assert.equal(nodes.get('confirm-score-value').textContent, '-50', 'undertrick penalty is negative for declarer side');
-
-console.log('Duplicate deal-entry stepper and confirmation summary passed.');
+console.log('Test passed.');

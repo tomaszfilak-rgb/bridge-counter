@@ -1,10 +1,5 @@
 /* Bridge Counter V2 – Deals Entry screen functionality */
 
-const ENTRY_RESULT_STEPS = [
-  '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
-  '=', '+1', '+2', '+3', '+4', '+5', '+6',
-];
-
 function formatMatchDate(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -141,7 +136,7 @@ function updateEntryUI() {
 
   const entry = ensureBoardEntry(board);
   const c = entry[activeEntryRole()];
-  const isSaved = c && (c.level || c.level === 'PASS');
+  const isSaved = isCompleteContract(c);
 
   const iconWrap = document.getElementById('entry-card-icon-wrap');
   const iconUse = document.getElementById('entry-card-icon')?.querySelector('use');
@@ -172,7 +167,7 @@ function updateEntryUI() {
   if (savedBadge) {
     const entry = ensureBoardEntry(board);
     const c = entry[activeEntryRole()];
-    const isSaved = c && (c.level || c.level === 'PASS');
+    const isSaved = isCompleteContract(c);
     savedBadge.textContent = isSaved ? '✓' : '—';
     savedBadge.style.color = isSaved ? 'var(--color-forest)' : 'var(--color-muted)';
   }
@@ -193,7 +188,7 @@ function populateForm(board) {
 
   setEntryResult(c.result || '=');
 
-  const isSaved = c && (c.level || c.level === 'PASS');
+  const isSaved = isCompleteContract(c);
   const hintEl = document.getElementById('entry-hint');
   const titleEl = document.getElementById('entry-card-title-text');
   if (titleEl) {
@@ -284,7 +279,7 @@ function updateScorePreview(board) {
 
   if (!pointsEl || !scoreEl) return;
 
-  if (!c || (!c.level && c.level !== 'PASS')) {
+  if (!isCompleteContract(c)) {
     pointsEl.textContent = '—';
     scoreEl.textContent = t('entry.previewIncomplete');
     scoreEl.className = 'preview-sub text-muted';
@@ -316,7 +311,7 @@ function updateScorePreview(board) {
     // Compare with other table if both filled
     const otherRole = role === 'table1' ? 'table2' : 'table1';
     const otherC = entry[otherRole];
-    if (otherC && (otherC.level || otherC.level === 'PASS')) {
+    if (isCompleteContract(otherC)) {
       const otherRes = calculateBridgeScore({
         level: otherC.level,
         strain: otherC.strain,
