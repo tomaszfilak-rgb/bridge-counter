@@ -193,8 +193,8 @@ Vulnerability check: `isVulnerable(vulnerability, declarer)`:
 
 **`miltonExpected(nsHcp, nsVulnerable)`**:
 - PC = clamp(nsHcp, 0, 40)
-- Looks up row by exact PC match
-- If PC < 20: returns 0
+- If PC < 20: returns `-miltonExpected(40 - PC, nsVulnerable)` — mirror rule: total HCP = 40, so EW PC = 40 − NS PC, and the expected NS score equals the negative of EW's expected score (e.g. PC 19 → −50, PC 10 → −490/−690, PC 0 → −1400/−2100)
+- Looks up row by exact PC match (PC 20–40)
 - If PC not found (e.g., > 40): returns `nsVulnerable ? 1950 : 1300`
 - Returns `row.post` if vulnerable, `row.pre` if not vulnerable
 

@@ -103,7 +103,6 @@ test('VP: remis daje połowę skali; skala 30 i granice tabeli', () => {
 });
 
 test('Milton: tabela oczekiwanego zapisu', () => {
-  assert.equal(scoring.miltonExpected(19, false), 0);
   assert.equal(scoring.miltonExpected(20, false), 0);
   assert.equal(scoring.miltonExpected(24, false), 200);
   assert.equal(scoring.miltonExpected(24, true), 290);
@@ -111,6 +110,17 @@ test('Milton: tabela oczekiwanego zapisu', () => {
   assert.equal(scoring.miltonExpected(30, true), 690);
   assert.equal(scoring.miltonExpected(37, false), 1400);
   assert.equal(scoring.miltonExpected(40, true), 2100);
+});
+
+test('Milton: PC < 20 daje ujemny oczekiwany zapisu (lustro EW, 40 - PC)', () => {
+  assert.equal(scoring.miltonExpected(19, false), -50);
+  assert.equal(scoring.miltonExpected(19, true), -50);
+  assert.equal(scoring.miltonExpected(15, false), -300);
+  assert.equal(scoring.miltonExpected(15, true), -440);
+  assert.equal(scoring.miltonExpected(10, false), -490);
+  assert.equal(scoring.miltonExpected(10, true), -690);
+  assert.equal(scoring.miltonExpected(0, false), -1400);
+  assert.equal(scoring.miltonExpected(0, true), -2100);
 });
 
 console.log(`Testy scoringu: ${passed} passed, ${failed} failed`);

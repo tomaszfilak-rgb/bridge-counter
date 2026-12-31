@@ -80,7 +80,7 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 - **Kontrakt → zapis NS**: `contractToScore(c, board)` obsługuje `PASS` → `0`, `=`, `+n`, `-n` oraz zapis bezwzględny 0–13, przekazując do `scoreContract(...)`. `scoreContract` liczy premie za częściówkę/koronę, szlem/szlemik, nadróbki i wpadki (z kontrą/bez, przed/po partii) i zwraca wynik ze znakiem z perspektywy NS.
 - **IMP**: `impFromDiff(diff)` z `IMP_TABLE` wg WBF Law 78B (wyłączne górne granice `20→0, 50→1, 90→2, 130→3, ..., 4000→23, Infinity→24`, porównanie `ad < limit`), więc np. `|diff| = 40` daje `1 IMP`, `50` daje `2 IMP`, a `4000+` daje `24 IMP`.
 - **VP**: `vpFromImpDiff(impDiff, boards, scaleMax)` z `VP_TABLE_20` (dyskretne tabele dla 1,2,3,4,5,6,7,8,9,10,12,14,16 rozdań; najbliższa tabela ≤ `boards`, skalowanie `vpA20 * scaleMax / 20`).
-- **Milton**: `MILTON_TABLE` (PC 20–40, `pre`/`post`), `miltonExpected(nsHcp, nsVulnerable)` (`pc < 20 → 0`; poza zakresem >40, jeśli brak wiersza, `post: 1950 / pre: 1300`; wiersze 37–40: `1400 / 2100`). Różnica `actualNS - expected` zamieniana na IMP przez `impFromDiff`; dodatni IMP należy do NS, ujemny do EW.
+- **Milton**: `MILTON_TABLE` (PC 20–40, `pre`/`post`), `miltonExpected(nsHcp, nsVulnerable)` (`pc < 20 → -miltonExpected(40 - pc, nsVulnerable)` — lustro przez EW, bo suma PC = 40; poza zakresem >40, jeśli brak wiersza, `post: 1950 / pre: 1300`; wiersze 37–40: `1400 / 2100`). Różnica `actualNS - expected` zamieniana na IMP przez `impFromDiff`; dodatni IMP należy do NS, ujemny do EW.
 
 ## 5. Przepływy UI i wzorce
 
