@@ -21,15 +21,15 @@ function bindHeaderNavigation() {
   if (homeLink) {
     homeLink.addEventListener('click', (e) => {
       e.preventDefault();
-      if (state.matchId) {
-        saveCurrentFormToState();
-      }
-      applyStateChange((candidate) => {
+      // Never auto-save form state on navigation
+      const ok = applyStateChange((candidate) => {
         candidate.ui = candidate.ui || {};
         candidate.ui.lastActiveMode = 'duplicate';
         candidate.mode = 'home';
       });
-      window.location.href = 'index.html';
+      if (ok || !state.matchId) {
+        window.location.href = 'index.html';
+      }
     });
   }
 
@@ -38,7 +38,15 @@ function bindHeaderNavigation() {
     matchDataLink.addEventListener('click', (e) => {
       e.preventDefault();
       if (!state.matchId) return;
-      saveCurrentFormToState();
+      // Never auto-save form state on navigation
+      window.location.href = 'match-details.html';
+    });
+  }
+
+  const openMatchDataBtn = document.getElementById('open-match-data-btn');
+  if (openMatchDataBtn) {
+    openMatchDataBtn.addEventListener('click', () => {
+      if (!state.matchId) return;
       window.location.href = 'match-details.html';
     });
   }
@@ -132,16 +140,17 @@ function updateEntryUI() {
   if (nextBtn) nextBtn.disabled = board >= maxBoard;
 
   populateForm(board);
-  updateScorePreview(board);
 
   const entry = ensureBoardEntry(board);
-  const c = entry[activeEntryRole()];
-  const isSaved = isCompleteContract(c);
+  const role = activeEntryRole();
+  const savedC = entry[role];
+  const isSaved = isCompleteContract(savedC);
 
   const iconWrap = document.getElementById('entry-card-icon-wrap');
   const iconUse = document.getElementById('entry-card-icon')?.querySelector('use');
   const hintEl = document.getElementById('entry-hint');
   const titleEl = document.getElementById('entry-card-title-text');
+  const savedBadge = document.getElementById('entry-saved-badge');
 
   if (iconWrap && iconUse) {
     if (isSaved) {
@@ -161,48 +170,32 @@ function updateEntryUI() {
   if (hintEl) {
     hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
   }
-
-  // Update saved status badge
-  const savedBadge = document.getElementById('entry-saved-badge');
   if (savedBadge) {
-    const entry = ensureBoardEntry(board);
-    const c = entry[activeEntryRole()];
-    const isSaved = isCompleteContract(c);
     savedBadge.textContent = isSaved ? '✓' : '—';
     savedBadge.style.color = isSaved ? 'var(--color-forest)' : 'var(--color-muted)';
   }
 }
 
-/* ---------- Populate form from state ---------- */
+/* ---------- Populate form from saved state ---------- */
 function populateForm(board) {
   const entry = ensureBoardEntry(board);
   const c = entry[activeEntryRole()] || emptyContract();
 
-  setSelectedInGroup('entry-level-group', c.level === 'PASS' ? 'PASS' : c.level);
-  setSelectedInGroup('entry-strain-group', c.strain);
+  setSelectedInGroup('entry-level-group', c.level || '');
+  setSelectedInGroup('entry-strain-group', c.strain || '');
   setSelectedInGroup('entry-dbl-group', c.dbl || '');
-  setSelectedInGroup('entry-decl-group', c.decl);
+  setSelectedInGroup('entry-decl-group', c.decl || '');
 
   const contractDetails = document.getElementById('entry-contract-details');
   if (contractDetails) contractDetails.hidden = !c.level || c.level === 'PASS';
 
   setEntryResult(c.result || '=');
-
-  const isSaved = isCompleteContract(c);
-  const hintEl = document.getElementById('entry-hint');
-  const titleEl = document.getElementById('entry-card-title-text');
-  if (titleEl) {
-    titleEl.textContent = isSaved ? t('entry.alreadySavedTitle') : t('entry.entryTitle');
-  }
-  if (hintEl) {
-    hintEl.textContent = isSaved ? t('entry.alreadySavedHint') : t('entry.hintDefault');
-  }
+  triggerScorePreviewUpdate();
 }
 
 function setSelectedInGroup(groupId, value) {
   const group = document.getElementById(groupId);
   if (!group) return;
-  // 'bez' (empty value) is never visually highlighted, even when selected
   group.querySelectorAll('.choice').forEach(btn => {
     const isSelected = value !== '' && value !== undefined && value !== null && btn.dataset.value === value;
     btn.classList.toggle('selected', isSelected);
@@ -234,160 +227,75 @@ function changeEntryResult(step) {
   triggerScorePreviewUpdate();
 }
 
-function activeEntryRole() {
-  return state.duplicate.activeRole || 'table1';
+/* ---------- Score Preview (live form preview, never persisted here) ---------- */
+function contractDeclarerScore(c, board) {
+  if (!isCompleteContract(c)) return null;
+  const nsScore = contractToScore(c, board);
+  if (nsScore === null) return null;
+  const isNS = c.decl === 'N' || c.decl === 'S';
+  return isNS ? nsScore : -nsScore;
 }
 
-function getCurrentBoard() {
-  state.duplicate = state.duplicate || {};
-  if (!state.duplicate.currentBoard) {
-    state.duplicate.currentBoard = 1;
-  }
-  return state.duplicate.currentBoard;
-}
-
-function ensureBoardEntry(board) {
-  state.duplicate = state.duplicate || {};
-  state.duplicate.boards = state.duplicate.boards || {};
-  if (!state.duplicate.boards[board]) {
-    state.duplicate.boards[board] = {
-      table1: emptyContract(),
-      table2: emptyContract(),
-    };
-  }
-  return state.duplicate.boards[board];
-}
-
-function emptyContract() {
-  return {
-    level: '',
-    strain: '',
-    dbl: '',
-    decl: '',
-    result: '=',
-  };
-}
-
-/* ---------- Score Preview ---------- */
 function updateScorePreview(board) {
-  const entry = ensureBoardEntry(board);
-  const role = activeEntryRole();
-  const c = entry[role];
-
+  const scoreEl = document.getElementById('entry-score');
   const pointsEl = document.getElementById('preview-points');
-  const scoreEl = document.getElementById('preview-score');
+  const oldScoreEl = document.getElementById('preview-score');
+  const c = readFormToContract();
 
-  if (!pointsEl || !scoreEl) return;
-
-  if (!isCompleteContract(c)) {
-    pointsEl.textContent = '—';
-    scoreEl.textContent = t('entry.previewIncomplete');
-    scoreEl.className = 'preview-sub text-muted';
-    return;
+  let nsText = '—';
+  if (isCompleteContract(c)) {
+    const nsScore = contractToScore(c, board);
+    if (nsScore !== null) {
+      nsText = nsScore > 0 ? `+${nsScore}` : `${nsScore}`;
+    }
   }
 
-  const meta = getBoardMeta(board);
-  const scoringType = state.duplicate.scoringType || 'imp';
-
-  try {
-    const res = calculateBridgeScore({
-      level: c.level,
-      strain: c.strain,
-      dbl: c.dbl,
-      declarer: c.decl,
-      result: c.result,
-      vulnerability: meta.vulnerability,
-    });
-
-    if (res.error) {
-      pointsEl.textContent = '—';
-      scoreEl.textContent = t('entry.previewError');
-      scoreEl.className = 'preview-sub text-danger';
-      return;
-    }
-
-    pointsEl.textContent = res.score > 0 ? `+${res.score}` : `${res.score}`;
-
-    // Compare with other table if both filled
-    const otherRole = role === 'table1' ? 'table2' : 'table1';
-    const otherC = entry[otherRole];
-    if (isCompleteContract(otherC)) {
-      const otherRes = calculateBridgeScore({
-        level: otherC.level,
-        strain: otherC.strain,
-        dbl: otherC.dbl,
-        declarer: otherC.decl,
-        result: otherC.result,
-        vulnerability: meta.vulnerability,
-      });
-
-      if (!otherRes.error) {
-        // diff from NS perspective
-        const nsScore1 = role === 'table1' ? (c.decl === 'N' || c.decl === 'S' ? res.score : -res.score) : (c.decl === 'N' || c.decl === 'S' ? -res.score : res.score);
-        const nsScore2 = otherRole === 'table1' ? (otherC.decl === 'N' || otherC.decl === 'S' ? otherRes.score : -otherRes.score) : (otherC.decl === 'N' || otherC.decl === 'S' ? -otherRes.score : otherRes.score);
-        const diff = nsScore1 - nsScore2;
-
-        if (scoringType === 'imp') {
-          const imp = diffToIMP(diff);
-          scoreEl.textContent = t('entry.previewImpDiff', { imp: imp > 0 ? `+${imp}` : `${imp}` });
-        } else {
-          scoreEl.textContent = t('entry.previewMatchPoints', { diff: diff > 0 ? `+${diff}` : `${diff}` });
-        }
-        scoreEl.className = 'preview-sub text-forest';
-      } else {
-        scoreEl.textContent = t('entry.previewSingleTable');
-        scoreEl.className = 'preview-sub text-muted';
-      }
-    } else {
-      scoreEl.textContent = t('entry.previewSingleTable');
-      scoreEl.className = 'preview-sub text-muted';
-    }
-  } catch (err) {
-    pointsEl.textContent = '—';
-    scoreEl.textContent = t('entry.previewError');
-    scoreEl.className = 'preview-sub text-danger';
-  }
+  if (scoreEl) scoreEl.textContent = nsText;
+  if (pointsEl) pointsEl.textContent = nsText;
+  if (oldScoreEl) oldScoreEl.textContent = nsText;
 }
 
 function triggerScorePreviewUpdate() {
   updateScorePreview(getCurrentBoard());
 }
 
-/* ---------- Form bindings & saving ---------- */
+/* ---------- Form bindings & explicit saving ---------- */
 function bindEntryEvents() {
-  // Navigation buttons
+  // Navigation buttons (never save partial form data)
   document.getElementById('entry-prev')?.addEventListener('click', () => {
-    saveCurrentFormToState();
-    if (getCurrentBoard() > 1) {
+    const current = getCurrentBoard();
+    if (current > 1) {
+      const targetBoard = current - 1;
       applyStateChange(candidate => {
-        candidate.duplicate.currentBoard--;
+        candidate.ui = candidate.ui || {};
+        candidate.ui.currentBoard = targetBoard;
       });
       updateEntryUI();
     }
   });
 
   document.getElementById('entry-next')?.addEventListener('click', () => {
-    saveCurrentFormToState();
+    const current = getCurrentBoard();
     const maxBoard = Number(state.duplicate.boardsCount) || 1;
-    if (getCurrentBoard() < maxBoard) {
+    if (current < maxBoard) {
+      const targetBoard = current + 1;
       applyStateChange(candidate => {
-        candidate.duplicate.currentBoard++;
+        candidate.ui = candidate.ui || {};
+        candidate.ui.currentBoard = targetBoard;
       });
       updateEntryUI();
     }
   });
 
-  // Result stepper
+  // Result stepper (form only)
   document.getElementById('entry-result-down')?.addEventListener('click', () => {
     changeEntryResult(-1);
-    saveCurrentFormToState();
   });
   document.getElementById('entry-result-up')?.addEventListener('click', () => {
     changeEntryResult(1);
-    saveCurrentFormToState();
   });
 
-  // Choice button groups (delegation)
+  // Choice button groups (form selection only — no auto-save)
   document.querySelectorAll('.level-group, .strain-group, .dbl-group, .decl-group').forEach(group => {
     group.addEventListener('click', (e) => {
       const btn = e.target.closest('.choice');
@@ -395,65 +303,47 @@ function bindEntryEvents() {
 
       const groupId = group.id;
       const value = btn.dataset.value;
+      const currentSelected = group.querySelector('.choice.selected')?.dataset.value;
+      const newVal = currentSelected === value ? '' : value;
+
+      setSelectedInGroup(groupId, newVal);
 
       if (groupId === 'entry-level-group') {
-        const currentSelected = group.querySelector('.choice.selected')?.dataset.value;
-        const newVal = currentSelected === value ? '' : value;
-        setSelectedInGroup(groupId, newVal);
-
         const contractDetails = document.getElementById('entry-contract-details');
         if (contractDetails) {
           contractDetails.hidden = !newVal || newVal === 'PASS';
         }
-      } else {
-        const currentSelected = group.querySelector('.choice.selected')?.dataset.value;
-        const newVal = currentSelected === value ? '' : value;
-        setSelectedInGroup(groupId, newVal);
       }
 
-      saveCurrentFormToState();
-      updateEntryUI();
+      triggerScorePreviewUpdate();
     });
   });
 
-  // Header navigation (Home & Match Data)
-  const homeLink = document.getElementById('home-link');
-  if (homeLink) {
-    homeLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      saveCurrentFormToState();
-      if (applyStateChange((candidate) => {
-        candidate.ui = candidate.ui || {};
-        candidate.ui.lastActiveMode = 'duplicate';
-        candidate.mode = 'home';
-      })) {
-        window.location.href = 'index.html';
-      }
-    });
-  }
-
-  const matchDataLink = document.getElementById('match-data-link');
-  if (matchDataLink) {
-    matchDataLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      saveCurrentFormToState();
-      window.location.href = 'match-details.html';
-    });
-  }
-
-  // Match Data / Summary drawer / modal toggle
-  document.getElementById('open-match-data-btn')?.addEventListener('click', () => {
-    if (!state.matchId) return;
-    saveCurrentFormToState();
-    window.location.href = 'match-details.html';
+  // Main save button — validate first, then confirm via dialog
+  document.getElementById('entry-save-next')?.addEventListener('click', () => {
+    const c = readFormToContract();
+    if (!isCompleteContract(c)) {
+      showSaveFeedback(t('entry.hintFill'));
+      return;
+    }
+    showConfirmation();
   });
 
-  // Role switcher (Table 1 / Table 2)
+  // Confirmation dialog buttons
+  document.getElementById('confirm-accept')?.addEventListener('click', () => {
+    commitFormContract();
+  });
+
+  const closeConfirm = () => closeConfirmation();
+  document.getElementById('confirm-reject')?.addEventListener('click', closeConfirm);
+  document.getElementById('confirm-close')?.addEventListener('click', closeConfirm);
+
+  // Role switcher (Table 1 / Table 2) — do not save form data
   document.querySelectorAll('input[name="entry-role"]').forEach(radio => {
     radio.addEventListener('change', (e) => {
-      saveCurrentFormToState();
+      const roleVal = e.target.value === 't2' || e.target.value === 'table2' ? 't2' : 't1';
       applyStateChange(candidate => {
-        candidate.duplicate.activeRole = e.target.value;
+        candidate.role = roleVal;
       });
       updateEntryUI();
     });
@@ -488,18 +378,115 @@ function readFormToContract() {
   };
 }
 
-function saveCurrentFormToState() {
+function contractFromForm() {
+  return readFormToContract();
+}
+
+function formatContractMain(c) {
+  if (!c || !c.level) return '';
+  if (c.level === 'PASS') return 'PASS';
+  const suit = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' }[c.strain] || c.strain || '';
+  const dbl = c.dbl || '';
+  return `${c.level}${suit}${dbl}`;
+}
+
+function showConfirmation() {
+  const c = readFormToContract();
+  if (!isCompleteContract(c)) {
+    showSaveFeedback(t('entry.hintFill'));
+    return;
+  }
+
+  const board = getCurrentBoard();
+  const mainEl = document.getElementById('confirm-contract-main');
+  const detailEl = document.getElementById('confirm-contract-detail');
+  const scoreEl = document.getElementById('confirm-score-value');
+
+  if (mainEl) mainEl.textContent = formatContractMain(c);
+  if (detailEl) {
+    if (c.level === 'PASS') {
+      detailEl.textContent = '';
+    } else {
+      const trickText = c.result === '='
+        ? t('entry.asContract')
+        : t('entry.tricksTaken', { result: c.result });
+      detailEl.textContent = `${c.decl} · ${trickText}`;
+    }
+  }
+  if (scoreEl) {
+    const declarerScore = contractDeclarerScore(c, board);
+    scoreEl.textContent = declarerScore === null ? '—' : (declarerScore > 0 ? `+${declarerScore}` : `${declarerScore}`);
+  }
+
+  const dialog = document.getElementById('entry-confirm-dialog');
+  if (dialog) {
+    dialog.hidden = false;
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      dialog.open = true;
+    }
+  }
+}
+
+function closeConfirmation() {
+  const dialog = document.getElementById('entry-confirm-dialog');
+  if (dialog) {
+    if (typeof dialog.close === 'function') {
+      dialog.close();
+    } else {
+      dialog.open = false;
+    }
+    dialog.hidden = true;
+  }
+}
+
+let isCommittingFormContract = false;
+
+function commitFormContract() {
+  if (isCommittingFormContract) return false;
+
   const board = getCurrentBoard();
   const role = activeEntryRole();
-  const contract = readFormToContract();
+  const raw = readFormToContract();
+  if (!isCompleteContract(raw)) {
+    showSaveFeedback(t('entry.hintFill'));
+    return false;
+  }
 
-  applyStateChange(candidate => {
-    candidate.duplicate = candidate.duplicate || {};
-    candidate.duplicate.boards = candidate.duplicate.boards || {};
-    candidate.duplicate.boards[board] = candidate.duplicate.boards[board] || {
-      table1: emptyContract(),
-      table2: emptyContract(),
-    };
-    candidate.duplicate.boards[board][role] = contract;
-  });
+  const contract = raw.level === 'PASS'
+    ? { level: 'PASS', strain: '', dbl: '', decl: '', result: '=', updatedAt: new Date().toISOString(), deviceId: state.deviceId || null }
+    : { ...raw, updatedAt: new Date().toISOString(), deviceId: state.deviceId || null };
+
+  isCommittingFormContract = true;
+  try {
+    const ok = applyStateChange(candidate => {
+      candidate.duplicate = candidate.duplicate || {};
+      candidate.duplicate.boards = candidate.duplicate.boards || {};
+      if (!candidate.duplicate.boards[board]) {
+        candidate.duplicate.boards[board] = { t1: emptyContract(), t2: emptyContract() };
+      }
+      if (!candidate.duplicate.boards[board].t1) candidate.duplicate.boards[board].t1 = emptyContract();
+      if (!candidate.duplicate.boards[board].t2) candidate.duplicate.boards[board].t2 = emptyContract();
+      candidate.duplicate.boards[board][role] = { ...contract };
+    });
+
+    if (!ok) {
+      return false;
+    }
+
+    closeConfirmation();
+    const maxBoard = Number(state.duplicate.boardsCount) || 1;
+    if (board < maxBoard) {
+      applyStateChange(candidate => {
+        candidate.ui = candidate.ui || {};
+        candidate.ui.currentBoard = board + 1;
+      });
+    }
+    updateEntryUI();
+    showSaveFeedback(t('entry.saved', { board }));
+    return true;
+  } finally {
+    isCommittingFormContract = false;
+  }
 }

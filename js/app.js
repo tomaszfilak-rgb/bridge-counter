@@ -236,12 +236,10 @@ const VALID_LEVELS = ['1', '2', '3', '4', '5', '6', '7', 'PASS'];
 const VALID_STRAINS = ['C', 'D', 'H', 'S', 'NT'];
 const VALID_DBLS = ['', 'X', 'XX'];
 const VALID_DECLARERS = ['N', 'E', 'S', 'W'];
-if (typeof ENTRY_RESULT_STEPS === 'undefined') {
-  const ENTRY_RESULT_STEPS = [
-    '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
-    '=', '+1', '+2', '+3', '+4', '+5', '+6',
-  ];
-}
+var ENTRY_RESULT_STEPS = [
+  '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
+  '=', '+1', '+2', '+3', '+4', '+5', '+6',
+];
 
 function isCompleteContract(c) {
   if (!c || typeof c !== 'object') return false;

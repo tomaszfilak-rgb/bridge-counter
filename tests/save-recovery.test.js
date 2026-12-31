@@ -396,18 +396,29 @@ test('match-details: successful player edit updates state and backup', () => {
 function dealsEntryHarness(main) {
   const h = createHarness({ pageScript: 'deals-entry.js', main });
   h.fireDomReady();
-  h.ctx.getSelectedValue = (groupId) => h.ctx.selectionValues?.[groupId] || '';
   h.ctx.selectionValues = {
     'entry-level-group': '3',
     'entry-strain-group': 'NT',
     'entry-dbl-group': '',
     'entry-decl-group': 'N'
   };
+  const groupForSelector = {
+    '#entry-level-group .choice.selected': 'entry-level-group',
+    '#entry-strain-group .choice.selected': 'entry-strain-group',
+    '#entry-dbl-group .choice.selected': 'entry-dbl-group',
+    '#entry-decl-group .choice.selected': 'entry-decl-group',
+  };
+  h.ctx.document.querySelector = (sel) => {
+    const gid = groupForSelector[sel];
+    if (!gid) return null;
+    const val = h.ctx.selectionValues[gid] || '';
+    return val !== '' ? { dataset: { value: val } } : null;
+  };
   h.getNode('entry-result').value = '=';
   return h;
 }
 
-test('deals-entry: draft save failure keeps board, dialog, form data and previous state', () => {
+test('deals-entry: save failure keeps board, dialog, form data and previous state', () => {
   const h = dealsEntryHarness(validState());
   const stateBefore = JSON.stringify(h.getState());
   h.ctx.showConfirmation();
@@ -416,25 +427,21 @@ test('deals-entry: draft save failure keeps board, dialog, form data and previou
 
   h.getNode('confirm-accept').dispatch('click');
   assert.equal(JSON.stringify(h.getState()), stateBefore, 'in-memory state must be restored');
-  assert.notEqual(h.getState().duplicate.boards['1']?.t1?.level, '3', 'draft contract must not be saved');
+  assert.notEqual(h.getState().duplicate.boards['1']?.t1?.level, '3', 'incomplete/uncommitted contract must not be saved');
   assert.equal(h.getState().ui.currentBoard, 1, 'must not advance to next board');
   assert.equal(h.getNode('entry-confirm-dialog').open, true, 'dialog must stay open');
   assert.equal(h.getNode('entry-result').value, '=', 'form data preserved');
   assert.equal(h.getNode('entry-save-feedback').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
-
-  h.getNode('entry-next').dispatch('click');
-  assert.equal(h.getState().ui.currentBoard, 1, 'next board must not advance on failed draft save');
-  assert.equal(h.getNode('entry-confirm-dialog').open, true);
 });
 
-test('deals-entry: successful draft save closes dialog, advances board and shows success', () => {
+test('deals-entry: successful save closes dialog, advances board and shows success', () => {
   const h = dealsEntryHarness(validState());
   h.ctx.showConfirmation();
   h.getNode('confirm-accept').dispatch('click');
   assert.equal(h.getState().ui.currentBoard, 2);
   assert.equal(h.getState().duplicate.boards['1'].t1.level, '3');
   assert.equal(h.getNode('entry-confirm-dialog').open, false);
-  assert.equal(h.getNode('entry-save-feedback').textContent, 'Zapisano. Przejdź do następnego rozdania.');
+  assert.equal(h.getNode('entry-save-feedback').textContent, 'Zapisano rozdanie 1.');
 });
 
 console.log(`\nSave/recovery tests: ${passed} passed, ${failed} failed`);
