@@ -1,0 +1,1556 @@
+### Independent architecture audit: ePierniczek
+
+Repository: [tomaszfilak-rgb/bridge-counter](https://github.com/tomaszfilak-rgb/bridge-counter?utm_source=chatgpt.com) · Branch: `main` · Audit date: 31 December 2026
+
+Scope: Read-only examination of the published repository, including application JavaScript, HTML entry points, persistence, QR exchange, documentation, tests, and agent configuration. No repository files have been modified.
+
+### 1\. Executive summary
+
+My assessment is that the application has a reasonable technological foundation but insufficiently enforced architectural boundaries.
+
+The main problem is not that the application uses vanilla JavaScript or a multi-page architecture. Those are sensible choices for a small offline PWA.
+
+The problem is that several modules combine responsibilities that change for different reasons, while sharing mutable application state and relying on implicit global functions.
+
+This creates a situation in which a seemingly local change can have consequences elsewhere.
+
+Overall assessment
+
+Technology and platform choices
+
+Good
+
+Separation of responsibilities
+
+Needs improvement
+
+State and persistence boundaries
+
+Problematic
+
+Business logic isolation
+
+Partial
+
+Documentation consistency
+
+Problematic
+
+Regression protection
+
+Partial
+
+LLM agent guidance
+
+Inconsistent
+
+### Principal findings
+
+I identified six particularly important problems.
+
+* `js/app.js` is simultaneously a global state manager, persistence layer, recovery mechanism, shared DOM utility module, and QR scanner controller.
+
+* `js/deals-entry.js` has grown to approximately 916 lines and combines form behaviour, validation, navigation, confirmation dialogs, sharing, QR generation, and import handling.
+
+* `js/match-details.js` and `js/deals-entry.js` contain overlapping QR and import responsibilities.
+
+* State is sometimes changed through `applyStateChange()`, sometimes through direct mutation, and sometimes through a separate `saveState()` transaction. Consequently, persistence behaviour is not uniform.
+
+* The root agent instructions contradict the more detailed testing strategy and do not accurately reflect the current test inventory.
+
+* Documentation contains conflicting descriptions of the QR protocol and references to specifications that are no longer in their documented locations.
+
+There is also a particularly important recovery issue: the application attempts to display a recovery notification through `showLoadRecoveryMessage()`, but I could not find a production implementation of that function. The calls silently catch the resulting error. The recovery data can still be loaded, but the expected notification is not delivered.
+
+My overall recommendation: Do not rewrite the application. First establish reliable state-management boundaries, correct the development instructions, and improve regression coverage. Refactor individual modules incrementally afterwards.
+
+### 2\. Architecture assessment
+
+### 2.1 What architecture does the application actually have?
+
+The application is a static, multi-page PWA using ordinary HTML, CSS and JavaScript. Each screen has its own HTML document and controller. Shared functionality is supplied by scripts loaded through classic script tags.
+
+This is a reasonable architecture for the application's size and requirements. It avoids unnecessary dependencies and supports offline use.
+
+The problem is that the boundaries between those scripts are mostly conventions rather than enforced interfaces.
+
+Here is the actual responsibility distribution:
+
+| File                         | Approx. lines | Actual responsibilities                                                                     | Assessment                                 |
+| ---------------------------- | ------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| js/app.js                    | 524           | State, storage, backup, validation, DOM helpers, QR scanning, joining and import dispatch   | Too many responsibilities                  |
+| js/deals-entry.js            | 916           | Contract form, validation, navigation, dialogs, previews, QR, sharing and imports           | Overloaded controller                      |
+| js/match-details.js          | 564           | Match summary, IMP/VP aggregation, players, results table, QR and sharing                   | UI and application logic mixed             |
+| js/import-results-summary.js | 285           | Import preview, conflict classification, UI and batch persistence                           | Reasonable functionality, unclear boundary |
+| js/milton.js                 | 541           | Milton UI, validation, registration, persistence orchestration and calculation presentation | Overloaded controller                      |
+| js/i18n.js                   | 639           | Translation dictionaries, DOM translation and language persistence                          | Reasonably independent, but global         |
+| scoring.js                   | 215           | Contract scoring, IMP, VP, vulnerability, Milton expectations                               | Good separation                            |
+
+The source references are [js/app.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/app.js?utm_source=chatgpt.com), [js/deals-entry.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/deals-entry.js?utm_source=chatgpt.com), [js/match-details.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/match-details.js?utm_source=chatgpt.com), [js/milton.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/milton.js?utm_source=chatgpt.com) and [scoring.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/scoring.js?utm_source=chatgpt.com).
+
+### 2.2 `js/app.js` is the most important architectural problem
+
+This file is effectively a shared application runtime.
+
+It owns the following unrelated areas:
+
+* Default application state and state normalization.
+
+* Local persistence and backup recovery.
+
+* Transaction-like state updates.
+
+* Contract validation.
+
+* Generic DOM helpers and save feedback.
+
+* QR parsing and serialization.
+
+* Camera initialization and scanning.
+
+* File-based JSON import.
+
+* Match joining.
+
+* Dispatch into page-specific import handlers.
+
+The combination is particularly problematic because other modules depend on it for both data and behaviour.
+
+For example, `applyScanInput()` in `app.js` looks for a globally available `applyResultsPayload()` function. That function is actually implemented by the current page controller.
+
+Similarly, `applyJoinPayload()` calls a global `onJoinApplied()` hook if one exists.
+
+These are implicit interfaces. There is no import statement, dependency declaration or explicit registration mechanism explaining which implementation is expected.
+
+See [app.js:355–504](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/app.js?utm_source=chatgpt.com#L355-L504).
+
+This makes `app.js` difficult to change safely: changing a supposedly shared function can affect several pages, while changing a page controller can break functionality that the shared module expects.
+
+### 2.3 `js/deals-entry.js` has excessive responsibility
+
+This is the largest application controller, at approximately 916 lines.
+
+It includes the complete lifecycle of contract entry:
+
+* Populate the form from saved data.
+
+* Maintain temporary selections.
+
+* Update scoring previews.
+
+* Detect unsaved changes.
+
+* Validate contracts.
+
+* Display confirmation dialogs.
+
+* Save contracts.
+
+* Advance to another board.
+
+* Handle navigation and discard confirmation.
+
+* Generate QR codes.
+
+* Prepare results for sharing.
+
+* Initiate import workflows.
+
+These operations are related from a user perspective, but they are not one responsibility architecturally.
+
+The most important distinction is that the form controller is responsible for both presentation and persistence orchestration.
+
+This creates a large regression surface when changing something as apparently simple as a form field.
+
+For example, modifying `readFormToContract()` can affect validation, previews, dirty-state detection, confirmation dialogs and saved results.
+
+The relevant functions are in [deals-entry.js:680–895](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/deals-entry.js?utm_source=chatgpt.com#L680-L895).
+
+I would not immediately split all 916 lines into numerous small files. The first useful separation would be:
+
+* Contract form handling.
+
+* Navigation and confirmation.
+
+* QR and result-sharing functionality.
+
+### 2.4 `js/match-details.js` mixes presentation and calculations
+
+`renderOverview()` calculates:
+
+* Completed boards.
+
+* Both teams' accumulated IMP.
+
+* IMP difference.
+
+* Victory points.
+
+* Displayed team results.
+
+`renderBoardStatusTable()` separately formats contracts, scores and board-level IMP.
+
+These calculations should not be independently owned by a screen controller.
+
+The controller should request a calculated match summary and render it.
+
+The separation matters because the summary is also used in sharing and potentially elsewhere. Having separate calculations increases the chance that the displayed result and exported result disagree.
+
+See [match-details.js:367–511](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/match-details.js?utm_source=chatgpt.com#L367-L511).
+
+### 2.5 `scoring.js` is a good architectural example
+
+This is the module I would be most reluctant to refactor.
+
+It contains the core bridge-scoring functions in a UMD-style module and does not depend on the DOM.
+
+It covers:
+
+* Dealer and vulnerability.
+
+* Contract scoring.
+
+* IMP conversion.
+
+* VP conversion.
+
+* Milton expected scores.
+
+It can be loaded by production code and tested independently through Node.
+
+This separation is exactly what the other business rules should gradually achieve.
+
+There are some comments needing attention, including an inconsistency between the Milton table values and an explanatory comment, but this is not a reason to restructure the module.
+
+See [scoring.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/scoring.js?utm_source=chatgpt.com).
+
+### 3\. Dependency and coupling analysis
+
+### 3.1 The actual dependency structure
+
+The source files do not use ES module imports to declare their dependencies. They are loaded in a particular order by each HTML document.
+
+For example, `deals-entry.html` loads:
+
+```text
+scoring.js
+    ↓
+js/app.js
+    ↓
+js/i18n.js
+    ↓
+js/import-results-summary.js
+    ↓
+js/deals-entry.js
+```
+
+The order is documented in the page itself: [deals-entry.html](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/deals-entry.html?utm_source=chatgpt.com#L388-L395).
+
+The same shared scripts are loaded on several other pages.
+
+This creates a dependency system based on globally available names.
+
+A simplified representation is:
+
+HTML screen
+
+Home / Entry / Match Details / Milton
+
+Page controller
+
+DOM events, screen state, rendering
+
+Shared global application runtime
+
+state, applyStateChange, saveState, scanner, helpers
+
+scoring.js
+
+Pure calculations
+
+i18n.js
+
+Translation and presentation
+
+import-results-summary.js
+
+Uses shared state, persistence and page rendering functions
+
+localStorage
+
+Main application state and backup
+
+The key problem is that some dependencies go in both directions.
+
+For example:
+
+* `app.js` calls `applyResultsPayload()`, supplied by a screen controller.
+
+* The screen controller calls `openScan()` and other functions supplied by `app.js`.
+
+* `import-results-summary.js` calls optional page functions such as `renderOverview()`, `renderBoardStatusTable()` and `updateEntryUI()`.
+
+This is not a circular ES module import. It is an implicit runtime dependency cycle.
+
+It is particularly easy for an LLM agent to miss because there is no explicit dependency declaration.
+
+### 3.2 Event listeners and initialization
+
+There is no single application initialization entry point.
+
+The modules independently register `DOMContentLoaded` handlers.
+
+For the entry screen, the shared scanner registers first, followed by the import summary controller and the page controller.
+
+That currently works because the HTML script order is controlled.
+
+However, this means changing script order or introducing another initialization handler can change behaviour.
+
+There are some positive safeguards:
+
+* The scanner checks `dataset.scanBound`.
+
+* The import summary uses a guard for its close-event registration.
+
+* The entry exchange controller uses `exchangeEventsBound`.
+
+These demonstrate awareness of duplicate initialization problems, but the protection is inconsistent.
+
+There is no general initialization contract such as `initPage()` with explicit dependencies.
+
+Assessment: Initialization is not inherently broken, but it is fragile because correctness depends on script ordering and global availability.
+
+### 3.3 Concrete regression causes
+
+Several problems can be demonstrated directly from the current source.
+
+Critical data-loss risk
+
+Joining another match can silently replace an existing Duplicate match.
+
+`home.js` opens the scanner directly when the join button is clicked.
+
+Unlike the new-match buttons, this action does not call `confirmNewGame()`.
+
+`applyJoinPayload()` then replaces the current match ID and resets:
+
+* `candidate.duplicate.boards`
+
+* `candidate.duplicate.players`
+
+Thus an existing local Duplicate match can be destroyed by joining another match without explicit confirmation.
+
+References: [home.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/home.js?utm_source=chatgpt.com) and [app.js:481–504](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/app.js?utm_source=chatgpt.com#L481-L504).
+
+This is particularly important because the root agent instructions themselves prohibit silently overwriting local results.
+
+Scoring correctness
+
+The VP calculation uses configured boards rather than completed boards.
+
+The current documented business rule in `docs/bridge-rules.md` says that the `boards` argument to `vpFromImpDiff()` represents the number of completed boards.
+
+The current `renderOverview()` calculates `playedCount`, but passes `boardsCount` to the VP function.
+
+`buildDealsEntryShareText()` makes the same choice.
+
+References: [bridge-rules.md](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/docs/bridge-rules.md?utm_source=chatgpt.com), [match-details.js:367–414](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/match-details.js?utm_source=chatgpt.com#L367-L414), [deals-entry.js:523–648](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/deals-entry.js?utm_source=chatgpt.com#L523-L648) and [scoring.js:40–80](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/scoring.js?utm_source=chatgpt.com#L40-L80).
+
+For example, with four completed boards and an IMP difference of five, the documented four-board table produces 8/12 VP from the losing team's perspective. The current eight-board lookup produces 9/11.
+
+This is a concrete discrepancy between the implementation and its documented scoring rules. The same issue can affect the results screen and shared text.
+
+Recovery feedback
+
+The load-recovery notification is called but not implemented.
+
+`loadState()` invokes `showLoadRecoveryMessage()` when recovering from backup or failing to recover.
+
+The calls are wrapped in empty `try/catch` blocks.
+
+The production JavaScript does not contain an implementation of this function. The translation keys for recovery messages do exist in `i18n.js`.
+
+References: [app.js:54–125](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/app.js?utm_source=chatgpt.com#L54-L125) and [i18n.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/i18n.js?utm_source=chatgpt.com).
+
+Data recovery may still work, but users do not receive the intended notification.
+
+Additional concerns:
+
+* The two `applyResultsPayload()` implementations differ in confirmation wording, language handling and scanner-closing behaviour.
+
+* The import handler maps an unrecognized `tableId` to `t1` rather than rejecting it. That is a protocol-validation weakness.
+
+* Conflicting imported records can replace local records when the user saves the import package. There is no timestamp-based rule ensuring a newer local result wins.
+
+* Match-details and Entry contain their own QR construction and presentation logic.
+
+* The production QR format is not consistently versioned.
+
+These are concrete sources of unintended interactions, rather than evidence that vanilla JavaScript itself is unsuitable.
+
+### 4\. Data-flow analysis
+
+### 4.1 Duplicate contract entry
+
+The current Duplicate form has a relatively good data-flow design.
+
+```text
+
+DOM selection / temporary form values
+              |
+              v
+      readFormToContract()
+              |
+              v
+       isCompleteContract()
+              |
+              v
+      Confirmation dialog
+              |
+              v
+       commitFormContract()
+              |
+              v
+        applyStateChange()
+              |
+              v
+           saveState()
+              |
+              v
+        localStorage
+              |
+              v
+       state = candidate
+```
+
+The important positive feature is that selecting a contract field does not immediately persist a partial contract.
+
+The form values remain temporary until the user confirms the complete entry.
+
+The implementation also compares the current form with the saved contract before navigation and presents a discard confirmation if there are unsaved changes.
+
+This behaviour is implemented in [deals-entry.js:685–895](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/deals-entry.js?utm_source=chatgpt.com#L685-L895).
+
+This should be preserved.
+
+### 4.2 Temporary state is not consistent across the application
+
+The Duplicate contract form separates temporary and committed data. Milton does not follow exactly the same model.
+
+The Milton registration form has a proper staged flow:
+
+* Read user input.
+
+* Validate.
+
+* Store the pending registration in temporary JavaScript state.
+
+* Ask for confirmation.
+
+* Commit through `applyStateChange()`.
+
+However, the existing Milton table has a different behaviour.
+
+Its event handlers persist values from:
+
+* `input` events on HCP fields.
+
+* `change` events on contract fields.
+
+* `input` events on player names.
+
+The player-name fields in Match Details also use an `input` listener that calls `applyStateChange()`.
+
+This means that some fields are persisted on every keystroke, while contract entry is explicitly confirmed.
+
+This inconsistency matters for LLM changes. An agent adding a field to Milton cannot safely assume it should follow the Duplicate form's persistence lifecycle.
+
+References: [milton.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/milton.js?utm_source=chatgpt.com) and [match-details.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/match-details.js?utm_source=chatgpt.com).
+
+### 4.3 State management and persistence
+
+There is a good central mechanism:
+
+`applyStateChange(updater)`:
+
+* Deep-copies current state.
+
+* Applies an update to the copy.
+
+* Calls `saveState(candidate)`.
+
+* Commits the candidate to memory only if saving succeeds.
+
+* Preserves the previous in-memory state when the save fails.
+
+This is a good foundation for predictable updates.
+
+`saveState()` also makes a sensible effort to preserve a backup:
+
+* It serializes the candidate before writing.
+
+* It reads the previous main state.
+
+* It writes the new main state first.
+
+* It writes the previous known-good state to the backup key.
+
+See [app.js:150–208](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/app.js?utm_source=chatgpt.com#L150-L208).
+
+However, the mechanism is not universally enforced.
+
+Other modules sometimes:
+
+* Modify `state` directly.
+
+* Call `saveState(candidate)` directly.
+
+* Replace the global `state` variable themselves.
+
+* Call helper functions that mutate state as a side effect.
+
+`import-results-summary.js`, for example, has its own candidate creation, save and global-state replacement transaction.
+
+That implementation is reasonable in isolation, but it creates a second state-commit pattern.
+
+The core problem is not an absence of transactional code. It is the absence of one mandatory transaction boundary.
+
+### 4.4 Normalization and schema evolution
+
+The application has `version: 2` in its default state and uses `mergeDeep()` to preserve saved data while filling missing fields.
+
+It also normalizes:
+
+* Player names.
+
+* Duplicate boards.
+
+* Roles.
+
+* Current board.
+
+* Language.
+
+* Some UI properties.
+
+This is useful for backward compatibility.
+
+However, I did not find a clearly defined versioned migration pipeline.
+
+The current logic is primarily default merging and normalization, rather than explicit transformations such as:
+
+```text
+v2 state -> validate v2 -> migrate to v3 -> validate v3
+```
+
+Milton board data also does not receive normalization equivalent to Duplicate board data.
+
+This is a maintainability risk as new fields are added.
+
+### 4.5 QR exchange and import
+
+The production exchange flow is:
+
+```text
+
+Saved match state
+       |
+       v
+Page-specific JSON payload builder
+       |
+       v
+JSON.stringify()
+       |
+       v
+ QR generation / text fallback
+       |
+       v
+QR scanning / pasted text / file
+       |
+       v
+decodePayload()
+       |
+       v
+applyScanInput()
+       |
+       +-------------------------+
+       |                         |
+       v                         v
+   Join payload             Results payload
+       |                         |
+       v                         v
+applyJoinPayload()       Import summary preview
+       |                         |
+       v                         v
+Replace/reset match      Classify new/conflict/
+state                    existing results
+                                 |
+                                 v
+                         handleSavePackage()
+                                 |
+                                 v
+                         Save candidate state
+```
+
+There are several good design decisions here.
+
+The import summary previews the package before modifying state. Saving the package works on a copy and commits only after persistence succeeds.
+
+See [import-results-summary.js:160–230](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/js/import-results-summary.js?utm_source=chatgpt.com#L160-L230).
+
+However, there are three problems:
+
+First: the join operation is destructive without a join-specific safeguard.
+
+The Home screen's new-match actions use a warning mechanism. The join action bypasses it.
+
+Second: the protocol is not consistently validated.
+
+The current decoder primarily parses JSON and checks whether the payload is an object. More complete structural validation occurs later and differs between join and results handling.
+
+Third: the import strategy is not a true deterministic merge.
+
+The README describes Last-Write-Wins-style merging, but the current user workflow classifies conflicts and allows the imported record to overwrite the conflict when the user saves the package. `updatedAt` is retained as metadata, but it is not used as a consistent winner-selection rule.
+
+This is a particularly important distinction for a two-device bridge match.
+
+### 4.6 QR protocol documentation does not describe the active production implementation
+
+There is a binary QR protocol implementation in `js/qr-protocol.js`, with a corresponding protocol document.
+
+It is not the protocol used by the current HTML pages.
+
+The production pages use ordinary JSON through `encodePayload()` and their own QR-generation functions.
+
+`js/qr-protocol.js` is exercised by `tests/qr-protocol.test.js`, but it is not loaded by the pages or included in the service-worker asset list.
+
+The active implementation should therefore be described as JSON-based exchange. The binary protocol should be explicitly marked as a separate proposal or inactive implementation.
+
+Do not switch to the binary format as part of routine architectural cleanup. That would be a protocol migration requiring compatibility tests.
+
+### 5\. Documentation assessment
+
+The documentation system has useful material, but it does not currently function as a reliable description of the implementation.
+
+### 5.1 Document-by-document assessment
+
+| Document                           | Assessment                         | Main observation                                                       |
+| ---------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
+| AGENTS.md                          | Needs correction                   | Useful constraints, conflicting test instructions                      |
+| README.md                          | Partly accurate                    | Broken root SPEC reference; stale test count                           |
+| BACKLOG.md                         | Useful but needs review            | Historical issue/status information                                    |
+| docs/architecture.md               | Useful but outdated                | Incorrect cache version, old references and behaviours                 |
+| docs/testing-strategy.md           | Outdated                           | Does not list the current test inventory                               |
+| docs/bridge-rules.md               | Important                          | Documents completed-board VP basis, which current code does not follow |
+| docs/epierniczek-qr-protocol-v1.md | Misleading as active specification | Describes a protocol not used by production pages                      |
+| docs/bugs.md                       | Historical audit                   | Valuable findings, but not a current source of truth                   |
+| docs/ui-design-system.md           | Useful                             | Appropriately narrow scope                                             |
+| Firebase synchronization document  | Proposal only                      | Not representative of current implementation                           |
+| graveyard/AGENTS.md                | Historical instructions            | Should not be treated as current guidance                              |
+| graveyard/SPEC.md                  | Historical specification           | Root documents still reference its former location                     |
+
+### 5.2 Specific documentation errors
+
+The root AGENTS file has inconsistent identity.
+
+Its filename is `AGENTS.md`, but its heading identifies it as `AGENTS-light.md`.
+
+Its general intent is sensible, but some testing instructions are too restrictive.
+
+In particular, the instructions effectively say to run Node tests only when `scoring.js` has been changed. This is unsafe because changes to storage, QR, form workflows and import logic can introduce serious regressions without touching scoring.
+
+The architecture documentation contains stale implementation details.
+
+For example:
+
+* It describes the service-worker cache as `bridge-counter-v2-r10`.
+
+* The current service worker uses `bridge-counter-v2-r32`.
+
+* The service-worker comments still refer to r31.
+
+* It describes persistence as automatic after every change, which is not an accurate description of the explicitly confirmed Duplicate contract form.
+
+* It describes a number of earlier UI and state details that no longer accurately represent the current implementation.
+
+References: [architecture.md](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/docs/architecture.md?utm_source=chatgpt.com), [service-worker.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/service-worker.js?utm_source=chatgpt.com) and [AGENTS.md](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/AGENTS.md?utm_source=chatgpt.com).
+
+The root SPEC links are broken.
+
+`README.md` and `docs/architecture.md` refer to `SPEC.md` in the repository root.
+
+The actual file is now at `graveyard/SPEC.md`.
+
+This is a small example of documentation changes not being propagated through the documentation system.
+
+The testing documentation is materially incomplete.
+
+The testing strategy describes four principal Node tests, but there are currently ten root-level `*.test.js` files and three Playwright E2E specifications.
+
+The README also reports 32 passing scoring tests. A historical trace elsewhere records a different test count. Neither number should be treated as verification of the current code.
+
+The bug audit is useful but historical.
+
+`docs/bugs.md` is dated 29 December 2026 and explicitly describes the state of the working directory at that point, including changes not committed at the time.
+
+It contains valuable findings, test scenarios and unresolved problems.
+
+However, it should not be treated as authoritative current status.
+
+Importantly, it already identifies the need to confirm before joining another match and the completed-board VP calculation. The current implementation still exhibits both discrepancies.
+
+### 5.3 Documentation duplication
+
+There is some legitimate overlap between:
+
+* `README.md`
+
+* `AGENTS.md`
+
+* `docs/architecture.md`
+
+* `docs/bridge-rules.md`
+
+* `docs/bugs.md`
+
+* `graveyard/SPEC.md`
+
+The problem is not simply that documentation is long.
+
+It is that the same subject is described in different places without an explicit authoritative source.
+
+For example, the active QR protocol has both an implementation and a separate protocol specification that do not agree.
+
+The bridge-scoring rules should be authoritative in one place, and the code should be tested against that source.
+
+### 6\. LLM context-efficiency analysis
+
+This is an area where the repository provides unusually useful direct evidence.
+
+### 6.1 Actual instruction-loading behaviour
+
+It is important to distinguish between agent instructions and ordinary project documentation.
+
+An OpenCode agent does not automatically need to read every Markdown file in the repository.
+
+Current OpenCode documentation describes the following instruction discovery:
+
+* Global `AGENTS.md`.
+
+* Project `AGENTS.md` files from the current working location up to the repository root.
+
+* Additional nested `AGENTS.md` files discovered when the agent reads files or lists directories inside a nested area.
+
+These instructions are combined, rather than one simply replacing another. OpenCode
+
+Applying this to the current repository:
+
+| File or directory    | Automatically loaded on a normal root-level OpenCode session? |
+| -------------------- | ------------------------------------------------------------- |
+| Root AGENTS.md       | Yes                                                           |
+| README.md            | No                                                            |
+| BACKLOG.md           | No                                                            |
+| docs/architecture.md | No                                                            |
+| docs/bugs.md         | No                                                            |
+| docs/bridge-rules.md | No                                                            |
+| graveyard/AGENTS.md  | Not initially; may be discovered when inspecting that subtree |
+| graveyard/SPEC.md    | No                                                            |
+| trace.json           | No                                                            |
+
+The `.opencode/` directory is absent.
+
+There is also no tracked repository-specific OpenCode project configuration in the tree.
+
+GitHub Copilot has different instruction mechanisms. It supports repository-wide `.github/copilot-instructions.md`, path-specific `.github/instructions/*.instructions.md`, and `AGENTS.md` on supported agent surfaces. Feature and client support differ, so the presence of an `AGENTS.md` does not guarantee identical behaviour everywhere. GitHub Docs +2
+
+Currently, this repository has:
+
+* A root `AGENTS.md`.
+
+* No `.github/copilot-instructions.md`.
+
+* No `.github/instructions/`.
+
+* No `.github/workflows/`.
+
+Consequently, there is no single, consistently configured instruction system for all the development environments mentioned in the project context.
+
+One particularly important observation: the root `AGENTS.md` is not the only potentially active instruction file. `graveyard/AGENTS.md` can be discovered when an OpenCode agent inspects the graveyard directory. That means historical instructions can unexpectedly enter the active context during archaeological investigations.
+
+### 6.2 Measured evidence: `trace.json`
+
+The repository contains a committed OpenCode execution trace:
+
+[trace.json](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/trace.json?utm_source=chatgpt.com).
+
+It records a task titled:
+
+> Rounded corners and Ekran button
+
+The prompt explicitly describes it as a small UI task and says not to inspect unrelated application logic or documentation.
+
+The trace records these token metrics:
+
+Historical OpenCode session
+
+### 44,675
+
+Input tokens before the first edit action
+
+### 131,131
+
+Total recorded input tokens
+
+### 384,384
+
+Recorded cached-read tokens
+
+### 2,194
+
+Recorded output tokens
+
+Source: the session metadata and individual turn token records in trace.json.
+
+The 44,675 figure is the sum of input tokens recorded across the model requests before the first edit action. It is not a claim that the repository files contained 44,675 unique tokens.
+
+The 384,384 cached-read figure is a separate metric. It should not be added to the 131,131 input tokens as if it represented additional distinct source context.
+
+The trace shows that the agent:
+
+* Listed the repository.
+
+* Read a complete 1,278-line `app.js`.
+
+* Read the stylesheet.
+
+* Read the complete `index.html`.
+
+* Only then performed its first edit.
+
+The first three model requests account for the 44,675 input tokens before editing.
+
+After implementation, the agent also performed a repository-wide search, inspected documentation and edited `README.md` and `SPEC.md`, despite the task explicitly telling it not to inspect those documents or make unrelated changes.
+
+This is direct evidence of context expansion and scope drift.
+
+Important qualification: the trace describes an older version of the repository. It contains a single large root-level `app.js`, a root `SPEC.md` and an older file structure, whereas the current implementation has split controllers and no root SPEC.
+
+Therefore, the trace proves that this type of token consumption has occurred. It does not establish that every current task will consume 40,000 tokens or that the current root AGENTS instructions caused that specific session.
+
+### 6.3 Other likely contributors
+
+The following are architectural or workflow hypotheses rather than measured token counts.
+
+Large controller files.
+
+`deals-entry.js` contains approximately 916 lines. An agent that reads the whole file to change one form control receives much more context than necessary.
+
+Repeated exploration.
+
+There is no concise, verified codebase map identifying which module owns which functionality. Agents may repeatedly search for:
+
+* Who saves state.
+
+* Who validates contracts.
+
+* Who creates QR payloads.
+
+* Who applies imports.
+
+* Who calculates summaries.
+
+* Who initializes a screen.
+
+Instruction contradictions.
+
+The testing rules are not consistent across `AGENTS.md`, `README.md` and `docs/testing-strategy.md`.
+
+Agents need to infer which rule wins.
+
+Historical context.
+
+`docs/bugs.md` is large, and there is a separate historical agent instruction file. They contain useful information, but they are not appropriate for ordinary UI changes.
+
+Repository artifacts.
+
+`js/app.js.bak` and `trace.json` are not runtime application dependencies.
+
+The trace is approximately 187 KB. A broad repository search or indiscriminate context-loading approach could include it unnecessarily.
+
+The trace also contains session metadata and local environment information that do not belong in normal application source control.
+
+### 6.4 Recommended context loading by task
+
+This is the context policy I would adopt.
+
+| Task                  | Read automatically                                               | Read only when relevant                            |
+| --------------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
+| Simple UI change      | AGENTS.md, target HTML, relevant CSS and page controller         | docs/ui-design-system.md                           |
+| UI behaviour change   | Above plus event and navigation functions                        | Relevant E2E tests and data-flow notes             |
+| Contract entry change | Entry controller and contract validation                         | Bridge rules, entry tests, persistence boundary    |
+| Scoring change        | scoring.js and scoring tests                                     | docs/bridge-rules.md, results and Milton consumers |
+| Storage change        | State store, persistence and recovery tests                      | Data-flow and migration documentation              |
+| QR change             | QR service, join/import callers and protocol tests               | Active QR protocol specification                   |
+| Architectural change  | Architecture overview, data flow, dependencies and test strategy | Relevant historical bug reports                    |
+
+This should replace the habit of reading the entire documentation directory before beginning work.
+
+### 7\. Testing assessment
+
+### 7.1 Test inventory
+
+There are currently ten root-level Node test files and three Playwright E2E files.
+
+Node tests:
+
+* `tests/scoring.test.js`
+
+* `tests/deals-entry-stepper.test.js`
+
+* `tests/deals-entry-all-or-nothing.test.js`
+
+* `tests/deals-entry-qr-exchange.test.js`
+
+* `tests/import-results-summary.test.js`
+
+* `tests/match-details.test.js`
+
+* `tests/match-results-renderer.test.js`
+
+* `tests/milton-registration.test.js`
+
+* `tests/qr-protocol.test.js`
+
+* `tests/save-recovery.test.js`
+
+Playwright tests:
+
+* `tests/e2e/deals-entry-all-or-nothing.spec.js`
+
+* `tests/e2e/deals-entry-qr-exchange.spec.js`
+
+* `tests/e2e/two-devices.spec.js`
+
+### 7.2 Do tests exercise production code?
+
+The answer is: mostly yes, but not consistently.
+
+| Test                   | Production-code coverage                         | Assessment                                                       |
+| ---------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
+| Scoring                | Directly requires scoring.js                     | Good                                                             |
+| Save recovery          | Executes source from js/app.js in a VM           | Good logic coverage, mocked storage/DOM                          |
+| Milton registration    | Executes milton.js in a VM                       | Good logic coverage, mocked DOM                                  |
+| Deals Entry            | Executes page code in simulated browser contexts | Useful, but simulation-heavy                                     |
+| Import summary         | Executes actual import-summary module            | Good logic coverage, mocked dependencies                         |
+| Match results renderer | Executes actual renderer in a VM                 | Useful, with simplified dependencies                             |
+| Match Details          | Contains its own renderOverview() implementation | Weak; does not test the actual production function               |
+| QR protocol            | Requires js/qr-protocol.js                       | Tests the inactive binary protocol, not production JSON exchange |
+| Playwright             | Runs the actual static application in a browser  | Valuable integration coverage                                    |
+
+The weakness in `tests/match-details.test.js` is especially significant.
+
+It contains a comment explicitly indicating that it reimplements `renderOverview()` rather than importing or executing the production function.
+
+Consequently, a regression in the real `match-details.js` implementation can go undetected by that test.
+
+See [match-details.test.js:98–150](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/tests/match-details.test.js?utm_source=chatgpt.com#L98-L150).
+
+### 7.3 Playwright coverage
+
+There is meaningful E2E coverage.
+
+The tests cover:
+
+* Unsaved contract selection.
+
+* Confirmation and discard behaviour.
+
+* Explicit contract saving.
+
+* Reload and recovery of entered data.
+
+* QR generation and payload handling.
+
+* Import preview and saving.
+
+* Joining through JSON exchange.
+
+* Two independent browser contexts representing two devices.
+
+The two-device test is valuable because it uses separate browser contexts with isolated localStorage.
+
+However, it does not fully simulate the physical-device workflow:
+
+* It exchanges pasted JSON rather than using the actual camera.
+
+* It seeds some results directly into localStorage instead of entering every result through the interface.
+
+* It does not verify physical camera behaviour.
+
+* It does not verify a real installed PWA going offline.
+
+* There is no comparable Milton E2E journey.
+
+See [two-devices.spec.js](https://github.com/tomaszfilak-rgb/bridge-counter/blob/main/tests/e2e/two-devices.spec.js?utm_source=chatgpt.com).
+
+There is also an important test inconsistency: its partial-sync scenario uses a tie, which will always produce 10/10 VP and therefore cannot detect the completed-board versus configured-board calculation problem. One of its other expected VP values also does not agree with the current `VP_TABLE_20` lookup. This is a static source comparison, not a reported test execution.
+
+### 7.4 Is there one command to run the complete suite?
+
+No.
+
+`package.json` exposes:
+
+```json
+{
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:qr-protocol": "node tests/qr-protocol.test.js"
+  }
+}
+```
+
+There is no `npm test` command or complete Node test script.
+
+The testing documentation and root AGENTS instructions also disagree about which tests should be run.
+
+This is a major practical problem for coding agents. It makes it difficult to establish a predictable definition of "verified".
+
+### 7.5 CI
+
+I found no GitHub Actions workflow in the repository.
+
+There is no automatic test gate on pushes or pull requests.
+
+There is a Playwright configuration, but that is not equivalent to CI.
+
+The `.opencode/local-environment.md` file mentioned in agent instructions is absent and ignored by `.gitignore`. The instructions use its presence as a condition for enabling browser tests.
+
+This means a developer's local testing behaviour can depend on machine-specific configuration that other agents cannot see.
+
+### 7.6 Have the current tests passed?
+
+I am not claiming that the current test suite passes.
+
+I inspected the source and test configuration but did not execute the current test suite. The available environment could access the repository contents, but a local GitHub clone could not be established because network DNS access was unavailable.
+
+`docs/bugs.md` contains historical test results from 29 December 2026, including failures at that time. Those results are not a substitute for running the current source.
+
+### 8\. Proposed target architecture
+
+I recommend a modest separation of responsibilities while preserving the existing technology stack.
+
+There is no evidence that the application needs React, Vue, Redux, a backend or a full rewrite.
+
+The proposed architecture is:
+
+Screen controllers
+
+Home · New Match · Deals Entry · Match Details · Milton
+
+DOM events, user interactions and rendering
+
+Application services
+
+Match management · Contract entry · Results import · Milton registration
+
+Coordinates complete user operations
+
+Domain logic
+
+Contract validation, bridge scoring, IMP, VP, Milton rules
+
+QR protocol
+
+Payload building, validation, encoding and decoding
+
+State store
+
+Read snapshots, validate changes, commit transactions
+
+Persistence adapter
+
+localStorage · backup · recovery · migrations
+
+Independent shared concerns
+
+i18n · PWA · presentation
+
+### 8.1 UI and screen controllers
+
+Keep one controller per existing HTML page.
+
+These controllers should own:
+
+* DOM element selection.
+
+* Event listeners.
+
+* Rendering.
+
+* Screen-specific temporary input.
+
+* Displaying application errors.
+
+* Calling application services.
+
+They should not implement storage transactions or scoring aggregation.
+
+The existing `home.js`, `new-match.js`, `deals-entry.js`, `match-details.js` and `milton.js` are natural starting points.
+
+### 8.2 Application services
+
+Services should represent complete operations, not individual buttons.
+
+Examples:
+
+`matchService.startMatch(config)`
+
+`matchService.joinMatch(payload)`
+
+`entryService.saveContract(board, role, contract)`
+
+`resultsService.previewImport(payload)`
+
+`resultsService.commitImport(selection)`
+
+`miltonService.registerDeal(data)`
+
+These operations should handle validation and state changes centrally.
+
+The screen controller should not need to know how the backup key is written.
+
+### 8.3 Business logic
+
+Keep `scoring.js` as the foundation.
+
+Introduce pure functions for:
+
+* Contract validation and normalization.
+
+* Duplicate match aggregation.
+
+* Team IMP totals.
+
+* VP calculation inputs.
+
+* Milton board calculation and totals.
+
+* Import comparison.
+
+Pure functions should accept explicit parameters and return values without accessing `state`, `document` or `localStorage`.
+
+### 8.4 State management
+
+Create one state-store interface.
+
+Conceptually:
+
+```javascript
+store.getSnapshot();
+store.update(action);
+store.replaceState(candidate);
+store.subscribe(listener);
+```
+
+The implementation can remain small.
+
+The essential invariant is:
+
+No feature controller should modify persisted application state directly.
+
+Read helpers must not silently mutate data.
+
+State changes should be validated and committed in one place.
+
+### 8.5 Persistence
+
+A separate persistence adapter should own:
+
+* localStorage keys.
+
+* Serialization.
+
+* Main and backup handling.
+
+* Schema validation.
+
+* Version migrations.
+
+* Recovery status.
+
+* Storage failure reporting.
+
+The rest of the application should not know whether persistence uses two localStorage keys or another mechanism later.
+
+### 8.6 QR protocol
+
+There should be one QR protocol owner.
+
+It should:
+
+* Build join payloads.
+
+* Build results payloads.
+
+* Validate payload versions.
+
+* Validate `matchId`.
+
+* Validate table identity.
+
+* Validate board ranges.
+
+* Validate contracts.
+
+* Decode legacy payloads where required.
+
+The camera scanner should only return decoded text or a scanner error.
+
+The protocol service should handle the data format.
+
+The import service should handle how that data changes the match.
+
+### 8.7 Should native JavaScript modules be introduced?
+
+Potentially, but not immediately.
+
+A gradual move toward native ES modules would make dependencies explicit, but changing every script and test environment at once would create unnecessary risk.
+
+I would initially introduce these boundaries using small modules compatible with the current delivery mechanism. Convert dependency chains individually if there is a clear benefit.
+
+Do not introduce a framework merely to enforce module separation.
+
+### 9\. Proposed documentation hierarchy
+
+The aim should be to keep always-loaded context minimal while making deeper technical knowledge easy to retrieve.
+
+### 9.1 Always loaded
+
+`AGENTS.md`
+
+Keep this short and operational.
+
+It should contain:
+
+* The technology stack.
+
+* Critical data-loss and scoring invariants.
+
+* The rule that state changes use the store.
+
+* The rule that business calculations stay outside screen controllers.
+
+* The complete test command.
+
+* A concise codebase map.
+
+* Guidance to load task-specific documents rather than reading everything.
+
+It should not contain a complete architecture description or historical bug list.
+
+### 9.2 Loaded for specific tasks
+
+| Document                 | Load when                                               |
+| ------------------------ | ------------------------------------------------------- |
+| docs/architecture.md     | Architectural changes or dependency questions           |
+| docs/codebase-map.md     | Unfamiliar features or module ownership                 |
+| docs/data-flow.md        | Forms, state, saving, backup or recovery                |
+| docs/invariants.md       | Changes affecting existing match data or business rules |
+| docs/bridge-rules.md     | Contract scoring, IMP, VP or Milton calculation changes |
+| docs/qr-protocol.md      | Join, QR exchange and result import changes             |
+| docs/ui-design-system.md | UI or visual changes                                    |
+| docs/testing-strategy.md | Test design or changes affecting test coverage          |
+
+Each document should have a narrow purpose.
+
+### 9.3 On demand only
+
+These should not enter ordinary task context:
+
+* Historical bug audits.
+
+* Old specifications.
+
+* Old agent instructions.
+
+* Firebase design proposals.
+
+* Historical LLM traces.
+
+* Archived implementation notes.
+
+I would keep `graveyard/SPEC.md` as historical material, if it has value, but remove the implication that it is the active specification.
+
+The nested `graveyard/AGENTS.md` should not retain the active `AGENTS.md` filename if its purpose is purely archival. Otherwise, an agent that explores this directory may unexpectedly load old instructions.
+
+### 9.4 Task-specific loading in practice
+
+| Task                        | Minimum context                                                         |
+| --------------------------- | ----------------------------------------------------------------------- |
+| Change a button label       | AGENTS + target HTML + relevant CSS                                     |
+| Change navigation behaviour | AGENTS + page HTML + page controller + relevant E2E                     |
+| Change contract entry       | AGENTS + Entry controller + contract rules + entry tests                |
+| Change scoring              | AGENTS + scoring.js + bridge rules + scoring tests + affected summaries |
+| Change local persistence    | AGENTS + state/persistence code + data-flow guide + recovery tests      |
+| Change QR import/export     | AGENTS + QR protocol + scanner + import service + protocol tests        |
+| Change architecture         | AGENTS + architecture + data flow + codebase map + test strategy        |
+
+For a one-line UI adjustment, the agent should not read Milton scoring documentation or the entire architecture overview.
+
+### 10\. Prioritised refactoring roadmap
+
+The roadmap below deliberately avoids large, tightly coupled refactoring steps.
+
+Effort and risk are estimates based on the current source, not measured implementation timings.
+
+### P0 — Critical correctness and data safety
+
+| Recommendation                                  | Problem and benefit                                                                                                                                                  | Files affected                                                          | Complexity / regression risk       | Verification                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| P0.1 Protect existing data when joining a match | Joining can clear existing Duplicate results without confirmation. Prevents accidental loss.                                                                         | js/home.js, js/app.js, tests/e2e/two-devices.spec.js                    | Low complexity / medium risk       | Test joining with an existing match; cancel must preserve all data; explicit confirmation must be required before replacement. |
+| P0.2 Correct VP calculation inputs              | Current match and sharing summaries use configured board count despite documented completed-board rules. Restores agreement between implementation and bridge rules. | js/match-details.js, js/deals-entry.js, E2E tests, docs/bridge-rules.md | Low complexity / high scoring risk | Test completed-board cases, incomplete matches, 8-board and 16-board sessions against authoritative VP tables.                 |
+
+For P0.2, the expected behaviour must be fixed from the documented rules, not from stale E2E numbers.
+
+Both recommendations are small enough to address independently.
+
+### P1 — Important reliability and architecture improvements
+
+| Recommendation                                         | Problem and expected benefit                                                                                                                                | Files affected                                                                                        | Complexity / regression risk | Verification                                                                                                                                  |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1.1 Centralize state changes                          | Direct mutations and multiple commit patterns make persistence unpredictable. One write boundary makes data changes easier to review and test.              | js/app.js, js/deals-entry.js, js/match-details.js, js/milton.js, js/import-results-summary.js         | Medium / high                | Test storage failure, recovery, cancellation and repeated saves. Verify no feature controller writes persisted state directly.                |
+| P1.2 Enforce recovery feedback                         | Recovery notifications call a missing function and silently disappear. Makes recovery visible and failures understandable.                                  | js/app.js, js/i18n.js, tests/save-recovery.test.js                                                    | Low / medium                 | Test valid backup, corrupted primary, corrupted backup and failed storage operations in both languages.                                       |
+| P1.3 Define one active QR protocol                     | Several JSON builders exist, while an unused binary protocol has its own specification and tests. A single protocol service reduces exchange regressions.   | js/qr-protocol.js, js/app.js, js/new-match.js, js/deals-entry.js, js/match-details.js, protocol tests | Medium / high                | Test join/results payload round-trips, schema rejection, unknown table IDs, invalid boards and legacy compatibility.                          |
+| P1.4 Establish one test command and CI gate            | There is no complete test script or workflow, and agents are instructed to skip relevant tests in many cases. Establishes a common regression baseline.     | package.json, playwright.config.js, .github/workflows/, AGENTS.md, tests                              | Low–medium / medium          | One documented command runs all Node tests and Playwright; CI executes it on pull requests.                                                   |
+| P1.5 Align agent instructions and active documentation | Conflicting test rules and outdated architecture descriptions cause inconsistent agent decisions. Reduces unnecessary reading and verification uncertainty. | AGENTS.md, README.md, docs/architecture.md, docs/testing-strategy.md, docs/bridge-rules.md            | Low / low–medium             | Cross-check every instruction and documented implementation fact against current code; verify a simple UI task loads only relevant documents. |
+| P1.6 Test the real Match Details implementation        | tests/match-details.test.js reimplements production logic. A regression in the actual screen can go undetected.                                             | tests/match-details.test.js, js/match-details.js, possibly a new pure summary module                  | Medium / medium              | Execute the production summary function and compare results against fixed scoring fixtures.                                                   |
+
+For state centralization, do not rewrite every feature in one step. Start with one use case, such as joining or saving an imported result, and migrate incrementally.
+
+### P2 — Maintainability improvements
+
+| Recommendation                                      | Problem and expected benefit                                                                                                  | Files affected                                                     | Complexity / regression risk | Verification                                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| P2.1 Extract responsibilities from Entry controller | deals-entry.js is too large for safe targeted changes. Smaller controllers reduce context and regression surface.             | js/deals-entry.js, potentially new Entry form and exchange modules | Medium / medium              | Preserve existing Entry E2E scenarios and verify the resulting dependency map.                           |
+| P2.2 Extract Match Details calculations             | Rendering, team aggregation and scoring orchestration are mixed. A shared summary function avoids divergent calculations.     | js/match-details.js, scoring.js consumers, tests                   | Medium / medium              | Compare screen output, table output and shared summaries using the same match fixtures.                  |
+| P2.3 Normalize the Milton persistence model         | Inline editing and staged registration have different persistence semantics. Consistent rules make future form changes safer. | js/milton.js, state validation and Milton tests                    | Medium / medium              | Test partial input, invalid values, confirmed registration, reload and storage failure.                  |
+| P2.4 Introduce explicit state schema migrations     | Default merging is not a durable migration strategy. Makes future state changes more predictable.                             | js/app.js, persistence module and recovery tests                   | Medium / high                | Test each supported historical state version and unknown/malformed fields.                               |
+| P2.5 Improve multi-tab consistency                  | Separate tabs hold independent in-memory copies of localStorage state. A stale copy can overwrite another tab's changes.      | State store, persistence adapter and tests                         | Medium / medium              | Test concurrent updates in two browser contexts and define conflict behaviour.                           |
+| P2.6 Remove obsolete context artifacts              | The backup source file and historical trace may confuse broad searches and agents.                                            | js/app.js.bak, trace.json, archive documentation                   | Low / low                    | Verify neither is a runtime dependency; keep required historical material outside ordinary task context. |
+
+### P3 — Optional improvements
+
+| Recommendation                        | Benefit                                                            | Files affected                                        | Complexity / risk    | Verification                                                             |
+| ------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------- | -------------------- | ------------------------------------------------------------------------ |
+| Gradually introduce native ES modules | Explicit dependencies and improved testability.                    | Page scripts and JavaScript modules                   | Medium / medium–high | Convert one page dependency chain at a time; maintain offline operation. |
+| Add browser-based offline tests       | Validates the PWA promise beyond unit tests.                       | Playwright specs, service worker                      | Medium / medium      | Install, reload, navigate and enter results offline.                     |
+| Improve static code checks            | Detect duplicate functions, unused helpers and invalid references. | package.json, optional lightweight lint configuration | Low / low            | Run consistently in CI without introducing a large framework.            |
+
+### Recommended order
+
+* Protect existing data from destructive joins.
+
+* Correct the completed-board VP calculation and its tests.
+
+* Establish a reliable test command and CI baseline.
+
+* Fix recovery feedback and validate the active QR format.
+
+* Introduce a single state-update boundary.
+
+* Refactor the large screen controllers one responsibility at a time.
+
+* Rebuild the documentation and agent context hierarchy around the actual boundaries.
+
+I would not make the entire roadmap a prerequisite for adding functionality. The P0 changes and reliable test baseline should come first; subsequent refactoring can happen alongside feature development.
+
+### 11\. Things that should NOT be changed
+
+There are several decisions I would explicitly protect.
+
+Do not rewrite the application.
+
+The current static PWA approach is appropriate. The main problems are responsibility boundaries and data flow, not the underlying technology.
+
+Do not introduce React, Vue or a state-management framework.
+
+The application does not need that additional complexity.
+
+Do not replace localStorage with a backend or Firebase without a concrete requirement.
+
+The current local persistence model is adequate for the existing match-data scale. Its transaction and recovery boundaries need improvement, not necessarily a different storage technology.
+
+Do not refactor `scoring.js` unnecessarily.
+
+It is the best-separated part of the application. Preserve its pure-function design and test coverage.
+
+Do not modify scoring tables based on architectural preference.
+
+Bridge scoring, VP calculations and Milton rules must be verified against authoritative requirements and examples.
+
+Do not change QR formats casually.
+
+The production application uses JSON. The binary format is not integrated. Any future protocol change needs backwards compatibility and explicit migration testing.
+
+Do not remove the Duplicate form's explicit confirmation behaviour.
+
+Its separation of temporary input and saved results is valuable.
+
+Do not remove the import preview.
+
+The ability to inspect conflicts before committing imported results is a useful safeguard.
+
+Do not turn every Markdown document into an agent instruction.
+
+Only a small number of files should be automatically loaded. Feature documentation should remain on demand.
+
+Do not continue expanding `app.js` as the universal shared module.
+
+Shared functionality should have explicit owners.
+
+### 12\. Final questions
+
+### 1\. Is the current architecture unnecessarily difficult for LLM agents to modify?
+
+Yes.
+
+Not because it is vanilla JavaScript, but because ownership is unclear and implicit global dependencies are numerous.
+
+Agents have to reconstruct the runtime dependency graph before making changes that should be local.
+
+The 916-line Entry controller, shared application runtime and bidirectional callbacks make this unnecessarily difficult.
+
+### 2\. What are the main architectural causes?
+
+In priority order:
+
+* Multiple modules directly depend on and modify shared global state.
+
+* `app.js` owns unrelated application responsibilities.
+
+* Screen controllers mix rendering, validation, business calculations and persistence orchestration.
+
+* QR import/export responsibilities are duplicated.
+
+* Temporary and saved data have inconsistent lifecycles across features.
+
+* Documentation and test instructions do not consistently represent the actual code.
+
+* There is no dependable automated verification gate.
+
+### 3\. Why might simple tasks consume 40,000 tokens?
+
+The historical OpenCode trace provides direct evidence of 44,675 recorded input tokens before the first edit.
+
+The main causes shown in that trace are:
+
+* Reading entire large files rather than relevant sections.
+
+* Repeating context over multiple model requests.
+
+* Expanding investigation after the original task was already understood.
+
+* Reading and modifying unrelated documentation.
+
+* Lack of an authoritative codebase map.
+
+The current repository still has large controllers, making this behaviour possible.
+
+However, ordinary Markdown documentation is not automatically loaded by OpenCode simply because it exists. The bigger problem is how agents are instructed and prompted to discover and use context.
+
+### 4\. Is current documentation helping or hindering?
+
+Both, but the overall effect is weakened by inconsistency.
+
+The bridge rules, UI design guide and historical bug audit contain useful knowledge.
+
+The problem is that architecture, test and protocol documentation contain outdated or contradictory statements.
+
+The root AGENTS file is useful, but its testing policy needs correction.
+
+I would preserve the valuable knowledge while reducing what is loaded automatically and establishing one authoritative source for each technical subject.
+
+### 5\. What is the smallest set of changes that would produce the biggest improvement?
+
+I would start with five changes:
+
+* Prevent joining a match from silently destroying an existing local match.
+
+* Correct VP calculations to follow the documented completed-board rule.
+
+* Add a complete test command and CI workflow.
+
+* Establish one mandatory state-update and persistence boundary.
+
+* Replace conflicting agent instructions with a concise root guide and task-specific documentation.
+
+These changes address data safety, scoring correctness, regression detection and agent efficiency without a rewrite.
+
+### 6\. Should architectural refactoring happen before adding more functionality?
+
+Limited architectural correction should happen first. A large refactoring project should not.
+
+The two P0 correctness issues need attention before new features.
+
+A predictable test baseline should follow immediately.
+
+Then introduce state and protocol boundaries incrementally.
+
+New functionality can continue once these foundations are established. Requiring a complete modularization before development resumes would be unnecessarily disruptive.
+
+### 7\. What would I do first if responsible for maintaining this application for the next three years?
+
+I would make one priority the basis of every subsequent decision:
+
+Never allow an application change to modify or replace match data through an unclear or implicit path.
+
+I would establish the state store and persistence boundary, with tests for:
+
+* Creating a match.
+
+* Saving a contract.
+
+* Rejecting a contract.
+
+* Navigating with unsaved changes.
+
+* Joining another match.
+
+* Importing a results package.
+
+* Resolving conflicting results.
+
+* Recovering from a corrupted main storage entry.
+
+* Handling failed storage writes.
+
+* Reloading and continuing a match.
+
+Then I would make the scoring engine and QR protocol explicit, independently tested contracts.
+
+Only after that would I systematically reduce the size of the page controllers.
+
+For agent development, I would introduce a strict working rule:
+
+> An agent should understand the relevant feature boundary, inspect the smallest set of files necessary, change one responsibility, run the relevant regression tests and report exactly what it verified.
+
+I would also require every architectural change to be justified by a concrete maintenance or reliability problem.
+
+No abstraction without a demonstrated benefit.
+
+No framework for its own sake.
+
+No broad refactoring hidden inside a small feature request.
+
+### Final verdict
+
+### Keep the application. Fix the boundaries.
+
+The current technology stack is suitable. The application does not need a rewrite.
+
+The most urgent weaknesses are the destructive join path, the VP calculation discrepancy, inconsistent state ownership and the absence of a dependable test gate.
+
+Once these are addressed, relatively small changes to module responsibilities and task-specific documentation should significantly improve maintainability for both humans and coding agents.
+
+The most valuable architectural investment is not more abstraction. It is making state changes, scoring rules and QR exchange explicit, predictable and independently testable.
