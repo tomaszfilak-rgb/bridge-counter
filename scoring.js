@@ -192,11 +192,12 @@
   ];
   // Note: 31-40 values vary slightly by source; this matches common Polish "zapis miltonowy" tables.
   // 37-40 are sometimes 1400/2100; we keep 1300/1950 (Kurnik/common) and expose table in UI.
-  function miltonExpected(nsHcp, nsVulnerable) {
+  function miltonExpected(nsHcp, nsVulnerable, ewVulnerable) {
     const pc = Math.max(0, Math.min(40, Number(nsHcp)));
     // NS PC < 20: mirror through EW (total HCP = 40) — expected NS score
     // is the negative of EW's expected score at PC = 40 - pc.
-    if (pc < 20) return -miltonExpected(40 - pc, !nsVulnerable);
+    // When mirroring, swap vulnerabilities: EW vulnerability becomes NS vulnerability.
+    if (pc < 20) return -miltonExpected(40 - pc, ewVulnerable, nsVulnerable);
     const row = MILTON_TABLE.find(r => r.pc === pc);
     if (!row) return nsVulnerable ? 1950 : 1300;
     return nsVulnerable ? row.post : row.pre;

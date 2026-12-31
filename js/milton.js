@@ -80,8 +80,9 @@ function miltonBoardCalc(board) {
   const entry = ensureMiltonBoardEntry(board);
   const meta = getBoardMeta(board);
   const nsVul = meta.vulnerability === 'NS' || meta.vulnerability === 'both';
+  const ewVul = meta.vulnerability === 'EW' || meta.vulnerability === 'both';
   const hcp = (entry.hcp === '' || entry.hcp === null || entry.hcp === undefined) ? null : Number(entry.hcp);
-  const expected = (hcp !== null && Number.isFinite(hcp)) ? miltonExpected(hcp, nsVul) : null;
+  const expected = (hcp !== null && Number.isFinite(hcp)) ? miltonExpected(hcp, nsVul, ewVul) : null;
   const actual = contractToScore(entry, board);
   let diff = null, nsImp = null, ewImp = null;
   if (expected !== null && actual !== null) {
@@ -418,7 +419,8 @@ function miltonPendingComparison(data) {
   const board = nextMiltonBoardNumber();
   const meta = getBoardMeta(board);
   const nsVul = meta.vulnerability === 'NS' || meta.vulnerability === 'both';
-  const expected = miltonExpected(data.hcp, nsVul);
+  const ewVul = meta.vulnerability === 'EW' || meta.vulnerability === 'both';
+  const expected = miltonExpected(data.hcp, nsVul, ewVul);
   const entry = {
     hcp: data.hcp,
     level: data.level,

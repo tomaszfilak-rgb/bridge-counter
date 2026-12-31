@@ -103,24 +103,39 @@ test('VP: remis daje połowę skali; skala 30 i granice tabeli', () => {
 });
 
 test('Milton: tabela oczekiwanego zapisu', () => {
-  assert.equal(scoring.miltonExpected(20, false), 0);
-  assert.equal(scoring.miltonExpected(24, false), 200);
-  assert.equal(scoring.miltonExpected(24, true), 290);
-  assert.equal(scoring.miltonExpected(30, false), 490);
-  assert.equal(scoring.miltonExpected(30, true), 690);
-  assert.equal(scoring.miltonExpected(37, false), 1400);
-  assert.equal(scoring.miltonExpected(40, true), 2100);
+  assert.equal(scoring.miltonExpected(20, false, false), 0);
+  assert.equal(scoring.miltonExpected(24, false, false), 200);
+  assert.equal(scoring.miltonExpected(24, true, false), 290);
+  assert.equal(scoring.miltonExpected(30, false, false), 490);
+  assert.equal(scoring.miltonExpected(30, true, false), 690);
+  assert.equal(scoring.miltonExpected(37, false, false), 1400);
+  assert.equal(scoring.miltonExpected(40, true, false), 2100);
 });
 
 test('Milton: PC < 20 daje ujemny oczekiwany zapisu (lustro EW, 40 - PC)', () => {
-  assert.equal(scoring.miltonExpected(19, false), -50);
-  assert.equal(scoring.miltonExpected(19, true), -50);
-  assert.equal(scoring.miltonExpected(15, false), -440);
-  assert.equal(scoring.miltonExpected(15, true), -300);
-  assert.equal(scoring.miltonExpected(10, false), -690);
-  assert.equal(scoring.miltonExpected(10, true), -490);
-  assert.equal(scoring.miltonExpected(0, false), -2100);
-  assert.equal(scoring.miltonExpected(0, true), -1400);
+  assert.equal(scoring.miltonExpected(19, false, false), -50);
+  assert.equal(scoring.miltonExpected(19, true, false), -50);
+  assert.equal(scoring.miltonExpected(19, false, true), -50);
+  assert.equal(scoring.miltonExpected(19, true, true), -50);
+
+  // NS 15 (vulnerability reflected from EW)
+  // NS 15, NSVul=F, EWVul=F. Mirror: EW 25, NSVul=F, EWVul=F. -> expected score EW(25, F) = 300. So NS = -300.
+  assert.equal(scoring.miltonExpected(15, false, false), -300);
+  // NS 15, NSVul=T, EWVul=F. Mirror: EW 25, NSVul=F, EWVul=T. -> expected score EW(25, T) = 440. So NS = -440.
+  assert.equal(scoring.miltonExpected(15, true, false), -300);
+  // NS 15, NSVul=F, EWVul=T. Mirror: EW 25, NSVul=T, EWVul=F. -> expected score EW(25, F) = 300. So NS = -440.
+  assert.equal(scoring.miltonExpected(15, false, true), -440);
+  // NS 15, NSVul=T, EWVul=T. Mirror: EW 25, NSVul=T, EWVul=T. -> expected score EW(25, T) = 440. So NS = -440.
+  assert.equal(scoring.miltonExpected(15, true, true), -440);
+
+  assert.equal(scoring.miltonExpected(10, false, false), -490);
+  assert.equal(scoring.miltonExpected(10, true, false), -490);
+  assert.equal(scoring.miltonExpected(10, false, true), -690);
+  assert.equal(scoring.miltonExpected(10, true, true), -690);
+  assert.equal(scoring.miltonExpected(0, false, false), -1400);
+  assert.equal(scoring.miltonExpected(0, true, false), -1400);
+  assert.equal(scoring.miltonExpected(0, false, true), -2100);
+  assert.equal(scoring.miltonExpected(0, true, true), -2100);
 });
 
 console.log(`Testy scoringu: ${passed} passed, ${failed} failed`);

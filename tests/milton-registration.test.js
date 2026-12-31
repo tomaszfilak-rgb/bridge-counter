@@ -275,7 +275,7 @@ for (let board = 1; board <= 20; board++) {
   assert.equal(registered[board].hcp, '24', `deal ${board} should be saved`);
   const result = context.miltonBoardCalc(board);
   const meta = scoring.getBoardMeta(board);
-  const expected = scoring.miltonExpected(24, meta.vulnerability === 'NS' || meta.vulnerability === 'both');
+  const expected = scoring.miltonExpected(24, meta.vulnerability === 'NS' || meta.vulnerability === 'both', meta.vulnerability === 'EW' || meta.vulnerability === 'both');
   const actual = scoring.contractToScore(registered[board], board);
   assert.deepEqual(JSON.parse(JSON.stringify(result.meta)), meta, `deal ${board} metadata should cycle`);
   assert.equal(result.expected, expected, `deal ${board} expected score`);
