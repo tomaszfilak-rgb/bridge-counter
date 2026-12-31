@@ -8,13 +8,16 @@ function makeElement(id) {
   const el = {
     id,
     hidden: true,
+    open: false,
     _innerHTML: '',
     textContent: '',
     disabled: false,
     dataset: {},
     children: [],
     appendChild(child) { this.children.push(child); },
-    addEventListener() {}
+    addEventListener() {},
+    showModal() { this.open = true; },
+    close() { this.open = false; }
   };
   Object.defineProperty(el, 'innerHTML', {
     get() { return this._innerHTML; },
@@ -199,6 +202,7 @@ test('save imports new results, overwrites conflicts, keeps identical and missin
   assert.strictEqual(renderedOverview, 1);
   assert.strictEqual(renderedBoardStatusTable, 1);
   assert.strictEqual(elements['import-results-summary'].hidden, true, 'modal must close after success');
+  assert.strictEqual(elements['import-results-summary'].open, false, 'modal must be closed (open=false)');
   assert.ok(feedbackMessages.includes(global.t('match.importSuccess', { table: '2' })), 'success feedback must be shown');
 
   const boards = global.state.duplicate.boards;
@@ -232,6 +236,7 @@ test('saveState() returning false preserves state, keeps modal open and shows no
   assert.strictEqual(stateDuringSave, originalSnapshot, 'global state must stay untouched even during failing save');
   assert.notStrictEqual(candidateDuringSave, originalSnapshot, 'candidate state was passed to saveState');
   assert.strictEqual(elements['import-results-summary'].hidden, false, 'modal must stay open');
+  assert.strictEqual(elements['import-results-summary'].open, true, 'modal must be open (open=true)');
   assert.strictEqual(elements['import-save-package'].disabled, false, 'save button must be re-enabled');
   assert.strictEqual(renderedOverview, 0);
   assert.strictEqual(renderedBoardStatusTable, 0);
@@ -284,6 +289,7 @@ test('cancel closes modal without mutating state or calling saveState()', () => 
   assert.strictEqual(JSON.stringify(global.state), originalSnapshot);
   assert.strictEqual(savedStateCount, 0);
   assert.strictEqual(elements['import-results-summary'].hidden, true);
+  assert.strictEqual(elements['import-results-summary'].open, false);
 });
 
 test('modal offers only two package actions and i18n covers PL/EN', () => {
@@ -329,7 +335,7 @@ test('real saveState(candidate) writes candidate atomically and preserves backup
 
 test('service worker caches the summary module with bumped cache version', () => {
   const sw = fs.readFileSync('./service-worker.js', 'utf8');
-  assert.ok(sw.includes("'bridge-counter-v2-r30'"), 'cache version must be bumped');
+  assert.ok(sw.includes("'bridge-counter-v2-r31'"), 'cache version must be bumped');
   assert.ok(sw.includes("'./js/import-results-summary.js'"), 'summary module must be in ASSETS');
 });
 
@@ -351,6 +357,34 @@ test('QR import skips incomplete contracts and never overwrites valid local cont
   assert.strictEqual(JSON.stringify(boards[1]), board1Before, 'valid local contract must not be overwritten by incomplete QR record');
   assert.ok(!boards[3].t2 || boards[3].t2.level !== '2', 'incomplete QR record must not be imported into saved boards');
   assert.strictEqual(boards[4].t2.level, 'PASS', 'valid PASS QR record must still be imported');
+});
+
+test('deals entry compatibility when renderOverview/renderBoardStatusTable are absent', () => {
+  const savedRenderOverview = global.renderOverview;
+  const savedRenderBoardStatusTable = global.renderBoardStatusTable;
+  const savedUpdateEntryUI = global.updateEntryUI;
+  try {
+    delete global.renderOverview;
+    delete global.renderBoardStatusTable;
+    let updateUiCalls = 0;
+    global.updateEntryUI = () => { updateUiCalls++; };
+    resetCounters();
+    showImportResultsSummary(samplePayload());
+    handleSavePackage();
+    assert.strictEqual(savedStateCount, 1);
+    assert.strictEqual(updateUiCalls, 1);
+    assert.strictEqual(elements['import-results-summary'].hidden, true);
+    assert.strictEqual(elements['import-results-summary'].open, false);
+    showImportResultsSummary(samplePayload());
+    assert.strictEqual(elements['import-results-summary'].hidden, false);
+    assert.strictEqual(elements['import-results-summary'].open, true);
+    handleCancel();
+    assert.strictEqual(elements['import-results-summary'].open, false);
+  } finally {
+    global.renderOverview = savedRenderOverview;
+    global.renderBoardStatusTable = savedRenderBoardStatusTable;
+    global.updateEntryUI = savedUpdateEntryUI;
+  }
 });
 
 console.log(`\nImport results summary: ${passed} passed, 0 failed`);

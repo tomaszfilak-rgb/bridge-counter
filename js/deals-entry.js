@@ -87,6 +87,7 @@ function initDealsEntry() {
   }
   updateEntryUI();
   bindEntryEvents();
+  bindExchangeEvents();
 }
 
 /* ---------- Screen management ---------- */
@@ -377,6 +378,310 @@ function bindEntryEvents() {
   });
 }
 
+let exchangeEventsBound = false;
+
+function bindExchangeEvents() {
+  if (exchangeEventsBound) return;
+  exchangeEventsBound = true;
+
+  // Share Our QR
+  const btn = document.getElementById('de-btn-share-our-qr');
+  if (btn) btn.addEventListener('click', () => renderDealsEntryQr('results'));
+
+  // Join QR
+  const btn2 = document.getElementById('de-btn-join-qr');
+  if (btn2) btn2.addEventListener('click', () => renderDealsEntryQr('join'));
+
+  // Import QR
+  const btn3 = document.getElementById('de-btn-import-qr');
+  if (btn3) btn3.addEventListener('click', () => {
+    requestNavigationWithDiscardGuard(() => {
+      const st = document.getElementById('de-import-status');
+      if (st) st.textContent = '';
+      if (typeof openScan === 'function') openScan('import');
+    });
+  });
+
+  // Share via WhatsApp
+  const btn4 = document.getElementById('de-btn-share-whatsapp');
+  if (btn4) btn4.addEventListener('click', () => {
+    void shareDealsEntryResults().catch(() => {});
+  });
+
+  // Share fallback close
+  const fallbackCloseBtn = document.getElementById('de-share-fallback-close');
+  if (fallbackCloseBtn) {
+    fallbackCloseBtn.addEventListener('click', () => {
+      const dlg = document.getElementById('de-share-fallback');
+      if (!dlg) return;
+      if (typeof dlg.close === 'function') dlg.close();
+      else if (typeof dlg.removeAttribute === 'function') dlg.removeAttribute('open');
+    });
+  }
+}
+
+function renderDealsEntryQr(kind = 'results') {
+  const visual = document.getElementById('de-qr-visual');
+  const textarea = document.getElementById('de-qr-text');
+  if (!visual || !textarea) return;
+  // Reset
+  visual.innerHTML = '';
+  textarea.value = '';
+  textarea.hidden = true;
+  const statusEl = document.getElementById('de-import-status');
+  if (statusEl) statusEl.textContent = '';
+
+  if (!state.matchId) {
+    if (statusEl) statusEl.textContent = t('match.noMatchFirst');
+    return;
+  }
+
+  let payload;
+  if (kind === 'join') {
+    payload = {
+      kind: 'join',
+      match: {
+        id: state.matchId,
+        teamA: state.duplicate.teamA,
+        teamB: state.duplicate.teamB,
+        boardsCount: state.duplicate.boardsCount,
+        vpScale: state.duplicate.vpScale
+      }
+    };
+  } else {
+    // results kind
+    const tableId = state.role === 't2' ? 't2' : 't1';
+    const boardsCount = Number(state.duplicate.boardsCount) || 8;
+    const results = [];
+    for (let b = 1; b <= boardsCount; b++) {
+      const entry = state.duplicate.boards && state.duplicate.boards[b]
+        ? state.duplicate.boards[b][tableId]
+        : null;
+      if (isCompleteContract(entry)) {
+        results.push({ board: b, contract: { ...entry } });
+      }
+    }
+    if (results.length === 0) {
+      if (statusEl) statusEl.textContent = t('match.noSavedDeals');
+      textarea.hidden = true;
+      return;
+    }
+    payload = {
+      kind: 'results',
+      matchId: state.matchId,
+      tableId,
+      results
+    };
+  }
+
+  const jsonStr = encodePayload(payload);
+  textarea.value = jsonStr;
+  textarea.hidden = false;
+
+  // Render QR SVG
+  try {
+    if (typeof qrcode !== 'function') throw new Error('QR');
+    let qr = null;
+    for (let type = 0; type <= 40; type++) {
+      try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
+    }
+    if (!qr) throw new Error('QR size');
+    visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    if (statusEl) statusEl.textContent = '';
+  } catch (e) {
+    visual.innerHTML = `<p class="muted">${esc(t('match.qrError', { error: e.message }))}</p>`;
+    if (statusEl) statusEl.textContent = t('match.scannerUnavailable');
+    textarea.hidden = false;
+  }
+}
+
+function fmtDealsEntryShareContract(c, boardNumber) {
+  if (!isCompleteContract(c)) return '—';
+  if (c.level === 'PASS') return 'PAS';
+  const strainSymbols = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
+  const strainSym = strainSymbols[c.strain] || c.strain;
+  let s = `${c.level}${strainSym}${c.dbl ? c.dbl.toLowerCase() : ''}`;
+  if (c.decl) s += ` ${c.decl}`;
+  let resultStr = c.result !== undefined && c.result !== null ? c.result : '—';
+  if (resultStr !== '—' && resultStr !== '=' && !resultStr.startsWith('+') && !resultStr.startsWith('-')) {
+    resultStr = '+' + resultStr;
+  }
+  s += ` ${resultStr}`;
+  try {
+    const score = contractToScore(c, boardNumber);
+    if (score !== null) {
+      s += ` (${score})`;
+    } else {
+      s += ` (—)`;
+    }
+  } catch (e) {
+    s += ` (—)`;
+  }
+  return s;
+}
+
+function buildDealsEntryShareText() {
+  const d = state.duplicate;
+  const teamA = d.teamA || t('common.teamA');
+  const teamB = d.teamB || t('common.teamB');
+  const boardsCount = Number(d.boardsCount) || 8;
+  // Build table rows for shared text table format with padded column widths
+  // First pass: collect all cell values to determine max widths per column
+  const columnValues = [[], [], [], [], []];  // 5 columns
+  // Header row
+  columnValues[0].push('Rozd');
+  columnValues[1].push('Stol 1');
+  columnValues[2].push('Stol 2');
+  columnValues[3].push('IMP A');
+  columnValues[4].push('Imp B');
+  // Vulnerability short labels
+  const vulShort = { none: '-', NS: 'NS', EW: 'EW', both: 'both' };
+  // Data rows cell values
+  const dataCells = [];
+  let played = 0;
+  let impA = 0;
+  let impB = 0;
+  for (let b = 1; b <= boardsCount; b++) {
+    const bEntry = d.boards && d.boards[b] ? d.boards[b] : { t1: emptyContract(), t2: emptyContract() };
+    const c1 = bEntry.t1;
+    const c2 = bEntry.t2;
+    let rowImpA = '';
+    let rowImpB = '';
+    // Get vulnerability and dealer for this board
+    const boardNum = ((b - 1) % 16) + 1;
+    const vulMap = {
+      1: 'none', 2: 'NS', 3: 'EW', 4: 'both',
+      5: 'NS', 6: 'EW', 7: 'both', 8: 'none',
+      9: 'NS', 10: 'EW', 11: 'both', 12: 'none',
+      13: 'NS', 14: 'EW', 15: 'both', 16: 'none'
+    };
+    const vulnerability = vulMap[boardNum] || 'none';
+    const dealerLetters = ['N', 'E', 'S', 'W'];
+    const dealer = dealerLetters[(boardNum - 1) % 4];
+    const vulShortLabel = vulShort[vulnerability] || '-';
+    const firstCol = `${boardNum} ${vulShortLabel}/${dealer}`;
+    if (isCompleteContract(c1) && isCompleteContract(c2)) {
+      const s1 = contractToScore(c1, b);
+      const s2 = contractToScore(c2, b);
+      if (s1 !== null && s2 !== null) {
+        played++;
+        const imp = impFromDiff(s1 - s2);
+        rowImpA = imp > 0 ? imp : 0;
+        rowImpB = imp < 0 ? -imp : 0;
+        impA += rowImpA;
+        impB += rowImpB;
+      }
+    }
+    const share1 = fmtDealsEntryShareContract(c1, b);
+    const share2 = fmtDealsEntryShareContract(c2, b);
+    // Collect cell values for width calculation
+    columnValues[0].push(firstCol);
+    columnValues[1].push(share1);
+    columnValues[2].push(share2);
+    columnValues[3].push(rowImpA.toString());
+    columnValues[4].push(rowImpB.toString());
+    // Row: board+vul/dealer | contract1 | contract2 | IMP A | IMP B
+    dataCells.push({ firstCol, share1, share2, rowImpA, rowImpB });
+  }
+  // Calculate max width for each column (add 2 chars padding)
+  const colWidths = columnValues.map(col => {
+    let maxLen = 0;
+    for (const val of col) {
+      maxLen = Math.max(maxLen, val.length);
+    }
+    return maxLen + 2;  // add small padding
+  });
+  // Second pass: build padded table rows
+  const tableRows = [];
+  // Header row with padding
+  const headerCells = ['Rozd', 'Stol 1', 'Stol 2', 'IMP A', 'Imp B'];
+  const headerRow = headerCells.map((cell, i) => cell.padEnd(colWidths[i])).join(' | ');
+  tableRows.push(headerRow);
+  // Separator row with padded dashes
+  const separatorRow = colWidths.map(w => '-'.repeat(w)).join(' | ');
+  tableRows.push(separatorRow);
+  // Data rows with padded values
+  for (let i = 0; i < dataCells.length; i++) {
+    const row = dataCells[i];
+    const paddedCells = [
+      row.firstCol.padEnd(colWidths[0]),
+      row.share1.padEnd(colWidths[1]),
+      row.share2.padEnd(colWidths[2]),
+      row.rowImpA.toString().padEnd(colWidths[3]),
+      row.rowImpB.toString().padEnd(colWidths[4])
+    ];
+    tableRows.push(paddedCells.join(' | '));
+  }
+  // Full shared text: triple backticks wrap everything
+  const dLine = d.createdAt ? new Date(d.createdAt) : null;
+  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
+  const lines = [];
+  lines.push('```');
+  lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
+  const dateStr = dLine ? dLine.toLocaleDateString(locale, { weekday: 'long', month: '2-digit', day: '2-digit' }) : t('common.none');
+  lines.push(`Data: ${dateStr}`);
+  lines.push(`${getLang() === 'en' ? 'Game' : 'Gra'}: Duplicate · ${boardsCount} ${t('common.boards')}`);
+  lines.push('');
+  lines.push(getLang() === 'en' ? 'Players:' : 'Zawodnicy:');
+  const p1 = d.players?.t1 || {};
+  const p2 = d.players?.t2 || {};
+  lines.push(`${t('match.table1')} (${teamA} NS / ${teamB} EW): N: ${p1.N || t('common.none')} S: ${p1.S || t('common.none')} E: ${p1.E || t('common.none')} W: ${p1.W || t('common.none')}`);
+  lines.push(`${t('match.table2')} (${teamA} EW / ${teamB} NS): N: ${p2.N || t('common.none')} S: ${p2.S || t('common.none')} E: ${p2.E || t('common.none')} W: ${p2.W || t('common.none')}`);
+  lines.push('');
+  lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
+  // Add table header and rows (padded widths)
+  lines.push(tableRows[0]);  // header with padded widths
+  // Add data rows (no separate separator row needed - widths handle it)
+  for (let i = 1; i < tableRows.length; i++) {
+    lines.push(tableRows[i]);
+  }
+  // Summary
+  const diff = (impA || 0) - (impB || 0);
+  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
+  const summaryLabel = getLang() === 'en' ? 'Summary' : 'Podsumowanie';
+  const completedLabel = getLang() === 'en' ? 'boards completed' : 'rozdań ukończonych';
+  lines.push(`${summaryLabel}: ${ played }/${ boardsCount } ${ completedLabel }; ${ Math.abs(diff) } IMP dla ${diff >= 0 ? teamA : teamB}; VP: ${vpA.toFixed(1)} / ${ (Number(d.vpScale) || 20) - vpA}`);
+  lines.push('```');
+  return lines.join('\n');
+}
+
+function showDealsEntryShareFallback(text) {
+  const ta = document.getElementById('de-share-fallback-text');
+  if (ta) ta.value = text;
+  const dlg = document.getElementById('de-share-fallback');
+  if (!dlg) return;
+  if (typeof dlg.showModal === 'function') {
+    if (!dlg.open) dlg.showModal();
+  } else if (typeof dlg.setAttribute === 'function') {
+    dlg.setAttribute('open', '');
+  }
+}
+
+async function shareDealsEntryResults() {
+  if (!state.matchId) {
+    showSaveFeedback(t('match.noMatchFirst'));
+    return;
+  }
+  if (state.mode && state.mode !== 'duplicate') {
+    showSaveFeedback(t('match.shareOnlyDuplicate'));
+    return;
+  }
+  const text = buildDealsEntryShareText();
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t('match.pageTitle'), text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  showDealsEntryShareFallback(text);
+}
+
+function contractFromForm() {
+  return readFormToContract();
+}
+
 function readFormToContract() {
   const levelSel = document.querySelector('#entry-level-group .choice.selected');
   const level = levelSel ? levelSel.dataset.value : '';
@@ -403,10 +708,6 @@ function readFormToContract() {
     decl: declSel ? declSel.dataset.value : '',
     result: resultInput ? resultInput.value : '=',
   };
-}
-
-function contractFromForm() {
-  return readFormToContract();
 }
 
 function formatContractMain(c) {
@@ -591,4 +892,24 @@ function commitFormContract() {
   } finally {
     isCommittingFormContract = false;
   }
+}
+
+function applyResultsPayload(payload) {
+  if (!payload || !payload.matchId || !payload.tableId || !Array.isArray(payload.results)) {
+    throw new Error(t('match.importNoData'));
+  }
+  if (payload.matchId !== state.matchId) {
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(t('match.importOtherMatch', { id: payload.matchId }))
+      : false;
+    if (!confirmed) return false;
+  }
+  const scanStatus = document.getElementById('scan-status');
+  if (scanStatus) scanStatus.textContent = '';
+  if (typeof closeScan === 'function') closeScan();
+  if (typeof showImportResultsSummary !== 'function') {
+    throw new Error(t('match.importNoData'));
+  }
+  showImportResultsSummary(payload);
+  return true;
 }

@@ -217,8 +217,9 @@ function handleSavePackage() {
 
     // Only after a successful save: commit to global state, recalculate, close modal
     state = candidateState;
-    renderOverview();
-    renderBoardStatusTable();
+    if (typeof renderOverview === 'function') renderOverview();
+    if (typeof renderBoardStatusTable === 'function') renderBoardStatusTable();
+    if (typeof updateEntryUI === 'function') updateEntryUI();
     hideImportResultsSummary();
     showSaveFeedback(t('match.importSuccess', { table: tableId === 't1' ? '1' : '2' }));
   } catch (e) {
@@ -246,7 +247,10 @@ function handleCancel() {
  */
 function hideImportResultsSummary() {
   const modal = document.getElementById('import-results-summary');
-  if (modal) modal.hidden = true;
+  if (modal) {
+    if (typeof modal.close === 'function' && modal.open) modal.close();
+    modal.hidden = true;
+  }
   document.body.classList.remove('import-results-active');
   importPayload = null;
   importSaveInProgress = false;
@@ -263,6 +267,18 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     const btnCancel = document.getElementById('import-cancel');
     if (btnCancel) {
       btnCancel.addEventListener('click', handleCancel);
+    }
+
+    const modal = document.getElementById('import-results-summary');
+    if (modal && typeof modal.addEventListener === 'function' && !modal.dataset?.importCloseBound) {
+      modal.dataset.importCloseBound = '1';
+      modal.addEventListener('close', () => {
+        importPayload = null;
+        importSaveInProgress = false;
+        if (typeof document !== 'undefined' && document.body) {
+          document.body.classList.remove('import-results-active');
+        }
+      });
     }
   });
 }
