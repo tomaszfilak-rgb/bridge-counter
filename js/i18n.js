@@ -138,6 +138,10 @@ const I18N = {
     'entry.alreadySavedHint': 'Edytuj wynik w razie potrzeby',
     'entry.unsavedWarning': 'Masz niezapisany wynik w tym rozdaniu.',
     'entry.saveReminder': 'Zapisz przed zmianą rozdania lub powrotem.',
+    'entry.discardTitle': 'Niezapisane zmiany',
+    'entry.discardMessage': 'Odrzucić niezapisane zmiany w formularzu? Dotychczasowy zapisany wynik pozostanie bez zmian.',
+    'entry.discardConfirm': 'Odrzuć zmiany',
+    'entry.cancel': 'Anuluj',
 
     'match.pageTitle': 'ePierniczek — Dane meczu',
     'match.title': 'Dane meczu',
@@ -405,6 +409,10 @@ const I18N = {
     'entry.alreadySavedHint': 'Edit result if needed',
     'entry.unsavedWarning': 'You have an unsaved result in this board.',
     'entry.saveReminder': 'Save before switching boards or going back.',
+    'entry.discardTitle': 'Unsaved changes',
+    'entry.discardMessage': 'Discard unsaved form changes? The previously saved result will remain unchanged.',
+    'entry.discardConfirm': 'Discard changes',
+    'entry.cancel': 'Cancel',
 
     'match.pageTitle': 'ePierniczek — Match details',
     'match.title': 'Match details',

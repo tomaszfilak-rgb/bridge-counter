@@ -217,30 +217,44 @@ function runTests() {
     console.log('✓ complete contract saves and PASS saves without other fields');
   }
 
-  // 5 & 6 & 7: Editing existing deal, failed storage, navigating away
+  // 5 & 6 & 7 & 8: Editing existing deal, failed storage, navigation discard confirmation
   {
     const st = freshState();
     st.duplicate.boards[1] = { t1: { level: '4', strain: 'S', dbl: '', decl: 'N', result: '=', updatedAt: 'x', deviceId: 'd' } };
     const sim = createBrowserSim(st);
     sim.context.initDealsEntry();
 
-    // Form is populated with saved deal
-    assert.equal(sim.context.readFormToContract().level, '4');
-    assert.equal(sim.context.readFormToContract().strain, 'S');
+    // Form is populated with saved deal — clean form must NOT prompt on navigation
+    assert.equal(sim.context.isFormDirty(), false, 'pristine populated form is not dirty');
+    sim.getNode('entry-next').click();
+    assert.equal(sim.context.getCurrentBoard(), 2, 'clean form navigates immediately without prompt');
+    assert.equal(sim.getNode('entry-confirm-dialog').open, false, 'no dialog for clean form');
+    sim.getNode('entry-prev').click();
+    assert.equal(sim.context.getCurrentBoard(), 1);
 
-    // Start editing: change strain to H (incomplete intermediate or complete change)
+    // Start editing: change strain to H
     sim.clickChoice('entry-strain-group', 'H');
-    // Original saved state untouched
+    assert.equal(sim.context.isFormDirty(), true, 'changed form is dirty');
     assert.equal(sim.getState().duplicate.boards[1].t1.strain, 'S', 'original saved contract remains intact while editing');
 
-    // Change result too
-    sim.getNode('entry-result-up').click();
-    assert.equal(sim.getState().duplicate.boards[1].t1.result, '=', 'result edit is form-only');
-
-    // Navigate to next board without saving
+    // Try Next board — discard confirmation appears, board does not change
     sim.getNode('entry-next').click();
-    assert.equal(sim.context.getCurrentBoard(), 2, 'moved to board 2');
-    assert.equal(sim.getState().duplicate.boards[1].t1.strain, 'S', 'saved contract preserved after navigation');
+    assert.equal(sim.getNode('entry-confirm-dialog').open, true, 'discard confirmation shown');
+    assert.equal(sim.context.getCurrentBoard(), 1, 'still on board 1 while prompt open');
+
+    // Cancel discard -> keep form unchanged, stay on board
+    sim.getNode('confirm-reject').click();
+    assert.equal(sim.getNode('entry-confirm-dialog').open, false, 'dialog closed after cancel');
+    assert.equal(sim.context.getCurrentBoard(), 1, 'still on board 1 after cancel');
+    assert.equal(sim.context.readFormToContract().strain, 'H', 'user form selections kept after cancel');
+
+    // Navigate Next and confirm discard -> moves to board 2, saved contract on board 1 preserved
+    sim.getNode('entry-next').click();
+    assert.equal(sim.getNode('entry-confirm-dialog').open, true, 'discard confirmation shown again');
+    sim.getNode('confirm-accept').click();
+    assert.equal(sim.getNode('entry-confirm-dialog').open, false);
+    assert.equal(sim.context.getCurrentBoard(), 2, 'moved to board 2 after confirming discard');
+    assert.equal(sim.getState().duplicate.boards[1].t1.strain, 'S', 'saved contract preserved after confirmed discard');
     assert.equal(sim.getState().duplicate.boards[1].t1.result, '=', 'unsaved result not persisted');
 
     // Navigate back to board 1 — form shows saved contract, not unsaved edits
@@ -258,16 +272,59 @@ function runTests() {
     assert.equal(sim.storage.get('bridge-counter-v2'), beforeRaw, 'localStorage unchanged after failure');
     sim.setFailStorage(false);
 
-    // Successful save replaces old contract
+    // Cancel the still-open save confirmation dialog, then re-open & save successfully
+    sim.getNode('confirm-reject').click();
+    assert.equal(sim.context.readFormToContract().strain, 'H', 'form stays visible after rejecting save');
+    sim.getNode('entry-save-next').click();
     sim.getNode('confirm-accept').click();
     assert.equal(sim.getState().duplicate.boards[1].t1.strain, 'H', 'replacement saved successfully');
 
-    // Home button must not save unsaved form edits
-    sim.clickChoice('entry-level-group', '7');
-    sim.getNode('home-link').click();
-    assert.equal(sim.getState().duplicate.boards[1].t1.level, '4', 'Home navigation does not commit form edits');
+    console.log('✓ editing existing deals, discard confirmation and failed persistence pass');
+  }
 
-    console.log('✓ editing existing deals, failed persistence and navigation safety pass');
+  // Home & Match Data & Table role switch discard confirmation
+  {
+    const st = freshState();
+    st.duplicate.boards[1] = { t1: { level: '3', strain: 'NT', dbl: '', decl: 'S', result: '=' } };
+    const sim = createBrowserSim(st);
+    sim.context.initDealsEntry();
+
+    // Dirty form (only level selected on an unsaved board after moving there, or changed here)
+    sim.clickChoice('entry-level-group', '5');
+
+    // Home
+    sim.getNode('home-link').click();
+    assert.equal(sim.getNode('entry-confirm-dialog').open, true, 'Home prompts for discard when dirty');
+    assert.equal(sim.context.location.href, 'deals-entry.html', 'did not navigate Home before confirming');
+    sim.getNode('confirm-reject').click();
+    assert.equal(sim.context.location.href, 'deals-entry.html', 'cancel keeps us on Deals Entry');
+    assert.equal(sim.context.readFormToContract().level, '5', 'form still has level 5 after cancel');
+
+    // Match Data
+    sim.getNode('match-data-link').click();
+    assert.equal(sim.getNode('entry-confirm-dialog').open, true, 'Match Data prompts for discard when dirty');
+    sim.getNode('confirm-accept').click();
+    assert.equal(sim.context.location.href, 'match-details.html', 'confirmed discard navigates to Match Data');
+    assert.equal(sim.getState().duplicate.boards[1].t1.level, '3', 'saved contract unchanged');
+    assert.notEqual(sim.getState().duplicate.boards[1].t1.level, '5', 'unsaved edit never saved');
+
+    // Role switcher (attach radio and fire change)
+    const radio = { value: 't2', listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; }, dispatch(t) { this.listeners[t] && this.listeners[t]({ target: this }); } };
+    sim.context.document.querySelectorAll = (sel) => sel === 'input[name="entry-role"]' ? [radio] : [];
+    sim.context.bindEntryEvents();
+
+    // Level 5 is still dirty in form from board 1 state? After location change in sim, DOM wasn't reset.
+    // Reset form via updateEntryUI then make dirty
+    sim.context.updateEntryUI();
+    sim.clickChoice('entry-level-group', '7');
+    radio.dispatch('change');
+    assert.equal(sim.getNode('entry-confirm-dialog').open, true, 'role switch prompts when form dirty');
+    assert.equal(sim.getState().role, 't1', 'role not switched before confirmation');
+    sim.getNode('confirm-accept').click();
+    assert.equal(sim.getState().role, 't2', 'role switched after confirming discard');
+    assert.equal(sim.getState().duplicate.boards[1].t1.level, '3', 'saved t1 contract untouched by role switch');
+
+    console.log('✓ Home, Match Data and role-switch discard confirmation pass');
   }
 
   // 9: Legacy incomplete records excluded from saved status and scoring; QR only exports complete
@@ -281,9 +338,29 @@ function runTests() {
     assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[1].t2), true, 'legacy PASS record remains valid');
     assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[2].t1), true, 'valid legacy record remains valid');
 
-    // QR export on match-details checks isCompleteContract — verify via match-details renderMatchQr logic path
-    // (renderMatchQr requires DOM ids from match-details.html; check isCompleteContract consistency instead)
-    console.log('✓ legacy incomplete records excluded without breaking valid PASS/full records');
+    // Verify real renderMatchQr('results') from match-details.js exports only complete contracts
+    sim.getNode('md-qr-visual');
+    sim.getNode('md-qr-text');
+    sim.getNode('md-import-status');
+    sim.context.renderMatchQr('results');
+    const exported = JSON.parse(sim.getNode('md-qr-text').value);
+    assert.equal(exported.kind, 'results');
+    const exportedBoards = exported.results.map(r => r.board);
+    assert.ok(!exportedBoards.includes(1), 'board 1 incomplete t1 contract must NOT be exported');
+    assert.ok(exportedBoards.includes(2), 'board 2 complete t1 contract must be exported');
+    assert.ok(exported.results.every(r => sim.context.isCompleteContract(r.contract)), 'every exported contract satisfies isCompleteContract');
+
+    // Board indicators / summary table must show '—' for incomplete board 1 and score for complete board 2
+    sim.getNode('md-board-status-table');
+    sim.context.renderBoardStatusTable();
+    const tableHtml = sim.getNode('md-board-status-table').innerHTML;
+    assert.ok(tableHtml.includes('2♥'), 'complete board 2 appears in status table');
+    const rows = tableHtml.split('</tr>');
+    const board1Row = rows.find(r => r.includes('<span>1 (')) || '';
+    const board1Cells = board1Row.split('</td>');
+    assert.ok(board1Cells.some(c => c.includes('table-result-cell">—')), 'board 1 incomplete t1 renders as dash in status table');
+
+    console.log('✓ legacy incomplete records excluded from QR export and status table, valid records kept');
   }
 }
 

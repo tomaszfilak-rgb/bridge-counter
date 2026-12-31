@@ -186,7 +186,10 @@ function handleSavePackage() {
       const b = Number(r && r.board);
       if (!Number.isInteger(b) || b < 1 || b > boardsCount) continue;
 
-      const scanned = normalizeImportContract(r && r.contract);
+      const rawContract = r && r.contract;
+      if (typeof isCompleteContract === 'function' && !isCompleteContract(rawContract)) continue;
+
+      const scanned = normalizeImportContract(rawContract);
       if (!hasImportContract(scanned)) continue;
 
       if (!candidateState.duplicate.boards[b]) candidateState.duplicate.boards[b] = {};

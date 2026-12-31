@@ -92,6 +92,11 @@ function resetCounters() {
   global.state = baseState();
 }
 
+const appSrc = fs.readFileSync('./js/app.js', 'utf8');
+const valStart = appSrc.indexOf('const VALID_LEVELS');
+const valEnd = appSrc.indexOf('/* ---------- Current board helpers');
+vm.runInThisContext(appSrc.slice(valStart, valEnd) + '\nglobal.isCompleteContract = isCompleteContract;');
+
 vm.runInThisContext(fs.readFileSync('./js/import-results-summary.js', 'utf8'), { filename: 'js/import-results-summary.js' });
 
 const samplePayload = () => ({
@@ -324,8 +329,28 @@ test('real saveState(candidate) writes candidate atomically and preserves backup
 
 test('service worker caches the summary module with bumped cache version', () => {
   const sw = fs.readFileSync('./service-worker.js', 'utf8');
-  assert.ok(sw.includes("'bridge-counter-v2-r28'"), 'cache version must be bumped');
+  assert.ok(sw.includes("'bridge-counter-v2-r30'"), 'cache version must be bumped');
   assert.ok(sw.includes("'./js/import-results-summary.js'"), 'summary module must be in ASSETS');
+});
+
+test('QR import skips incomplete contracts and never overwrites valid local contracts with partial data', () => {
+  const payload = {
+    matchId: 'm1',
+    tableId: 't2',
+    results: [
+      { board: 1, contract: { level: '5', strain: '', dbl: '', decl: '', result: '=' } }, // incomplete conflict with valid local board 1
+      { board: 3, contract: { level: '2', strain: 'H' } }, // incomplete on new board
+      { board: 4, contract: { level: 'PASS' } }, // complete PASS
+    ]
+  };
+  const board1Before = JSON.stringify(global.state.duplicate.boards[1]);
+  showImportResultsSummary(payload);
+  handleSavePackage();
+
+  const boards = global.state.duplicate.boards;
+  assert.strictEqual(JSON.stringify(boards[1]), board1Before, 'valid local contract must not be overwritten by incomplete QR record');
+  assert.ok(!boards[3].t2 || boards[3].t2.level !== '2', 'incomplete QR record must not be imported into saved boards');
+  assert.strictEqual(boards[4].t2.level, 'PASS', 'valid PASS QR record must still be imported');
 });
 
 console.log(`\nImport results summary: ${passed} passed, 0 failed`);

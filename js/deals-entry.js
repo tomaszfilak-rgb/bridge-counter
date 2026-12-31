@@ -16,20 +16,28 @@ document.addEventListener('DOMContentLoaded', () => {
   initDealsEntry();
 });
 
+function goHomeFromEntry() {
+  const ok = applyStateChange((candidate) => {
+    candidate.ui = candidate.ui || {};
+    candidate.ui.lastActiveMode = 'duplicate';
+    candidate.mode = 'home';
+  });
+  if (ok || !state.matchId) {
+    window.location.href = 'index.html';
+  }
+}
+
+function goMatchDataFromEntry() {
+  if (!state.matchId) return;
+  window.location.href = 'match-details.html';
+}
+
 function bindHeaderNavigation() {
   const homeLink = document.getElementById('home-link');
   if (homeLink) {
     homeLink.addEventListener('click', (e) => {
       e.preventDefault();
-      // Never auto-save form state on navigation
-      const ok = applyStateChange((candidate) => {
-        candidate.ui = candidate.ui || {};
-        candidate.ui.lastActiveMode = 'duplicate';
-        candidate.mode = 'home';
-      });
-      if (ok || !state.matchId) {
-        window.location.href = 'index.html';
-      }
+      requestNavigationWithDiscardGuard(goHomeFromEntry);
     });
   }
 
@@ -38,8 +46,7 @@ function bindHeaderNavigation() {
     matchDataLink.addEventListener('click', (e) => {
       e.preventDefault();
       if (!state.matchId) return;
-      // Never auto-save form state on navigation
-      window.location.href = 'match-details.html';
+      requestNavigationWithDiscardGuard(goMatchDataFromEntry);
     });
   }
 
@@ -47,7 +54,7 @@ function bindHeaderNavigation() {
   if (openMatchDataBtn) {
     openMatchDataBtn.addEventListener('click', () => {
       if (!state.matchId) return;
-      window.location.href = 'match-details.html';
+      requestNavigationWithDiscardGuard(goMatchDataFromEntry);
     });
   }
 }
@@ -141,9 +148,10 @@ function updateEntryUI() {
 
   populateForm(board);
 
-  const entry = ensureBoardEntry(board);
   const role = activeEntryRole();
-  const savedC = entry[role];
+  const savedC = (state.duplicate && state.duplicate.boards && state.duplicate.boards[board])
+    ? state.duplicate.boards[board][role]
+    : null;
   const isSaved = isCompleteContract(savedC);
 
   const iconWrap = document.getElementById('entry-card-icon-wrap');
@@ -178,8 +186,8 @@ function updateEntryUI() {
 
 /* ---------- Populate form from saved state ---------- */
 function populateForm(board) {
-  const entry = ensureBoardEntry(board);
-  const c = entry[activeEntryRole()] || emptyContract();
+  const savedEntry = state.duplicate && state.duplicate.boards ? state.duplicate.boards[board] : null;
+  const c = (savedEntry && savedEntry[activeEntryRole()]) || emptyContract();
 
   setSelectedInGroup('entry-level-group', c.level || '');
   setSelectedInGroup('entry-strain-group', c.strain || '');
@@ -261,30 +269,34 @@ function triggerScorePreviewUpdate() {
 
 /* ---------- Form bindings & explicit saving ---------- */
 function bindEntryEvents() {
-  // Navigation buttons (never save partial form data)
+  // Navigation buttons (never save form data without explicit confirmation)
   document.getElementById('entry-prev')?.addEventListener('click', () => {
-    const current = getCurrentBoard();
-    if (current > 1) {
-      const targetBoard = current - 1;
-      applyStateChange(candidate => {
-        candidate.ui = candidate.ui || {};
-        candidate.ui.currentBoard = targetBoard;
-      });
-      updateEntryUI();
-    }
+    requestNavigationWithDiscardGuard(() => {
+      const current = getCurrentBoard();
+      if (current > 1) {
+        const targetBoard = current - 1;
+        applyStateChange(candidate => {
+          candidate.ui = candidate.ui || {};
+          candidate.ui.currentBoard = targetBoard;
+        });
+        updateEntryUI();
+      }
+    });
   });
 
   document.getElementById('entry-next')?.addEventListener('click', () => {
-    const current = getCurrentBoard();
-    const maxBoard = Number(state.duplicate.boardsCount) || 1;
-    if (current < maxBoard) {
-      const targetBoard = current + 1;
-      applyStateChange(candidate => {
-        candidate.ui = candidate.ui || {};
-        candidate.ui.currentBoard = targetBoard;
-      });
-      updateEntryUI();
-    }
+    requestNavigationWithDiscardGuard(() => {
+      const current = getCurrentBoard();
+      const maxBoard = Number(state.duplicate.boardsCount) || 1;
+      if (current < maxBoard) {
+        const targetBoard = current + 1;
+        applyStateChange(candidate => {
+          candidate.ui = candidate.ui || {};
+          candidate.ui.currentBoard = targetBoard;
+        });
+        updateEntryUI();
+      }
+    });
   });
 
   // Result stepper (form only)
@@ -321,6 +333,8 @@ function bindEntryEvents() {
 
   // Main save button — validate first, then confirm via dialog
   document.getElementById('entry-save-next')?.addEventListener('click', () => {
+    const dialog = document.getElementById('entry-confirm-dialog');
+    if (dialog && dialog.open) return;
     const c = readFormToContract();
     if (!isCompleteContract(c)) {
       showSaveFeedback(t('entry.hintFill'));
@@ -329,23 +343,36 @@ function bindEntryEvents() {
     showConfirmation();
   });
 
-  // Confirmation dialog buttons
+  // Confirmation dialog buttons (shared for save confirmation and discard confirmation)
   document.getElementById('confirm-accept')?.addEventListener('click', () => {
+    if (entryDialogMode === 'discard') {
+      const action = pendingDiscardAction;
+      pendingDiscardAction = null;
+      closeConfirmation();
+      if (action) action();
+      return;
+    }
     commitFormContract();
   });
 
-  const closeConfirm = () => closeConfirmation();
-  document.getElementById('confirm-reject')?.addEventListener('click', closeConfirm);
-  document.getElementById('confirm-close')?.addEventListener('click', closeConfirm);
+  const cancelConfirm = () => closeConfirmation();
+  document.getElementById('confirm-reject')?.addEventListener('click', cancelConfirm);
+  document.getElementById('confirm-close')?.addEventListener('click', cancelConfirm);
+  document.getElementById('entry-confirm-dialog')?.addEventListener('close', () => {
+    pendingDiscardAction = null;
+    entryDialogMode = 'save';
+  });
 
   // Role switcher (Table 1 / Table 2) — do not save form data
   document.querySelectorAll('input[name="entry-role"]').forEach(radio => {
     radio.addEventListener('change', (e) => {
       const roleVal = e.target.value === 't2' || e.target.value === 'table2' ? 't2' : 't1';
-      applyStateChange(candidate => {
-        candidate.role = roleVal;
+      requestNavigationWithDiscardGuard(() => {
+        applyStateChange(candidate => {
+          candidate.role = roleVal;
+        });
+        updateEntryUI();
       });
-      updateEntryUI();
     });
   });
 }
@@ -390,6 +417,39 @@ function formatContractMain(c) {
   return `${c.level}${suit}${dbl}`;
 }
 
+let entryDialogMode = 'save';
+let pendingDiscardAction = null;
+
+function isFormDirty() {
+  const board = getCurrentBoard();
+  const role = activeEntryRole();
+  const boards = (typeof state !== 'undefined' && state.duplicate && state.duplicate.boards) ? state.duplicate.boards : {};
+  const saved = (boards[board] && boards[board][role]) || null;
+  const form = readFormToContract();
+  const normResult = (r) => (r === '' || r === undefined || r === null ? '=' : String(r));
+
+  if (form.level === 'PASS') {
+    return !(saved && saved.level === 'PASS');
+  }
+  if (saved && saved.level === 'PASS') return true;
+
+  return (form.level || '') !== (saved?.level || '') ||
+         (form.strain || '') !== (saved?.strain || '') ||
+         (form.dbl || '') !== (saved?.dbl || '') ||
+         (form.decl || '') !== (saved?.decl || '') ||
+         normResult(form.result) !== normResult(saved?.result);
+}
+
+function requestNavigationWithDiscardGuard(action) {
+  const dialog = document.getElementById('entry-confirm-dialog');
+  if (dialog && dialog.open) return;
+  if (isFormDirty()) {
+    showDiscardConfirmation(action);
+  } else {
+    action();
+  }
+}
+
 function showConfirmation() {
   const c = readFormToContract();
   if (!isCompleteContract(c)) {
@@ -397,10 +457,26 @@ function showConfirmation() {
     return;
   }
 
+  entryDialogMode = 'save';
+  pendingDiscardAction = null;
+
   const board = getCurrentBoard();
   const mainEl = document.getElementById('confirm-contract-main');
   const detailEl = document.getElementById('confirm-contract-detail');
   const scoreEl = document.getElementById('confirm-score-value');
+  const titleEl = document.getElementById('confirm-title');
+  const msgEl = document.getElementById('confirm-message');
+  const acceptBtn = document.getElementById('confirm-accept');
+  const rejectBtn = document.getElementById('confirm-reject');
+  const contractBox = document.getElementById('confirm-contract');
+  const scoreBox = document.getElementById('confirm-score');
+
+  if (titleEl) titleEl.textContent = t('entry.confirmTitle');
+  if (msgEl) msgEl.textContent = t('entry.confirmMessage');
+  if (acceptBtn) acceptBtn.textContent = t('entry.confirmAccept');
+  if (rejectBtn) rejectBtn.textContent = t('entry.confirmReject');
+  if (contractBox) contractBox.hidden = false;
+  if (scoreBox) scoreBox.hidden = false;
 
   if (mainEl) mainEl.textContent = formatContractMain(c);
   if (detailEl) {
@@ -418,18 +494,44 @@ function showConfirmation() {
     scoreEl.textContent = declarerScore === null ? '—' : (declarerScore > 0 ? `+${declarerScore}` : `${declarerScore}`);
   }
 
+  openEntryDialog();
+}
+
+function showDiscardConfirmation(action) {
+  entryDialogMode = 'discard';
+  pendingDiscardAction = action;
+
+  const titleEl = document.getElementById('confirm-title');
+  const msgEl = document.getElementById('confirm-message');
+  const acceptBtn = document.getElementById('confirm-accept');
+  const rejectBtn = document.getElementById('confirm-reject');
+  const contractBox = document.getElementById('confirm-contract');
+  const scoreBox = document.getElementById('confirm-score');
+
+  if (titleEl) titleEl.textContent = t('entry.discardTitle');
+  if (msgEl) msgEl.textContent = t('entry.discardMessage');
+  if (acceptBtn) acceptBtn.textContent = t('entry.discardConfirm');
+  if (rejectBtn) rejectBtn.textContent = t('entry.cancel');
+  if (contractBox) contractBox.hidden = true;
+  if (scoreBox) scoreBox.hidden = true;
+
+  openEntryDialog();
+}
+
+function openEntryDialog() {
   const dialog = document.getElementById('entry-confirm-dialog');
-  if (dialog) {
-    dialog.hidden = false;
-    if (typeof dialog.showModal === 'function') {
-      dialog.showModal();
-    } else {
-      dialog.open = true;
-    }
+  if (!dialog) return;
+  dialog.hidden = false;
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    dialog.open = true;
   }
 }
 
 function closeConfirmation() {
+  pendingDiscardAction = null;
+  entryDialogMode = 'save';
   const dialog = document.getElementById('entry-confirm-dialog');
   if (dialog) {
     if (typeof dialog.close === 'function') {
