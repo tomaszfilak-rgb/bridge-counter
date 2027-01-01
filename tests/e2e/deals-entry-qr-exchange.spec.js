@@ -2,39 +2,18 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
-
-const STORAGE_KEY = 'bridge-counter-v2';
+const {
+  seedDealsEntryState,
+  openDealsEntryWithSeed,
+  readSaved,
+} = require('./helpers/deals-entry');
 
 function seedState(overrides = {}) {
-  return {
-    mode: 'duplicate',
-    role: 't1',
+  return seedDealsEntryState(overrides, {
     matchId: 'm-e2e-qr',
-    createdAt: '2026-12-31T10:00:00.000Z',
-    ui: { lang: 'pl', currentBoard: 1, lastActiveMode: 'duplicate' },
-    duplicate: {
-      teamA: 'Pierniki',
-      teamB: 'Gwiazdka',
-      boardsCount: 4,
-      vpScale: 20,
-      boards: {},
-    },
-    ...overrides,
-  };
-}
-
-async function openDealsEntryWithSeed(page, state) {
-  await page.goto('/index.html');
-  await page.evaluate(([key, st]) => {
-    localStorage.clear();
-    localStorage.setItem(key, JSON.stringify(st));
-  }, [STORAGE_KEY, state]);
-  await page.goto('/deals-entry.html');
-  await expect(page.locator('#deals-entry')).toBeVisible();
-}
-
-async function readSaved(page) {
-  return page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+    teamA: 'Pierniki',
+    teamB: 'Gwiazdka',
+  });
 }
 
 /** Helper: complete board 1 then stop (unsaved selection on board 2) */
