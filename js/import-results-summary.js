@@ -154,8 +154,8 @@ function displayDealsGrid() {
 
 /**
  * Handle "Zapisz całą paczkę" button click.
- * Prepares a full deep copy of the state, saves atomically via saveState(),
- * and only commits changes when saveState() succeeds.
+ * Delegates the save-and-replace transaction to applyStateChange(), which
+ * persists a deep copy of the state and commits it only when saving succeeds.
  */
 function handleSavePackage() {
   if (importSaveInProgress || !importPayload) return;
@@ -167,46 +167,44 @@ function handleSavePackage() {
     btn.textContent = t('common.save');
   }
 
-  const previousState = state;
-  let saved = false;
+  let committed = false;
 
   try {
     const tableId = importPayload.tableId === 't2' ? 't2' : 't1';
     const results = Array.isArray(importPayload.results) ? importPayload.results : [];
 
-    // Full deep copy of state; prepare all changes off the live state
-    const candidateState = JSON.parse(JSON.stringify(previousState));
-    if (!candidateState.duplicate) {
-      candidateState.duplicate = { boardsCount: Number(previousState.duplicate && previousState.duplicate.boardsCount) || 8, boards: {} };
-    }
-    if (!candidateState.duplicate.boards) candidateState.duplicate.boards = {};
-    const boardsCount = Number(candidateState.duplicate.boardsCount) || 8;
+    const ok = applyStateChange((candidate) => {
+      if (!candidate.duplicate) {
+        candidate.duplicate = { boardsCount: Number(candidate.duplicate && candidate.duplicate.boardsCount) || 8, boards: {} };
+      }
+      if (!candidate.duplicate.boards) candidate.duplicate.boards = {};
+      const boardsCount = Number(candidate.duplicate.boardsCount) || 8;
 
-    for (const r of results) {
-      const b = Number(r && r.board);
-      if (!Number.isInteger(b) || b < 1 || b > boardsCount) continue;
+      for (const r of results) {
+        const b = Number(r && r.board);
+        if (!Number.isInteger(b) || b < 1 || b > boardsCount) continue;
 
-      const rawContract = r && r.contract;
-      if (typeof isCompleteContract === 'function' && !isCompleteContract(rawContract)) continue;
+        const rawContract = r && r.contract;
+        if (typeof isCompleteContract === 'function' && !isCompleteContract(rawContract)) continue;
 
-      const scanned = normalizeImportContract(rawContract);
-      if (!hasImportContract(scanned)) continue;
+        const scanned = normalizeImportContract(rawContract);
+        if (!hasImportContract(scanned)) continue;
 
-      if (!candidateState.duplicate.boards[b]) candidateState.duplicate.boards[b] = {};
-      const local = normalizeImportContract(candidateState.duplicate.boards[b][tableId]);
+        if (!candidate.duplicate.boards[b]) candidate.duplicate.boards[b] = {};
+        const local = normalizeImportContract(candidate.duplicate.boards[b][tableId]);
 
-      if (hasImportContract(local) && importContractsEqual(local, scanned)) continue;
+        if (hasImportContract(local) && importContractsEqual(local, scanned)) continue;
 
-      candidateState.duplicate.boards[b][tableId] = {
-        ...scanned,
-        updatedAt: (r && r.contract && r.contract.updatedAt) || new Date().toISOString(),
-        deviceId: (r && r.contract && r.contract.deviceId) || candidateState.deviceId || null
-      };
-    }
+        candidate.duplicate.boards[b][tableId] = {
+          ...scanned,
+          updatedAt: (r && r.contract && r.contract.updatedAt) || new Date().toISOString(),
+          deviceId: (r && r.contract && r.contract.deviceId) || candidate.deviceId || null
+        };
+      }
+    });
 
-    // Save the candidate in one atomic operation without touching the global state first
-    saved = saveState(candidateState);
-    if (saved !== true) {
+    // applyStateChange() leaves the in-memory state untouched when saving fails
+    if (!ok) {
       importSaveInProgress = false;
       if (btn) {
         btn.disabled = false;
@@ -215,16 +213,15 @@ function handleSavePackage() {
       return;
     }
 
-    // Only after a successful save: commit to global state, recalculate, close modal
-    state = candidateState;
+    // Only after a successful commit: recalculate and close modal
+    committed = true;
     if (typeof renderOverview === 'function') renderOverview();
     if (typeof renderBoardStatusTable === 'function') renderBoardStatusTable();
     if (typeof updateEntryUI === 'function') updateEntryUI();
     hideImportResultsSummary();
     showSaveFeedback(t('match.importSuccess', { table: tableId === 't1' ? '1' : '2' }));
   } catch (e) {
-    if (saved !== true) {
-      state = previousState;
+    if (!committed) {
       importSaveInProgress = false;
       if (btn) {
         btn.disabled = false;
