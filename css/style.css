@@ -1651,13 +1651,20 @@ body {
   line-height: 1.2;
   color: var(--page-ink);
 }
+.milton-page .milton-board-number-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
 .milton-page .milton-board-status {
-  padding: 5px 8px;
+  max-width: 68px;
+  padding: 3px 5px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
+  text-align: center;
 }
 .milton-page .milton-board-status.is-saved {
   background: var(--page-soft);
@@ -1938,8 +1945,6 @@ body {
   .milton-page .milton-form-actions { align-items: stretch; flex-direction: column; }
   .milton-page .milton-form-actions .btn { flex: 1 1 auto; width: 100%; }
   .milton-page .milton-card { padding: 14px; }
-  .milton-page .deal-nav { gap: 6px; padding: 9px 8px; flex-wrap: wrap; }
-  .milton-page .deal-nav .milton-board-status { flex: 1 0 100%; text-align: center; }
   .milton-page .big-score-vp { font-size: 26px; }
   .milton-page .big-score-divider { flex: 1 1 80px; padding-left: 10px; }
   .new-match-page .card { padding: 14px 16px; }

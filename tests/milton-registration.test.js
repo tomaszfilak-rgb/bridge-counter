@@ -198,7 +198,7 @@ function emptyLegacyBoards(count) {
   return boards;
 }
 
-function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '', decl = 'N', result = '=' } = {}, { accept = true, advance = true } = {}) {
+function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '', decl = 'N', result = '=' } = {}, { accept = true } = {}) {
   nodes.get('milton-register-hcp').value = hcp;
   nodes.get('milton-register-level-group').clickValue(level);
   if (level !== 'PASS') {
@@ -220,7 +220,6 @@ function submitDeal(context, { hcp = '24', level = '1', strain = 'NT', dbl = '',
   nodes.get('milton-register-form').listeners.submit({ preventDefault() {} });
   if (accept) {
     nodes.get('confirm-accept').listeners.click();
-    if (advance && !nodes.get('milton-board-next').disabled) nodes.get('milton-board-next').listeners.click();
   }
 }
 
@@ -228,7 +227,7 @@ const initialState = {
   deviceId: 'device-test',
   mode: 'milton',
   ui: { lang: 'en' },
-  milton: { nsName: 'NS', ewName: 'EW', boardsCount: 8, boards: emptyLegacyBoards(8) },
+  milton: { nsName: 'NS', ewName: 'EW', boards: emptyLegacyBoards(8) },
 };
 
 const app = setup(initialState);
@@ -239,9 +238,14 @@ function assertMiltonDealInfo(board) {
   assert.equal(nodes.get('milton-vulnerability').textContent, vulnerabilityLabels[vulnerability]);
   assert.equal(nodes.get('milton-vulnerability').className, `badge-vul ${scoring.VUL_CLASSES[vulnerability]}`);
   assert.equal(nodes.get('milton-dealer').textContent, dealer);
-  assert.equal(nodes.get('milton-board-number').textContent, String(board));
+  assert.equal(nodes.get('milton-board-number').textContent, `Board ${board}`);
 }
 assertMiltonDealInfo(1);
+context.state.milton.boardsCount = 8;
+context.updateMiltonDealInfo(1);
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 1/8', 'configured board count is shown in the navigation label');
+delete context.state.milton.boardsCount;
+context.updateMiltonDealInfo(1);
 for (const board of [2, 3, 4]) {
   context.updateMiltonDealInfo(board);
   assertMiltonDealInfo(board);
@@ -296,19 +300,17 @@ let writesBeforeInvalid = JSON.stringify(context.state);
 submitDeal(context, { hcp: '41' });
 assert.equal(JSON.stringify(context.state), writesBeforeInvalid, 'invalid HCP must not persist a deal');
 
-submitDeal(context, { level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' }, { advance: false });
-assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'successful registration marks the current deal saved');
-assert.equal(nodes.get('milton-board-number').textContent, '1', 'registration keeps the saved deal selected');
-nodes.get('milton-board-next').listeners.click();
+submitDeal(context, { level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' });
 assertMiltonDealInfo(2);
+assert.equal(nodes.get('milton-register-hcp').value, '', 'successful registration clears the form for the next deal');
 submitDeal(context, { level: '2', strain: 'S', dbl: 'XX', decl: 'W', result: '+1' });
 assertMiltonDealInfo(3);
 for (let board = 3; board < 20; board++) {
   submitDeal(context);
   assertMiltonDealInfo(board + 1);
 }
-submitDeal(context, {}, { advance: false });
-assertMiltonDealInfo(20);
+submitDeal(context);
+assertMiltonDealInfo(21);
 const registered = context.state.milton.boards;
 let expectedTotalImp = 0;
 for (let board = 1; board <= 20; board++) {
@@ -335,12 +337,9 @@ assert.equal(nodes.get('milton-played-count').textContent, 20, 'all registered d
 assert.equal(nodes.get('milton-tbody').children.length, 20, 'table renders all 20 deals');
 assert.equal(nodes.get('milton-imp-ns').textContent, expectedTotalImp, 'total IMP updates on registration');
 assert.equal(nodes.get('milton-imp-ew').textContent, -expectedTotalImp, 'EW total mirrors NS');
-assert.equal(nodes.get('milton-register-hcp').value, '24', 'saved deal remains loaded in the registration form');
+assert.equal(nodes.get('milton-register-hcp').value, '', 'next deal registration form is cleared');
 assert.equal(nodes.get('milton-register-status').textContent, 'Board 20 registered.', 'success feedback names the deal');
-assert.equal(nodes.get('milton-board-number').textContent, '20', 'registration keeps the newly saved deal selected');
-assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'newly registered deal is marked saved');
-nodes.get('milton-board-next').listeners.click();
-assert.equal(nodes.get('milton-board-number').textContent, '21', 'right navigation advances to the next deal');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 21', 'registration advances to the next deal');
 assert.equal(nodes.get('milton-board-status').textContent, 'Not saved', 'next deal is marked not saved');
 
 const restored = setup(JSON.parse(app.persisted()));
@@ -378,8 +377,9 @@ submitDeal(restored.context, { hcp: '24', level: '4', strain: 'H', dbl: 'X', dec
 nodes.get('confirm-accept').listeners.click();
 assert.equal(restored.context.state.milton.boards[23].hcp, '24', 'accepted registration saves the deal');
 assert.equal(restored.context.state.milton.boards[23].level, '4', 'accepted registration saves the contract level');
-assert.equal(nodes.get('milton-register-hcp').value, '24', 'saved deal remains loaded after confirmation');
+assert.equal(nodes.get('milton-register-hcp').value, '', 'next deal form is cleared after confirmation');
 assert.equal(nodes.get('milton-register-status').textContent, 'Board 23 registered.', 'success feedback names the deal');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 24', 'successful confirmation advances to the next deal');
 submitDeal(restored.context, { hcp: '20', level: 'PASS' }, { accept: false });
 assert.equal(nodes.get('confirm-contract-main').textContent, 'PASS', 'PASS contract is shown in the dialog');
 assert.equal(nodes.get('milton-register-confirm').open, true, 'PASS submission also opens the dialog');
@@ -387,6 +387,7 @@ const stateAfterPassSubmit = JSON.stringify(restored.context.state);
 nodes.get('confirm-reject').listeners.click();
 assert.equal(nodes.get('milton-register-confirm').open, false, 'PASS reject closes the dialog');
 assert.equal(JSON.stringify(restored.context.state), stateAfterPassSubmit, 'PASS reject does not register the deal');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 24', 'cancelled confirmation does not advance');
 
 const navigation = setup({
   deviceId: 'navigation-test',
@@ -401,11 +402,11 @@ const navigation = setup({
     },
   },
 });
-assert.equal(nodes.get('milton-board-number').textContent, '3', 'navigation starts at the next deal');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 3', 'navigation starts at the next deal');
 assert.equal(nodes.get('milton-board-status').textContent, 'Not saved', 'next deal starts with an unsaved status');
 assert.equal(nodes.get('milton-board-next').disabled, true, 'right navigation is disabled at the last available deal');
 nodes.get('milton-board-prev').listeners.click();
-assert.equal(nodes.get('milton-board-number').textContent, '2', 'left navigation selects the previous deal');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'left navigation selects the previous deal');
 assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'saved deal status reflects persisted data');
 assert.equal(nodes.get('milton-register-hcp').value, '23', 'saved deal data is loaded for editing');
 assert.equal(nodes.get('milton-edit-saved-warning').open, true, 'saved deal navigation warns before editing');
@@ -416,24 +417,24 @@ nodes.get('milton-register-hcp').listeners.input();
 assert.equal(nodes.get('milton-board-status').textContent, 'Unsaved changes', 'editing a saved deal marks the draft unsaved');
 nodes.get('milton-board-next').listeners.click();
 assert.equal(nodes.get('milton-navigation-confirm').open, true, 'navigation prompts before discarding an edited deal');
-assert.equal(nodes.get('milton-board-number').textContent, '2', 'navigation waits while unsaved changes are pending');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'navigation waits while unsaved changes are pending');
 assert.equal(nodes.get('milton-register-hcp').value, '24', 'draft is preserved while discard confirmation is open');
 nodes.get('milton-navigation-cancel').listeners.click();
-assert.equal(nodes.get('milton-board-number').textContent, '2', 'cancel keeps the current deal selected');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'cancel keeps the current deal selected');
 assert.equal(nodes.get('milton-register-hcp').value, '24', 'cancel preserves the draft');
 nodes.get('milton-board-next').listeners.click();
 nodes.get('milton-navigation-discard').listeners.click();
-assert.equal(nodes.get('milton-board-number').textContent, '3', 'confirming discard completes navigation');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 3', 'confirming discard completes navigation');
 assert.equal(nodes.get('milton-register-hcp').value, '', 'discard confirmation loads the next deal without stale form values');
 assert.equal(nodes.get('milton-board-status').textContent, 'Not saved', 'status changes after navigating to an unsaved deal');
 nodes.get('milton-board-prev').listeners.click();
 nodes.get('milton-edit-saved-continue').listeners.click();
 assert.equal(nodes.get('milton-edit-saved-warning').open, false, 'saved deal warning can be dismissed');
-submitDeal(navigation.context, { hcp: '24', level: '3', strain: 'NT', decl: 'N', result: '=' }, { accept: false, advance: false });
+submitDeal(navigation.context, { hcp: '24', level: '3', strain: 'NT', decl: 'N', result: '=' }, { accept: false });
 assert.ok(nodes.get('confirm-message').textContent.includes('update saved deal 2'), 'editing a saved deal has an update confirmation');
 nodes.get('confirm-accept').listeners.click();
 assert.equal(navigation.context.state.milton.boards[2].hcp, '24', 'editing a saved deal remains possible');
-assert.equal(nodes.get('milton-board-number').textContent, '2', 'saving an edit keeps the edited deal selected');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'saving an edit keeps the edited deal selected');
 assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'saving an edit restores the saved status');
 assert.equal(nodes.get('milton-edit-saved-warning').open, false, 'rendering after save does not repeat the navigation warning');
 
@@ -444,12 +445,30 @@ const navigationBoundaries = setup({
   milton: { nsName: 'NS', ewName: 'EW', boards: {} },
 });
 assert.equal(nodes.get('milton-board-prev').disabled, true, 'left navigation is disabled at deal one');
-submitDeal(navigationBoundaries.context, {}, { advance: false });
-assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'saving deal one changes its status');
-assert.equal(nodes.get('milton-board-next').disabled, false, 'right navigation becomes available after saving the current last deal');
+submitDeal(navigationBoundaries.context);
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'new registration advances from deal one');
+assert.equal(nodes.get('milton-board-status').textContent, 'Not saved', 'next deal is marked not saved');
+nodes.get('milton-board-prev').listeners.click();
+assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'previous navigation returns to the saved deal');
 nodes.get('milton-board-next').listeners.click();
-assert.equal(nodes.get('milton-board-number').textContent, '2', 'right navigation selects the next deal');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'right navigation selects the next deal');
 assert.equal(nodes.get('milton-board-next').disabled, true, 'right navigation is disabled at the new last deal');
+
+const failedSave = setup({
+  deviceId: 'failed-save-test',
+  mode: 'milton',
+  ui: { lang: 'en' },
+  milton: { nsName: 'NS', ewName: 'EW', boards: {} },
+});
+nodes.get('milton-register-hcp').value = '24';
+nodes.get('milton-register-level-group').clickValue('PASS');
+nodes.get('milton-register-form').listeners.submit({ preventDefault() {} });
+const applyStateChange = failedSave.context.applyStateChange;
+failedSave.context.applyStateChange = () => false;
+nodes.get('confirm-accept').listeners.click();
+failedSave.context.applyStateChange = applyStateChange;
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 1', 'failed save does not advance');
+assert.equal(nodes.get('milton-register-hcp').value, '24', 'failed save preserves the registration draft');
 
 console.log('Milton navigation: deal boundaries, saved status, edit warning, edit confirmation and draft discard guard passed.');
 

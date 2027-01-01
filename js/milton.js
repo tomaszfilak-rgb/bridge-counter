@@ -238,7 +238,12 @@ function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumbe
     vulnerabilityNode.className = `badge-vul ${VUL_CLASSES[vulnerability]}`;
   }
   if (dealerNode) dealerNode.textContent = dealer;
-  if (boardNode) boardNode.textContent = String(board);
+  if (boardNode) {
+    const boardCount = Number(state.milton.boardsCount);
+    boardNode.textContent = Number.isInteger(boardCount) && boardCount > 0
+      ? t('entry.boardNav', { board, max: boardCount })
+      : t('milton.boardLabel', { board });
+  }
   if (previousButton) previousButton.disabled = board <= 1;
   if (nextButton) nextButton.disabled = board >= nextMiltonBoardNumber();
   if (statusNode) {
@@ -786,7 +791,11 @@ function applyMiltonRegistration(board, data) {
     status.textContent = t(wasSaved ? 'milton.updated' : 'milton.registered', { board });
     status.classList.remove('is-error');
   }
+  if (!wasSaved) currentMiltonBoard = board + 1;
   renderMilton();
+  if (!wasSaved && hasMiltonBoardData(state.milton.boards?.[currentMiltonBoard])) {
+    showMiltonEditSavedWarning(currentMiltonBoard);
+  }
   const hcpInput = el('milton-register-hcp');
   if (hcpInput) hcpInput.focus();
   return true;

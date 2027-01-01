@@ -58,7 +58,10 @@
         <button class="nav-btn" id="milton-board-prev" type="button" aria-label="Poprzednie" data-i18n-aria-label="entry.previous">
           <svg class="icon"><use href="#i-chevron-left"></use></svg>
         </button>
-        <div class="board-number" id="milton-board-number">1</div>
+        <div class="milton-board-number-group">
+          <div class="board-number" id="milton-board-number">Board 1</div>
+          <span class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></span>
+        </div>
         <div class="match-badges">
           <div class="match-badge">
             <span class="badge-label" data-i18n="entry.vulnerable">Po partii</span>
@@ -72,7 +75,6 @@
         <button class="nav-btn" id="milton-board-next" type="button" aria-label="Następne" data-i18n-aria-label="entry.next">
           <svg class="icon"><use href="#i-chevron-right"></use></svg>
         </button>
-        <span class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></span>
       </div>
 
       <section class="milton-card">
