@@ -85,6 +85,7 @@ function setup(initialState) {
     'milton-share-status', 'milton-share-copy', 'milton-share-close',
     'milton-total-count', 'milton-name-ns', 'milton-name-ew', 'milton-imp-ns',
     'milton-imp-ew', 'milton-played-count', 'milton-diff-line', 'milton-ref-body',
+    'milton-vul-ns', 'milton-vul-ew', 'milton-dealer',
     'milton-register-form', 'milton-register-hcp', 'milton-register-level',
     'milton-register-strain', 'milton-register-dbl', 'milton-register-decl',
     'milton-register-result', 'milton-register-result-display', 'milton-register-result-down',
@@ -223,6 +224,15 @@ const initialState = {
 
 const app = setup(initialState);
 const { context } = app;
+function assertMiltonDealInfo(board) {
+  const { vulnerability, dealer } = scoring.getBoardMeta(board);
+  const nsVulnerable = vulnerability === 'NS' || vulnerability === 'both';
+  const ewVulnerable = vulnerability === 'EW' || vulnerability === 'both';
+  assert.equal(nodes.get('milton-vul-ns').className, `badge-vul ${nsVulnerable ? 'vul-ns' : 'vul-none'}`);
+  assert.equal(nodes.get('milton-vul-ew').className, `badge-vul ${ewVulnerable ? 'vul-ew' : 'vul-none'}`);
+  assert.equal(nodes.get('milton-dealer').textContent, dealer);
+}
+assertMiltonDealInfo(1);
 assert.equal(nodes.get('milton-register-result').value, '=', 'trick result defaults to made');
 assert.equal(nodes.get('milton-register-result-display').textContent, '=', 'default result is displayed');
 nodes.get('milton-register-result-down').listeners.click();
@@ -270,8 +280,13 @@ submitDeal(context, { hcp: '41' });
 assert.equal(JSON.stringify(context.state), writesBeforeInvalid, 'invalid HCP must not persist a deal');
 
 submitDeal(context, { level: '4', strain: 'H', dbl: 'X', decl: 'S', result: '=' });
+assertMiltonDealInfo(2);
 submitDeal(context, { level: '2', strain: 'S', dbl: 'XX', decl: 'W', result: '+1' });
-for (let board = 3; board <= 20; board++) submitDeal(context);
+assertMiltonDealInfo(3);
+for (let board = 3; board <= 20; board++) {
+  submitDeal(context);
+  assertMiltonDealInfo(board + 1);
+}
 const registered = context.state.milton.boards;
 let expectedTotalImp = 0;
 for (let board = 1; board <= 20; board++) {

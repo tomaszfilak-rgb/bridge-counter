@@ -51,6 +51,19 @@
       <section class="milton-card">
         <h2 data-i18n="milton.registerTitle">Register next deal</h2>
         <p class="muted" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
+        <div class="milton-deal-info">
+          <div class="match-badge">
+            <span class="badge-label" data-i18n="entry.vulnerable">Po partii</span>
+            <div class="milton-vulnerability-sides">
+              <span class="badge-vul vul-none" id="milton-vul-ns" data-i18n="common.ns">NS</span>
+              <span class="badge-vul vul-none" id="milton-vul-ew" data-i18n="common.ew">EW</span>
+            </div>
+          </div>
+          <div class="match-badge">
+            <span class="badge-label" data-i18n="milton.dealerLabel">Rozdający</span>
+            <span class="dealer-chip" id="milton-dealer">N</span>
+          </div>
+        </div>
         <form id="milton-register-form" class="milton-registration-form" novalidate>
           <div class="milton-registration-grid">
             <label class="field-label" for="milton-register-hcp"><span data-i18n="milton.hcpLabel">NS High Card Points (PC)</span>
