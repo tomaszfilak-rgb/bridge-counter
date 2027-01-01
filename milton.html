@@ -16,6 +16,14 @@
       <rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 8 4)"/>
       <path d="M14.5 9.5c-1.3-1.5-3.4.2-1.5 1.8 1.9-1.6 0-3.3-1.5-1.8Z"/>
     </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5 12 4 4L19 6"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3 2.8 20h18.4L12 3Z"/>
+      <path d="M12 9v5"/>
+      <path d="M12 17.5h.01"/>
+    </symbol>
     <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="m3 10 9-7 9 7"/>
       <path d="M5 9.5V21h14V9.5"/>
@@ -58,10 +66,7 @@
         <button class="nav-btn" id="milton-board-prev" type="button" aria-label="Poprzednie" data-i18n-aria-label="entry.previous">
           <svg class="icon"><use href="#i-chevron-left"></use></svg>
         </button>
-        <div class="milton-board-number-group">
-          <div class="board-number" id="milton-board-number">Board 1</div>
-          <span class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></span>
-        </div>
+        <div class="board-number" id="milton-board-number">Board 1</div>
         <div class="match-badges">
           <div class="match-badge">
             <span class="badge-label" data-i18n="entry.vulnerable">Po partii</span>
@@ -78,8 +83,16 @@
       </div>
 
       <section class="milton-card">
-        <h2 id="milton-register-title" data-i18n="milton.registerTitle">Register next deal</h2>
-        <p class="muted" id="milton-register-desc" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
+        <div class="milton-registration-head">
+          <div class="round-icon is-unsaved" id="milton-board-status-icon" aria-hidden="true">
+            <svg class="icon"><use id="milton-board-status-icon-use" href="#i-cards"></use></svg>
+          </div>
+          <div class="milton-registration-title">
+            <h2 id="milton-register-title" data-i18n="milton.registerTitle">Register next deal</h2>
+            <p class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></p>
+            <p class="muted" id="milton-register-desc" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
+          </div>
+        </div>
         <form id="milton-register-form" class="milton-registration-form" novalidate>
           <div class="milton-registration-grid">
             <label class="field-label" for="milton-register-hcp"><span data-i18n="milton.hcpLabel">NS High Card Points (PC)</span>

@@ -230,9 +230,13 @@ function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumbe
   const previousButton = el('milton-board-prev');
   const nextButton = el('milton-board-next');
   const statusNode = el('milton-board-status');
+  const statusIcon = el('milton-board-status-icon');
+  const statusIconUse = el('milton-board-status-icon-use');
   const entry = state.milton.boards?.[board];
   const saved = hasMiltonBoardData(entry);
   const dirty = isMiltonRegistrationDraftDirty(board);
+  const status = dirty ? 'changes' : saved ? 'saved' : 'unsaved';
+  const statusKey = dirty ? 'milton.dealChangesStatus' : saved ? 'milton.dealSavedStatus' : 'milton.dealUnsavedStatus';
   if (vulnerabilityNode) {
     vulnerabilityNode.textContent = MILTON_VULNERABILITY_LABELS[vulnerability];
     vulnerabilityNode.className = `badge-vul ${VUL_CLASSES[vulnerability]}`;
@@ -247,10 +251,14 @@ function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumbe
   if (previousButton) previousButton.disabled = board <= 1;
   if (nextButton) nextButton.disabled = board >= nextMiltonBoardNumber();
   if (statusNode) {
-    const status = dirty ? 'changes' : saved ? 'saved' : 'unsaved';
-    const key = dirty ? 'milton.dealChangesStatus' : saved ? 'milton.dealSavedStatus' : 'milton.dealUnsavedStatus';
-    statusNode.textContent = t(key);
+    statusNode.textContent = t(statusKey);
     statusNode.className = `milton-board-status ${status === 'changes' ? 'has-unsaved-changes' : `is-${status}`}`;
+  }
+  if (statusIcon) {
+    statusIcon.className = `round-icon is-${status}`;
+  }
+  if (statusIconUse) {
+    statusIconUse.setAttribute('href', status === 'saved' ? '#i-check' : status === 'changes' ? '#i-alert' : '#i-cards');
   }
 }
 

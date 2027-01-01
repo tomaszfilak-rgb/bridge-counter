@@ -1651,32 +1651,55 @@ body {
   line-height: 1.2;
   color: var(--page-ink);
 }
-.milton-page .milton-board-number-group {
+.milton-page .milton-registration-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-width: 0;
+  gap: 12px;
+  margin-bottom: 14px;
 }
-.milton-page .milton-board-status {
-  max-width: 68px;
-  padding: 3px 5px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-}
-.milton-page .milton-board-status.is-saved {
+.milton-page .milton-registration-head .round-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 50%;
   background: var(--page-soft);
   color: var(--page-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -2px 6px rgba(6, 69, 47, 0.12);
+}
+.milton-page .milton-registration-head .round-icon .icon { width: 23px; height: 23px; }
+.milton-page .milton-registration-head .round-icon.is-saved {
+  background: var(--page-soft);
+  color: var(--page-green);
+}
+.milton-page .milton-registration-head .round-icon.is-unsaved,
+.milton-page .milton-registration-head .round-icon.is-changes {
+  background: rgba(155, 43, 43, 0.12);
+  color: #9B2B2B;
+}
+.milton-page .milton-registration-title { min-width: 0; }
+.milton-page .milton-registration-title h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.milton-page .milton-registration-title .muted { margin: 3px 0 0; }
+.milton-page .milton-board-status {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.milton-page .milton-board-status.is-saved {
+  color: var(--page-green);
 }
 .milton-page .milton-board-status.is-unsaved {
-  background: var(--page-soft);
   color: var(--page-muted);
 }
 .milton-page .milton-board-status.has-unsaved-changes {
-  background: var(--page-soft);
-  color: var(--page-deep);
+  color: #9B2B2B;
 }
 .milton-page .muted {
   margin: 0 0 12px;
@@ -1951,6 +1974,10 @@ body {
 }
 @media (max-width: 360px) {
   .milton-page .milton-registration-grid { grid-template-columns: 1fr; }
+  .milton-page .deal-nav { gap: 4px; padding: 9px 6px; }
+  .milton-page .deal-nav .board-number { padding: 8px 4px; }
+  .milton-page .deal-nav .match-badges { gap: 4px; }
+  .milton-page .deal-nav .match-badge { min-width: 48px; padding: 5px 7px; }
 }
 
 /* ==========================================================================
