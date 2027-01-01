@@ -495,156 +495,6 @@ function renderDealsEntryQr(kind = 'results') {
   }
 }
 
-function fmtDealsEntryShareContract(c, boardNumber) {
-  if (!isCompleteContract(c)) return '—';
-  if (c.level === 'PASS') return 'PAS';
-  const strainSymbols = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' };
-  const strainSym = strainSymbols[c.strain] || c.strain;
-  let s = `${c.level}${strainSym}${c.dbl ? c.dbl.toLowerCase() : ''}`;
-  if (c.decl) s += ` ${c.decl}`;
-  let resultStr = c.result !== undefined && c.result !== null ? c.result : '—';
-  if (resultStr !== '—' && resultStr !== '=' && !resultStr.startsWith('+') && !resultStr.startsWith('-')) {
-    resultStr = '+' + resultStr;
-  }
-  s += ` ${resultStr}`;
-  try {
-    const score = contractToScore(c, boardNumber);
-    if (score !== null) {
-      s += ` (${score})`;
-    } else {
-      s += ` (—)`;
-    }
-  } catch (e) {
-    s += ` (—)`;
-  }
-  return s;
-}
-
-function buildDealsEntryShareText() {
-  const d = state.duplicate;
-  const teamA = d.teamA || t('common.teamA');
-  const teamB = d.teamB || t('common.teamB');
-  const boardsCount = Number(d.boardsCount) || 8;
-  // Build table rows for shared text table format with padded column widths
-  // First pass: collect all cell values to determine max widths per column
-  const columnValues = [[], [], [], [], []];  // 5 columns
-  // Header row
-  columnValues[0].push('Rozd');
-  columnValues[1].push('Stol 1');
-  columnValues[2].push('Stol 2');
-  columnValues[3].push('IMP A');
-  columnValues[4].push('Imp B');
-  // Vulnerability short labels
-  const vulShort = { none: '-', NS: 'NS', EW: 'EW', both: 'both' };
-  // Data rows cell values
-  const dataCells = [];
-  let played = 0;
-  let impA = 0;
-  let impB = 0;
-  for (let b = 1; b <= boardsCount; b++) {
-    const bEntry = d.boards && d.boards[b] ? d.boards[b] : { t1: emptyContract(), t2: emptyContract() };
-    const c1 = bEntry.t1;
-    const c2 = bEntry.t2;
-    let rowImpA = '';
-    let rowImpB = '';
-    // Get vulnerability and dealer for this board
-    const boardNum = ((b - 1) % 16) + 1;
-    const vulMap = {
-      1: 'none', 2: 'NS', 3: 'EW', 4: 'both',
-      5: 'NS', 6: 'EW', 7: 'both', 8: 'none',
-      9: 'NS', 10: 'EW', 11: 'both', 12: 'none',
-      13: 'NS', 14: 'EW', 15: 'both', 16: 'none'
-    };
-    const vulnerability = vulMap[boardNum] || 'none';
-    const dealerLetters = ['N', 'E', 'S', 'W'];
-    const dealer = dealerLetters[(boardNum - 1) % 4];
-    const vulShortLabel = vulShort[vulnerability] || '-';
-    const firstCol = `${boardNum} ${vulShortLabel}/${dealer}`;
-    if (isCompleteContract(c1) && isCompleteContract(c2)) {
-      const s1 = contractToScore(c1, b);
-      const s2 = contractToScore(c2, b);
-      if (s1 !== null && s2 !== null) {
-        played++;
-        const imp = impFromDiff(s1 - s2);
-        rowImpA = imp > 0 ? imp : 0;
-        rowImpB = imp < 0 ? -imp : 0;
-        impA += rowImpA;
-        impB += rowImpB;
-      }
-    }
-    const share1 = fmtDealsEntryShareContract(c1, b);
-    const share2 = fmtDealsEntryShareContract(c2, b);
-    // Collect cell values for width calculation
-    columnValues[0].push(firstCol);
-    columnValues[1].push(share1);
-    columnValues[2].push(share2);
-    columnValues[3].push(rowImpA.toString());
-    columnValues[4].push(rowImpB.toString());
-    // Row: board+vul/dealer | contract1 | contract2 | IMP A | IMP B
-    dataCells.push({ firstCol, share1, share2, rowImpA, rowImpB });
-  }
-  // Calculate max width for each column (add 2 chars padding)
-  const colWidths = columnValues.map(col => {
-    let maxLen = 0;
-    for (const val of col) {
-      maxLen = Math.max(maxLen, val.length);
-    }
-    return maxLen + 2;  // add small padding
-  });
-  // Second pass: build padded table rows
-  const tableRows = [];
-  // Header row with padding
-  const headerCells = ['Rozd', 'Stol 1', 'Stol 2', 'IMP A', 'Imp B'];
-  const headerRow = headerCells.map((cell, i) => cell.padEnd(colWidths[i])).join(' | ');
-  tableRows.push(headerRow);
-  // Separator row with padded dashes
-  const separatorRow = colWidths.map(w => '-'.repeat(w)).join(' | ');
-  tableRows.push(separatorRow);
-  // Data rows with padded values
-  for (let i = 0; i < dataCells.length; i++) {
-    const row = dataCells[i];
-    const paddedCells = [
-      row.firstCol.padEnd(colWidths[0]),
-      row.share1.padEnd(colWidths[1]),
-      row.share2.padEnd(colWidths[2]),
-      row.rowImpA.toString().padEnd(colWidths[3]),
-      row.rowImpB.toString().padEnd(colWidths[4])
-    ];
-    tableRows.push(paddedCells.join(' | '));
-  }
-  // Full shared text: triple backticks wrap everything
-  const dLine = d.createdAt ? new Date(d.createdAt) : null;
-  const locale = getLang() === 'en' ? 'en-GB' : 'pl-PL';
-  const lines = [];
-  lines.push('```');
-  lines.push(`ePierniczek — ${teamA} vs ${teamB}`);
-  const dateStr = dLine ? dLine.toLocaleDateString(locale, { weekday: 'long', month: '2-digit', day: '2-digit' }) : t('common.none');
-  lines.push(`Data: ${dateStr}`);
-  lines.push(`${getLang() === 'en' ? 'Game' : 'Gra'}: Duplicate · ${boardsCount} ${t('common.boards')}`);
-  lines.push('');
-  lines.push(getLang() === 'en' ? 'Players:' : 'Zawodnicy:');
-  const p1 = d.players?.t1 || {};
-  const p2 = d.players?.t2 || {};
-  lines.push(`${t('match.table1')} (${teamA} NS / ${teamB} EW): N: ${p1.N || t('common.none')} S: ${p1.S || t('common.none')} E: ${p1.E || t('common.none')} W: ${p1.W || t('common.none')}`);
-  lines.push(`${t('match.table2')} (${teamA} EW / ${teamB} NS): N: ${p2.N || t('common.none')} S: ${p2.S || t('common.none')} E: ${p2.E || t('common.none')} W: ${p2.W || t('common.none')}`);
-  lines.push('');
-  lines.push(getLang() === 'en' ? 'Boards:' : 'Rozdania:');
-  // Add table header and rows (padded widths)
-  lines.push(tableRows[0]);  // header with padded widths
-  // Add data rows (no separate separator row needed - widths handle it)
-  for (let i = 1; i < tableRows.length; i++) {
-    lines.push(tableRows[i]);
-  }
-  // Summary
-  const diff = (impA || 0) - (impB || 0);
-  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
-  const summaryLabel = getLang() === 'en' ? 'Summary' : 'Podsumowanie';
-  const completedLabel = getLang() === 'en' ? 'boards completed' : 'rozdań ukończonych';
-  lines.push(`${summaryLabel}: ${ played }/${ boardsCount } ${ completedLabel }; ${ Math.abs(diff) } IMP dla ${diff >= 0 ? teamA : teamB}; VP: ${vpA.toFixed(1)} / ${ (Number(d.vpScale) || 20) - vpA}`);
-  lines.push('```');
-  return lines.join('\n');
-}
-
 function showDealsEntryShareFallback(text) {
   const ta = document.getElementById('de-share-fallback-text');
   if (ta) ta.value = text;
@@ -666,7 +516,14 @@ async function shareDealsEntryResults() {
     showSaveFeedback(t('match.shareOnlyDuplicate'));
     return;
   }
-  const text = buildDealsEntryShareText();
+  const d = state.duplicate;
+  const text = MatchShare.buildMatchShareText({
+    duplicate: d,
+    summary: calculateMatchSummary(d),
+    rows: MatchResults.computeBoardResults(d).rows,
+    lang: getLang(),
+    t,
+  });
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: t('match.pageTitle'), text });

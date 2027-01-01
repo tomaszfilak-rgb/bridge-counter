@@ -26,7 +26,10 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `js/home.js` | Renderowanie i zdarzenia ekranu startowego (`renderHome`, `bindHomeEvents`, `onJoinApplied`). |
 | `js/new-match.js` | Dwukrokowy kreator meczu, `buildJoinPayload`, `renderQrTo`. |
 | `js/deals-entry.js` | Renderowanie i zdarzenia ekranu wpisu (`initDealsEntry`, `populateForm`, `readEntryFormToState`, `updateScorePreview`). |
-| `js/match-details.js` | Podsumowanie meczu, tabela rozdań, zawodnicy, QR/import (`renderMatchQr`, `applyResultsPayload`, `onJoinApplied`). |
+| `js/match-details.js` | Kontroler ekranu Dane meczu: renderowanie podsumowania, zawodników i tabeli rozdań, QR/import (`renderMatchQr`, `applyResultsPayload`, `onJoinApplied`). |
+| `js/match-results.js` | Czyste reguły danych rozdania (UMD): kompletność kontraktu (`isCompleteContract`) i porównanie stołów (`computeBoardResults` — zapisy, IMP, sumy). Używany przez `js/match-details.js` i `js/match-summary.js`. |
+| `js/match-summary.js` | Podsumowanie całego meczu (UMD): `calculateMatchSummary` sumuje IMP i wylicza VP, korzystając z reguł `js/match-results.js`. |
+| `js/match-share.js` | Składanie tekstu wyników do udostępnienia (UMD): `buildMatchShareText` otrzymuje dane meczu, podsumowanie, wiersze wyników, język i `t`; bez dostępu do DOM i stanu globalnego. Używany przez ekrany Dane meczu i Wpis wyników. |
 | `js/milton.js` | Renderowanie i przeliczanie sesji Milton (`initMilton`, `renderMilton`, `recalcMilton`, `renderMiltonRef`). |
 | `js/qrcode.min.js` | Vendored `qrcode-generator` (UMD: `qrcode(type, 'M')`), generuje SVG. |
 | `js/jsqr.js` | Vendored `jsqr` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
@@ -107,7 +110,7 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 - Wybór PASS/poziomu ukrywa lub pokazuje `#entry-contract-details`; `updateScorePreview(board)` liczy `contractToScore`; `readEntryFormToState()` zapisuje kontrakt z `updatedAt` i `deviceId`; „Zapisz i następne” przechodzi do kolejnego rozdania (bez przejścia poza ostatni).
 
 ### Dane meczu (`match-details.html`, `js/match-details.js`)
-- `renderOverview()` sumuje IMP dla kompletnych rozdań (`contractToScore(t1) - contractToScore(t2)` → `impFromDiff`) i liczy VP przez `vpFromImpDiff`; `renderPlayers()` i `renderBoardStatusTable()` pokazują zawodników i status rozdań.
+- `renderOverview()` sumuje IMP dla kompletnych rozdań (`contractToScore(t1) - contractToScore(t2)` → `impFromDiff`) i liczy VP przez `vpFromImpDiff`; `renderPlayers()` pokazuje zawodników, a `renderBoardStatusTable()` renderuje wiersze i sumy z `MatchResults.computeBoardResults()`.
 - `renderMatchQr('join' | 'results')` generuje QR/kod JSON; wspólny `openScan()` z `js/app.js` obsługuje kamerę (`jsQR`), wklejenie JSON i plik; `applyScanInput()` kieruje do `applyJoinPayload()` lub `applyResultsPayload()` (z `js/match-details.js`).
 - Import wyników nadpisuje wpisy dla `(matchId, boardNo, tableId)` danymi z payloadu, przy innym `matchId` wymaga potwierdzenia.
 
@@ -133,7 +136,7 @@ Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `deco
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; każda ze stron rejestruje `service-worker.js` (w `install` dodawany jest pełny zestaw ASSETS, w `activate` usuwane są stare cache).
 - `service-worker.js` jest network-first: przy braku sieci zwraca wpis z cache albo `./index.html`.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r10`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r44`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
 
 ## 8. Powiązane dokumenty
 

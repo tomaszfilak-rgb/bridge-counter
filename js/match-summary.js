@@ -1,20 +1,13 @@
 (function (root, factory) {
-  const api = factory(typeof module === 'object' && module.exports
-    ? require('../scoring.js')
-    : root);
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  const isNode = typeof module === 'object' && module.exports;
+  const api = factory(
+    isNode ? require('../scoring.js') : root,
+    isNode ? require('./match-results.js') : root.MatchResults
+  );
+  if (isNode) module.exports = api;
   else Object.assign(root, api);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (scoring) {
-  function isCompleteContract(contract) {
-    if (!contract || typeof contract !== 'object') return false;
-    const level = String(contract.level || '');
-    if (!['1', '2', '3', '4', '5', '6', '7', 'PASS'].includes(level)) return false;
-    if (level === 'PASS') return true;
-    if (!['C', 'D', 'H', 'S', 'NT'].includes(String(contract.strain || ''))) return false;
-    if (!['', 'X', 'XX'].includes(String(contract.dbl || ''))) return false;
-    if (!['N', 'E', 'S', 'W'].includes(String(contract.decl || ''))) return false;
-    return ['-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1', '=', '+1', '+2', '+3', '+4', '+5', '+6'].includes(String(contract.result || ''));
-  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (scoring, matchResults) {
+  const { isCompleteContract } = matchResults;
 
   function calculateMatchSummary(matchData) {
     const data = matchData || {};

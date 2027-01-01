@@ -47,6 +47,7 @@ const context = {
 
 vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'js', 'match-results.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'js', 'match-details.js'), 'utf8'),
   context,
 );

@@ -376,8 +376,10 @@ test('real saveState(candidate) writes candidate atomically and preserves backup
 
 test('service worker caches the summary module with bumped cache version', () => {
   const sw = fs.readFileSync('./service-worker.js', 'utf8');
-  assert.ok(sw.includes("'bridge-counter-v2-r42'"), 'cache version must be bumped');
+  assert.ok(sw.includes("'bridge-counter-v2-r44'"), 'cache version must be bumped');
   assert.ok(sw.includes("'./js/match-summary.js'"), 'match summary module must be in ASSETS');
+  assert.ok(sw.includes("'./js/match-results.js'"), 'match results module must be in ASSETS');
+  assert.ok(sw.includes("'./js/match-share.js'"), 'match share module must be in ASSETS');
 });
 
 test('QR import skips incomplete contracts and never overwrites valid local contracts with partial data', () => {
