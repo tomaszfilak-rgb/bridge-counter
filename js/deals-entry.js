@@ -454,13 +454,13 @@ function renderDealsEntryQr(kind = 'results') {
 
   // Render QR SVG
   try {
-    if (typeof qrcode !== 'function') throw new Error('QR');
-    let qr = null;
-    for (let type = 0; type <= 40; type++) {
-      try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
+    const result = QrRender.createQrSvg(jsonStr, typeof qrcode === 'function' ? qrcode : null);
+    if (!result.ok) {
+      if (result.reason === 'unavailable') throw new Error('QR');
+      if (result.reason === 'too-large') throw new Error('QR size');
+      throw new Error(result.message);
     }
-    if (!qr) throw new Error('QR size');
-    visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    visual.innerHTML = result.svg;
     if (statusEl) statusEl.textContent = '';
   } catch (e) {
     visual.innerHTML = `<p class="muted">${esc(t('match.qrError', { error: e.message }))}</p>`;

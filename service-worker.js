@@ -1,4 +1,4 @@
-const CACHE = 'bridge-counter-v2-r45';
+const CACHE = 'bridge-counter-v2-r46';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/match-summary.js',
   './js/match-share.js',
   './js/match-exchange.js',
+  './js/qr-render.js',
   './js/import-results-summary.js',
   './js/milton.js',
   './js/qrcode.min.js',

@@ -31,6 +31,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `js/match-summary.js` | Podsumowanie całego meczu (UMD): `calculateMatchSummary` sumuje IMP i wylicza VP, korzystając z reguł `js/match-results.js`. |
 | `js/match-share.js` | Składanie tekstu wyników do udostępnienia (UMD): `buildMatchShareText` otrzymuje dane meczu, podsumowanie, wiersze wyników, język i `t`; bez dostępu do DOM i stanu globalnego. Używany przez ekrany Dane meczu i Wpis wyników. |
 | `js/match-exchange.js` | Payloady wymiany JSON dla ekranów Dane meczu i Wpis wyników (UMD): `buildJoinPayload`, `buildResultsPayload`, `isValidResultsPayload`; bez dostępu do DOM i stanu globalnego. |
+| `js/qr-render.js` | Wspólne generowanie SVG kodu QR (UMD): `createQrSvg` dobiera typ 0–40 i zwraca SVG lub powód błędu; bez tekstów i DOM. Używany przez kreator meczu, Dane meczu i Wpis wyników. |
 | `js/milton.js` | Renderowanie i przeliczanie sesji Milton (`initMilton`, `renderMilton`, `recalcMilton`, `renderMiltonRef`). |
 | `js/qrcode.min.js` | Vendored `qrcode-generator` (UMD: `qrcode(type, 'M')`), generuje SVG. |
 | `js/jsqr.js` | Vendored `jsqr` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
@@ -137,7 +138,7 @@ Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `deco
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; każda ze stron rejestruje `service-worker.js` (w `install` dodawany jest pełny zestaw ASSETS, w `activate` usuwane są stare cache).
 - `service-worker.js` jest network-first: przy braku sieci zwraca wpis z cache albo `./index.html`.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r45`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r46`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
 
 ## 8. Powiązane dokumenty
 

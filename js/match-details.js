@@ -142,16 +142,15 @@ function renderMatchQr(kind = 'results') {
   textarea.value = jsonStr;
   textarea.style.display = 'block';
 
-  // Generate QR code – use identical pattern to new-match.js
+  // Generate QR code
   try {
-    if (typeof qrcode !== 'function') throw new Error('QR');
-    // choose type number automatically; try a few sizes
-    let qr = null;
-    for (let type = 0; type <= 40; type++) {
-      try { qr = qrcode(type, 'M'); qr.addData(jsonStr); qr.make(); break; } catch (e) { qr = null; }
+    const result = QrRender.createQrSvg(jsonStr, typeof qrcode === 'function' ? qrcode : null);
+    if (!result.ok) {
+      if (result.reason === 'unavailable') throw new Error('QR');
+      if (result.reason === 'too-large') throw new Error('QR size');
+      throw new Error(result.message);
     }
-    if (!qr) throw new Error('QR size');
-    visual.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    visual.innerHTML = result.svg;
     // Clear status on success
     el('md-import-status').textContent = '';
   } catch (e) {
