@@ -24,6 +24,12 @@
     <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="m9 18 6-6-6-6"/>
     </symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m15 18-6-6 6-6"/>
+    </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 18 6-6-6-6"/>
+    </symbol>
     <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M18 16.08c-0.76 0 -1.44 0.3 -1.96 0.77L8.91 12.7c0.05 -0.23 0.09 -0.46 0.09 -0.7s-0.04 -0.47 -0.09 -0.7l7.05 -4.11c0.54 0.5 1.25 0.81 2.04 0.81 1.66 0 3 -1.34 3 -3s-1.34 -3 -3 -3 -3 1.34 -3 3c0 0.24 0.04 0.47 0.09 0.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0 -3 1.34 -3 3s1.34 3 3 3c0.79 0 1.5 -0.31 2.04 -0.81l7.12 4.16c-0.05 0.21 -0.08 0.43 -0.08 0.66 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92 -1.31 2.92 -2.92s-1.31 -2.92 -2.92 -2.92z"/>
     </symbol>
@@ -49,8 +55,8 @@
 
     <main>
       <section class="milton-card">
-        <h2 data-i18n="milton.registerTitle">Register next deal</h2>
-        <p class="muted" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
+        <h2 id="milton-register-title" data-i18n="milton.registerTitle">Register next deal</h2>
+        <p class="muted" id="milton-register-desc" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
         <div class="milton-deal-info">
           <div class="match-badge">
             <span class="badge-label" data-i18n="entry.vulnerable">Po partii</span>
@@ -63,6 +69,19 @@
             <span class="badge-label" data-i18n="milton.dealerLabel">Rozdający</span>
             <span class="dealer-chip" id="milton-dealer">N</span>
           </div>
+          <div class="milton-board-navigation">
+            <button class="nav-btn" id="milton-board-prev" type="button" aria-label="Poprzednie" data-i18n-aria-label="entry.previous">
+              <svg class="icon"><use href="#i-chevron-left"></use></svg>
+            </button>
+            <div class="match-badge">
+              <span class="badge-label" data-i18n="common.board">Rozdanie</span>
+              <span class="milton-deal-number" id="milton-board-number">1</span>
+            </div>
+            <button class="nav-btn" id="milton-board-next" type="button" aria-label="Następne" data-i18n-aria-label="entry.next">
+              <svg class="icon"><use href="#i-chevron-right"></use></svg>
+            </button>
+          </div>
+          <span class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></span>
         </div>
         <form id="milton-register-form" class="milton-registration-form" novalidate>
           <div class="milton-registration-grid">
@@ -126,7 +145,7 @@
           <input type="hidden" id="milton-register-dbl">
           <input type="hidden" id="milton-register-decl">
           <div class="milton-form-actions">
-            <button class="btn btn-primary" type="submit" data-i18n="milton.registerBtn">Register deal</button>
+            <button class="btn btn-primary" id="milton-register-submit" type="submit" data-i18n="milton.registerBtn">Register deal</button>
             <p class="milton-form-status muted" id="milton-register-status" aria-live="polite"></p>
           </div>
         </form>
@@ -234,6 +253,37 @@
           <div class="modal-actions">
             <button id="confirm-reject" class="btn btn-ghost" type="button" data-i18n="milton.confirmReject">Odrzuć</button>
             <button id="confirm-accept" class="btn btn-primary" type="button" data-i18n="milton.confirmAccept">Zaakceptuj</button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="milton-navigation-confirm" class="entry-confirm-dialog">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2 data-i18n="entry.discardTitle">Niezapisane zmiany</h2>
+            <button id="milton-navigation-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno" data-i18n-aria-label="common.close">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="muted" data-i18n="milton.navigationDiscardMessage">Masz niezapisane zmiany w formularzu. Odrzucić je i zmienić rozdanie?</p>
+          </div>
+          <div class="modal-actions">
+            <button id="milton-navigation-cancel" class="btn btn-ghost" type="button" data-i18n="entry.cancel">Anuluj</button>
+            <button id="milton-navigation-discard" class="btn btn-primary" type="button" data-i18n="entry.discardConfirm">Odrzuć zmiany</button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="milton-edit-saved-warning" class="entry-confirm-dialog">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2 data-i18n="milton.editSavedTitle">Rozdanie jest już zapisane</h2>
+            <button id="milton-edit-saved-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno" data-i18n-aria-label="common.close">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="muted" id="milton-edit-saved-message"></p>
+          </div>
+          <div class="modal-actions">
+            <button id="milton-edit-saved-continue" class="btn btn-primary" type="button" data-i18n="milton.editSavedContinue">Edytuj</button>
           </div>
         </div>
       </dialog>
