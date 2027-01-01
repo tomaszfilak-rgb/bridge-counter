@@ -36,6 +36,12 @@
 - **PWA/Offline**: `manifest.json` + `icon.svg` for install; `service-worker.js` caches all pages/JS/CSS/manifest/icon. Network-first with fallback to `./index.html`. Bump `CACHE` constant (`bridge-counter-v2-r10`) when assets change.
 - **QR**: vendored `qrcode.min.js` and `jsqr.js` loaded via `<script>`. Camera requires HTTPS/localhost.
 
+## Architecture
+- Consult `docs/target-architecture.md` when making architectural changes or refactoring.
+- Treat `docs/architecture.md` as the source of truth for the current implementation.
+- Update `docs/architecture.md` in the same PR when architecture, module responsibilities, or dependencies change.
+- Follow the target architecture incrementally. Do not introduce unnecessary abstractions or restructure unrelated code.
+
 ## Testing Approach
 Run tests relevant to the changed area. Expand test coverage for changes with broader or unclear impact; in particular, run the full Node test suite for changes affecting shared scoring, state, payloads, or migrations: `npm run test:node:all`.
 
