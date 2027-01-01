@@ -129,43 +129,13 @@ function renderMatchQr(kind = 'results') {
 
   let payload;
   if (kind === 'join') {
-    payload = {
-      kind: 'join',
-      match: {
-        id: state.matchId,
-        teamA: state.duplicate.teamA,
-        teamB: state.duplicate.teamB,
-        boardsCount: state.duplicate.boardsCount,
-        vpScale: state.duplicate.vpScale
-      }
-    };
+    payload = MatchExchange.buildJoinPayload(state.matchId, state.duplicate);
   } else {
-    // For results QR, need at least some boards entered
-    const boardsCount = Number(state.duplicate.boardsCount) || 8;
-    let hasData = false;
-    for (let b = 1; b <= boardsCount && !hasData; b++) {
-      const entry = state.duplicate.boards?.[b]?.[state.role === 't2' ? 't2' : 't1'];
-      if (isCompleteContract(entry)) hasData = true;
-    }
-    if (!hasData) {
+    payload = MatchExchange.buildResultsPayload(state.matchId, state.duplicate, state.role);
+    if (!payload) {
       el('md-import-status').textContent = t('match.noSavedDeals');
       return;
     }
-
-    const tableId = state.role === 't2' ? 't2' : 't1';
-    const results = [];
-    for (let b = 1; b <= boardsCount; b++) {
-      const entry = state.duplicate.boards?.[b]?.[tableId];
-      if (isCompleteContract(entry)) {
-        results.push({ board: b, contract: entry });
-      }
-    }
-    payload = {
-      kind: 'results',
-      matchId: state.matchId,
-      tableId,
-      results
-    };
   }
 
   const jsonStr = encodePayload(payload);
@@ -348,7 +318,7 @@ function onJoinApplied() {
 }
 
 function applyResultsPayload(payload) {
-  if (!payload.matchId || !payload.tableId || !Array.isArray(payload.results)) throw new Error(t('match.importNoData'));
+  if (!MatchExchange.isValidResultsPayload(payload)) throw new Error(t('match.importNoData'));
   if (payload.matchId !== state.matchId) {
     if (!confirm('ID meczu w kodzie różni się od bieżącego. Zaimportować mimo to?')) return;
   }

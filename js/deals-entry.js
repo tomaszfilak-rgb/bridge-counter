@@ -438,40 +438,14 @@ function renderDealsEntryQr(kind = 'results') {
 
   let payload;
   if (kind === 'join') {
-    payload = {
-      kind: 'join',
-      match: {
-        id: state.matchId,
-        teamA: state.duplicate.teamA,
-        teamB: state.duplicate.teamB,
-        boardsCount: state.duplicate.boardsCount,
-        vpScale: state.duplicate.vpScale
-      }
-    };
+    payload = MatchExchange.buildJoinPayload(state.matchId, state.duplicate);
   } else {
-    // results kind
-    const tableId = state.role === 't2' ? 't2' : 't1';
-    const boardsCount = Number(state.duplicate.boardsCount) || 8;
-    const results = [];
-    for (let b = 1; b <= boardsCount; b++) {
-      const entry = state.duplicate.boards && state.duplicate.boards[b]
-        ? state.duplicate.boards[b][tableId]
-        : null;
-      if (isCompleteContract(entry)) {
-        results.push({ board: b, contract: { ...entry } });
-      }
-    }
-    if (results.length === 0) {
+    payload = MatchExchange.buildResultsPayload(state.matchId, state.duplicate, state.role);
+    if (!payload) {
       if (statusEl) statusEl.textContent = t('match.noSavedDeals');
       textarea.hidden = true;
       return;
     }
-    payload = {
-      kind: 'results',
-      matchId: state.matchId,
-      tableId,
-      results
-    };
   }
 
   const jsonStr = encodePayload(payload);
@@ -752,7 +726,7 @@ function commitFormContract() {
 }
 
 function applyResultsPayload(payload) {
-  if (!payload || !payload.matchId || !payload.tableId || !Array.isArray(payload.results)) {
+  if (!MatchExchange.isValidResultsPayload(payload)) {
     throw new Error(t('match.importNoData'));
   }
   if (payload.matchId !== state.matchId) {

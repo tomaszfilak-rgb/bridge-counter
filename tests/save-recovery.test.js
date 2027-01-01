@@ -120,7 +120,7 @@ function createHarness({ pageScript = null, main = null, backup = null, lang = '
   ctx.global = ctx;
   vm.createContext(ctx);
   const scripts = [fs.readFileSync(path.join(ROOT, 'scoring.js'), 'utf8'), readJs('i18n.js'), readJs('app.js')];
-  if (pageScript === 'match-details.js' || pageScript === 'deals-entry.js') scripts.push(readJs('match-results.js'), readJs('match-summary.js'), readJs('match-share.js'));
+  if (pageScript === 'match-details.js' || pageScript === 'deals-entry.js') scripts.push(readJs('match-results.js'), readJs('match-summary.js'), readJs('match-share.js'), readJs('match-exchange.js'));
   if (pageScript) scripts.push(readJs(pageScript));
   vm.runInContext(scripts.join('\n'), ctx);
   return {
