@@ -147,21 +147,105 @@ function updateMiltonNames() {
 
 function updateMiltonTotals() {
   const m = state.milton;
-  let impNS = 0, impEW = 0, played = 0;
-  const boards = miltonBoardNumbers();
-  for (const b of boards) {
-    const { nsImp, ewImp } = miltonBoardCalc(b);
-    if (nsImp !== null) {
-      impNS += nsImp;
-      impEW += ewImp;
-      played++;
-    }
-  }
+  const { impNS, impEW, played } = getMiltonTotals();
   el('milton-imp-ns').textContent = impNS;
   el('milton-imp-ew').textContent = impEW;
   el('milton-played-count').textContent = played;
   const leader = impNS === 0 ? null : (impNS > 0 ? (m.nsName || t('common.ns')) : (m.ewName || t('common.ew')));
   el('milton-diff-line').textContent = !leader ? t('milton.balanceZero') : t('milton.balance', { leader, diff: Math.abs(impNS) });
+}
+
+function getMiltonTotals() {
+  let impNS = 0, impEW = 0, played = 0;
+  const boards = [];
+  for (const board of miltonBoardNumbers()) {
+    const result = miltonBoardCalc(board);
+    if (result.nsImp === null) continue;
+    impNS += result.nsImp;
+    impEW += result.ewImp;
+    played++;
+    boards.push({ board, ...result });
+  }
+  return { impNS, impEW, played, boards };
+}
+
+function buildMiltonShareText() {
+  const m = state.milton;
+  const totals = getMiltonTotals();
+  const nsName = String(m.nsName ?? '').trim() || t('common.ns');
+  const ewName = String(m.ewName ?? '').trim() || t('common.ew');
+  const signed = (value) => `${value > 0 ? '+' : ''}${value}`;
+  const lines = [
+    'ePierniczek – Milton',
+    '',
+    `NS: ${nsName}`,
+    `EW: ${ewName}`,
+    '',
+    `${t('milton.shareTotal')}: NS ${nsName} ${signed(totals.impNS)} IMP | EW ${ewName} ${signed(totals.impEW)} IMP`,
+  ];
+
+  for (const { board, entry, actual, nsImp, ewImp } of totals.boards) {
+    const declarerSide = entry.decl === 'E' || entry.decl === 'W' ? 'EW' : 'NS';
+    const hcpNs = Number(entry.hcp);
+    const pairHcp = declarerSide === 'NS' ? hcpNs : 40 - hcpNs;
+    const pairImp = declarerSide === 'NS' ? nsImp : ewImp;
+    const boardLine = `#${board} | ${declarerSide} ${pairHcp} ${t('milton.shareHcpUnit')} | ${signed(pairImp)} IMP`;
+    let contractLine = 'PASS 0';
+    if (entry.level !== 'PASS') {
+      const contract = miltonContractText(entry);
+      const declarerScore = entry.decl === 'E' || entry.decl === 'W' ? -actual : actual;
+      contractLine = `${contract} ${entry.decl} ${entry.result} ${signed(declarerScore)}`;
+    }
+    lines.push('', boardLine, contractLine);
+  }
+  return lines.join('\n');
+}
+
+function showMiltonShareFallback(text) {
+  const textarea = el('milton-share-text');
+  const dialog = el('milton-share-dialog');
+  const status = el('milton-share-status');
+  if (textarea) textarea.value = text;
+  if (status) status.textContent = '';
+  if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  else if (dialog) dialog.open = true;
+  if (textarea) selectMiltonShareText(textarea);
+}
+
+function selectMiltonShareText(textarea) {
+  if (typeof textarea.focus === 'function') textarea.focus();
+  if (typeof textarea.setSelectionRange === 'function') textarea.setSelectionRange(0, textarea.value.length);
+  else if (typeof textarea.select === 'function') textarea.select();
+}
+
+async function copyMiltonShareText() {
+  const textarea = el('milton-share-text');
+  const status = el('milton-share-status');
+  if (!textarea) return;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(textarea.value);
+      if (status) status.textContent = t('milton.shareCopied');
+      return;
+    }
+  } catch {
+    // Keep the report available for manual selection when clipboard access is denied.
+  }
+  selectMiltonShareText(textarea);
+  if (status) status.textContent = t('milton.shareCopyFallback');
+}
+
+async function shareMiltonResults() {
+  const text = buildMiltonShareText();
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t('milton.shareDialogTitle'), text });
+      return;
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+    }
+  }
+  showMiltonShareFallback(text);
 }
 
 function recalcMilton() {
@@ -245,6 +329,17 @@ function resetMiltonRegistrationChoices() {
 }
 
 function bindMiltonEvents() {
+  const shareButton = el('milton-share-results');
+  if (shareButton) shareButton.addEventListener('click', shareMiltonResults);
+  const shareCopyButton = el('milton-share-copy');
+  if (shareCopyButton) shareCopyButton.addEventListener('click', copyMiltonShareText);
+  const shareCloseButton = el('milton-share-close');
+  if (shareCloseButton) shareCloseButton.addEventListener('click', () => {
+    const dialog = el('milton-share-dialog');
+    if (dialog && typeof dialog.close === 'function') dialog.close();
+    else if (dialog) dialog.open = false;
+  });
+
   const homeLink = el('home-link');
   if (homeLink) {
     homeLink.addEventListener('click', (e) => {
