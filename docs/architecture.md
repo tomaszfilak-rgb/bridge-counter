@@ -14,20 +14,20 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 
 | Plik | Rola |
 | --- | --- |
-| `index.html` | Ekran startowy (Home): „Kontynuuj”, „Nowy mecz Duplicate”, „Nowa sesja Milton”, „Dołącz do meczu” (dialog skanera QR), przycisk Eksport (placeholder), inline SVG sprite, rejestracja service workera. Ładuje `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/home.js`. |
-| `new-match.html` | Kreator nowego meczu Duplicate (krok 1: drużyny, liczba rozdań, skala VP; krok 2: QR dołączenia dla Stołu 2). Ładuje `js/qrcode.min.js`, `scoring.js`, `js/app.js`, `js/new-match.js`. |
-| `deals-entry.html` | Wpis wyniku pojedynczego rozdania Duplicate: aktywny mecz (założenia, rozdający), nawigacja po rozdaniach, wybór PASS/poziomu/miana/kontry/rozgrywającego/rezultatu, podgląd zapisu NS, „Zapisz i następne”. Ładuje `scoring.js`, `js/app.js`, `js/deals-entry.js`. |
-| `match-details.html` | Dane meczu: podsumowanie IMP/VP, zawodnicy obu stołów, tabela statusu rozdań, generowanie QR dołączenia/wyników, skaner/import QR (kamera, wklejenie JSON, plik). Ładuje `js/qrcode.min.js`, `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/match-details.js`. |
-| `milton.html` | Sesja Milton: ustawienia, tabela rozdań (PC NS, oczekiwany zapis, kontrakt, zapis NS, różnica, IMP NS/EW), tabela referencyjna. Ładuje `scoring.js`, `js/app.js`, `js/milton.js`. |
+| `index.html` | Ekran startowy (Home): „Kontynuuj”, „Nowy mecz Duplicate”, „Nowa sesja Milton”, „Dołącz do meczu” (dialog skanera QR), przycisk Eksport (placeholder), inline SVG sprite, rejestracja service workera. Ładuje `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/i18n.js`, `js/home.js`. |
+| `new-match.html` | Kreator nowego meczu Duplicate (krok 1: drużyny, liczba rozdań, skala VP; krok 2: QR dołączenia dla Stołu 2). Ładuje `js/qrcode.min.js`, `scoring.js`, `js/app.js`, `js/i18n.js`, `js/qr-render.js`, `js/new-match.js`. |
+| `deals-entry.html` | Wpis wyniku pojedynczego rozdania Duplicate: aktywny mecz (założenia, rozdający), nawigacja po rozdaniach, wybór PASS/poziomu/miana/kontry/rozgrywającego/rezultatu, podgląd zapisu NS, „Zapisz i następne”, wymiana QR i udostępnianie wyników. Ładuje `js/qrcode.min.js`, `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/i18n.js`, `js/import-results-summary.js`, `js/match-results.js`, `js/match-summary.js`, `js/match-share.js`, `js/match-exchange.js`, `js/qr-render.js`, `js/deals-entry.js`. |
+| `match-details.html` | Dane meczu: podsumowanie IMP/VP, zawodnicy obu stołów, tabela statusu rozdań, generowanie QR dołączenia/wyników, udostępnianie wyników, skaner/import QR (kamera, wklejenie JSON, plik). Ładuje `js/qrcode.min.js`, `js/jsqr.js`, `scoring.js`, `js/app.js`, `js/i18n.js`, `js/import-results-summary.js`, `js/match-results.js`, `js/match-summary.js`, `js/match-share.js`, `js/match-exchange.js`, `js/qr-render.js`, `js/match-details.js`. |
+| `milton.html` | Sesja Milton: ustawienia, tabela rozdań (PC NS, oczekiwany zapis, kontrakt, zapis NS, różnica, IMP NS/EW), tabela referencyjna. Ładuje `scoring.js`, `js/app.js`, `js/i18n.js`, `js/milton.js`. |
 | `css/style.css` | Style mobile-first i tokeny v2 jako custom properties w `:root` (forest green `#075B3C`, deep green `#06452F`, light green `#E7F0D8`, warm cream `#F8F5E9`, card `#FFFDF6`, tekst `#202522`/`#62645F`); style per-strona (`.home-page`, `.deals-page`, `.milton-page`, `.match-data-page`, `.new-match-page`), style współdzielone (`.card`, `.btn`, `.btn-primary`, `.btn-ghost`, `.input`), karty (wspólna reguła), header, badge’e, dialogi, dekoracja kart. |
 | `scoring.js` | Czyste stałe i funkcje scoringu bez zależności od DOM (`VUL_CYCLE`, `DEALER_CYCLE`, `VUL_LABELS`, `VUL_CLASSES`, `getBoardMeta`, `isVulnerable`, `IMP_TABLE`, `impFromDiff`, `VP_TABLE_20`, `vpFromImpDiff`, `scoreContract`, `contractToScore`, `MILTON_TABLE`, `miltonExpected`); UMD eksportuje do globalu lub `module.exports`. |
 | `js/app.js` | Wspólny stan (`defaultState`, `loadState`, `saveState`, `mergeDeep`, `normalizePlayers`), helpery DOM/formatowania, `ensureBoardEntry`, `ensureMiltonBoardEntry`, `emptyContract`, `startNewMatch`, `startNewMiltonSession`, `activeEntryRole`, `showSaveFeedback` oraz wspólny dialog skanera QR (`openScan`, `startScan`, `tickScan`, `applyScanInput`, `applyJoinPayload`, `bindScanDialogEvents`). Ładowany jako pierwszy skrypt aplikacyjny na każdej stronie. |
 | `js/i18n.js` | Tłumaczenia PL/EN (`I18N`, `t(key, vars)`, `setLang`, `applyTranslations`, `initI18n`); teksty interfejsu w HTML przez atrybuty `data-i18n*` (`data-i18n`, `data-i18n-html`, `data-i18n-placeholder`, `data-i18n-title`, `data-i18n-aria-label`, `data-i18n-value`, `data-i18n-document-title`), w JS przez `t()`. Język zapisywany w `state.ui.lang`. |
 | `js/home.js` | Renderowanie i zdarzenia ekranu startowego (`renderHome`, `bindHomeEvents`, `onJoinApplied`). |
-| `js/new-match.js` | Dwukrokowy kreator meczu, `buildJoinPayload`, `renderQrTo`. |
-| `js/deals-entry.js` | Renderowanie i zdarzenia ekranu wpisu (`initDealsEntry`, `populateForm`, `readEntryFormToState`, `updateScorePreview`). |
-| `js/match-details.js` | Kontroler ekranu Dane meczu: renderowanie podsumowania, zawodników i tabeli rozdań, QR/import (`renderMatchQr`, `applyResultsPayload`, `onJoinApplied`). |
-| `js/match-results.js` | Czyste reguły danych rozdania (UMD): kompletność kontraktu (`isCompleteContract`) i porównanie stołów (`computeBoardResults` — zapisy, IMP, sumy). Używany przez `js/match-details.js` i `js/match-summary.js`. |
+| `js/new-match.js` | Dwukrokowy kreator meczu, lokalny `buildJoinPayload`, `renderQrTo` delegujący SVG do `js/qr-render.js`. |
+| `js/deals-entry.js` | Kontroler ekranu wpisu: renderowanie i zdarzenia (`initDealsEntry`, `populateForm`, `readEntryFormToState`, `updateScorePreview`), QR/import i udostępnianie przez wspólne moduły. |
+| `js/match-details.js` | Kontroler ekranu Dane meczu: renderowanie podsumowania, zawodników i tabeli rozdań, QR/import i udostępnianie (`renderMatchQr`, `applyResultsPayload`, `onJoinApplied`). |
+| `js/match-results.js` | Czyste reguły danych rozdania (UMD): kompletność kontraktu (`isCompleteContract`) i porównanie stołów (`computeBoardResults` — zapisy, IMP, sumy). Używany przez `js/match-details.js`, `js/match-summary.js` i `js/match-exchange.js`. |
 | `js/match-summary.js` | Podsumowanie całego meczu (UMD): `calculateMatchSummary` sumuje IMP i wylicza VP, korzystając z reguł `js/match-results.js`. |
 | `js/match-share.js` | Składanie tekstu wyników do udostępnienia (UMD): `buildMatchShareText` otrzymuje dane meczu, podsumowanie, wiersze wyników, język i `t`; bez dostępu do DOM i stanu globalnego. Używany przez ekrany Dane meczu i Wpis wyników. |
 | `js/match-exchange.js` | Payloady wymiany JSON dla ekranów Dane meczu i Wpis wyników (UMD): `buildJoinPayload`, `buildResultsPayload`, `isValidResultsPayload`; bez dostępu do DOM i stanu globalnego. |
@@ -37,7 +37,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `js/jsqr.js` | Vendored `jsqr` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
 | `manifest.json` | PWA: `start_url: ./index.html`, `display: standalone`, `icon.svg`, `theme_color: #075B3C`, `background_color: #F8F5E9`. |
 | `icon.svg` | Ikona PWA (`any maskable`). |
-| `service-worker.js` | Service worker: `CACHE = 'bridge-counter-v2-r9'`, network-first z dopisaniem do cache i fallbackiem na `./index.html`; buforuje wszystkie strony, `scoring.js`, `css/`, `js/`, `manifest.json`, `icon.svg`. Przy aktywacji usuwa stare cache i przejmuje kontrolę (`clients.claim()`). |
+| `service-worker.js` | Service worker: `CACHE = 'bridge-counter-v2-r46'`, network-first z dopisaniem do cache i fallbackiem na `./index.html`; buforuje wszystkie strony, `scoring.js`, `css/`, `js/`, `manifest.json`, `icon.svg`. Przy aktywacji usuwa stare cache i przejmuje kontrolę (`clients.claim()`). |
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
@@ -79,7 +79,7 @@ Kształt stanu (`defaultState()` w `js/app.js`):
 
 ## 4. Logika scoringu
 
-Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane globalnie przed `js/app.js`; można je testować bez DOM przez `require('./scoring.js')`.
+Reguły scoringu i stałe mieszkają w `scoring.js` i są ładowane globalnie przed `js/app.js`; można je testować bez DOM przez `require('./scoring.js')`. Reguły danych meczu, podsumowanie, tekst udostępnienia, payloady wymiany i renderowanie SVG QR są wydzielone do czystych modułów UMD (`js/match-results.js`, `js/match-summary.js`, `js/match-share.js`, `js/match-exchange.js`, `js/qr-render.js`).
 
 - **Meta rozdania**: `getBoardMeta(board)` z `VUL_CYCLE` i `DEALER_CYCLE` dla 1–16 (cykl się powtarza); `isVulnerable(vulnerability, declarer)`.
 - **Kontrakt → zapis NS**: `contractToScore(c, board)` obsługuje `PASS` → `0`, `=`, `+n`, `-n` oraz zapis bezwzględny 0–13, przekazując do `scoreContract(...)`. `scoreContract` liczy premie za częściówkę/koronę, szlem/szlemik, nadróbki i wpadki (z kontrą/bez, przed/po partii) i zwraca wynik ze znakiem z perspektywy NS.
@@ -104,23 +104,25 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 
 ### Kreator meczu (`new-match.html`, `js/new-match.js`)
 - Krok 1: nazwy drużyn, liczba rozdań (1–16), skala VP (20/30); `wizardMatchId` zachowuje ID meczu między krokami.
-- Krok 2: `buildJoinPayload()` + `renderQrTo()` generuje QR dołączenia dla Stołu 2; `applyNewMatchConfig()` wywołuje `startNewMatch(...)` i przechodzi do `deals-entry.html`.
+- Krok 2: `buildJoinPayload()` + `renderQrTo()` (SVG z `QrRender.createQrSvg`) generuje QR dołączenia dla Stołu 2; `applyNewMatchConfig()` wywołuje `startNewMatch(...)` i przechodzi do `deals-entry.html`.
 
 ### Wpis wyniku (`deals-entry.html`, `js/deals-entry.js`)
 - `initDealsEntry()` sprawdza `state.matchId`; bez aktywnego meczu pokazuje komunikat „Brak aktywnego meczu”.
 - `populateForm(board)` wypełnia założenia/rozdającego z `getBoardMeta(board)`, numery rozdania i aktualny kontrakt wybranego stołu (`activeEntryRole()` → `t2` gdy `role === 't2'`, inaczej `t1`).
 - Wybór PASS/poziomu ukrywa lub pokazuje `#entry-contract-details`; `updateScorePreview(board)` liczy `contractToScore`; `readEntryFormToState()` zapisuje kontrakt z `updatedAt` i `deviceId`; „Zapisz i następne” przechodzi do kolejnego rozdania (bez przejścia poza ostatni).
+- `renderDealsEntryQr()` buduje payload przez `MatchExchange` i SVG przez `QrRender`; `shareDealsEntryResults()` składa tekst przez `MatchShare`, a import wyników waliduje kopertę przez `MatchExchange` i otwiera `js/import-results-summary.js`.
 
 ### Dane meczu (`match-details.html`, `js/match-details.js`)
-- `renderOverview()` sumuje IMP dla kompletnych rozdań (`contractToScore(t1) - contractToScore(t2)` → `impFromDiff`) i liczy VP przez `vpFromImpDiff`; `renderPlayers()` pokazuje zawodników, a `renderBoardStatusTable()` renderuje wiersze i sumy z `MatchResults.computeBoardResults()`.
-- `renderMatchQr('join' | 'results')` generuje QR/kod JSON; wspólny `openScan()` z `js/app.js` obsługuje kamerę (`jsQR`), wklejenie JSON i plik; `applyScanInput()` kieruje do `applyJoinPayload()` lub `applyResultsPayload()` (z `js/match-details.js`).
+- `renderOverview()` korzysta z `calculateMatchSummary()` (IMP i VP dla kompletnych rozdań); `renderPlayers()` pokazuje zawodników, a `renderBoardStatusTable()` renderuje wiersze i sumy z `MatchResults.computeBoardResults()`.
+- `renderMatchQr('join' | 'results')` buduje payload przez `MatchExchange` i generuje SVG przez `QrRender`; wspólny `openScan()` z `js/app.js` obsługuje kamerę (`jsQR`), wklejenie JSON i plik; `applyScanInput()` kieruje do `applyJoinPayload()` lub `applyResultsPayload()` (z `js/match-details.js`), a walidacja koperty wyników używa `MatchExchange`.
+- `shareMatchResults()` składa tekst przez `MatchShare`, korzystając z podsumowania `calculateMatchSummary` i wierszy `MatchResults.computeBoardResults`.
 - Import wyników nadpisuje wpisy dla `(matchId, boardNo, tableId)` danymi z payloadu, przy innym `matchId` wymaga potwierdzenia.
 
 ### Milton (`milton.html`, `js/milton.js`)
 - `renderMilton()` buduje tabelę rozdań i podpina zdarzenia; `recalcMilton()` przelicza komórki i sumy bez przebudowy tbody; `renderMiltonRef()` wypełnia tabelę referencyjną z `MILTON_TABLE`.
 
 ### Ograniczenia obecnej v2 (niezaimplementowane funkcje z v1)
-- **Brak eksportu** tekst/CSV i Web Share API.
+- **Brak eksportu** tekst/CSV; udostępnianie wyników przez Web Share z fallbackiem tekstowym jest dostępne na ekranach Dane meczu i Wpis wyników.
 - **Brak widoku kapitana** i maskowania wyników drugiego stołu; `match-details.html` pokazuje podsumowanie i tabelę statusów rozdań, a rola w stanie pozostaje `t1`/`t2` (wartość `captain` nie jest używana przez UI).
 - **Brak ekranu „Wyniki”** (tabeli „Pierniczek”) oraz przycisku resetu danych.
 
@@ -128,9 +130,9 @@ Wszystkie stałe i funkcje czyste mieszkają w `scoring.js` i są ładowane glob
 
 Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `decodePayload()` = `JSON.parse` fragmentu `{...}` po `trim()`).
 
-- `buildJoinPayload()` (`js/new-match.js`): `{ kind: 'join', match: { id, teamA, teamB, boardsCount, vpScale } }`.
-- `renderMatchQr('results')` (`js/match-details.js`): `{ kind: 'results', matchId, tableId, results: [{ board, contract }, ...] }`.
-- `renderQrTo()` (w `js/new-match.js` i `js/match-details.js`): pętla `qrcode(type, 'M')` dla `type = 0..40`, `createSvgTag({ scalable: true, margin: 2 })`; przy błędzie komunikat i pole tekstowe z JSON-em.
+- `buildJoinPayload()` (`js/new-match.js`) oraz `MatchExchange.buildJoinPayload()` (`js/match-exchange.js`): `{ kind: 'join', match: { id, teamA, teamB, boardsCount, vpScale } }`.
+- `MatchExchange.buildResultsPayload()` (`js/match-exchange.js`), używany przez ekrany Dane meczu i Wpis wyników: `{ kind: 'results', matchId, tableId, results: [{ board, contract }, ...] }`.
+- `QrRender.createQrSvg()` (`js/qr-render.js`) dla `new-match.js`, `match-details.js` i `deals-entry.js`: pętla `qrcode(type, 'M')` dla `type = 0..40`, `createSvgTag({ scalable: true, margin: 2 })`; przy błędzie kontroler ekranu wyświetla komunikat i tekst JSON.
 - `applyJoinPayload()` (`js/app.js`) ustawia `matchId`, `mode='duplicate'`, `role='t2'` i konfigurację z payloadu, czyści `duplicate.boards`/`players`; nie dotyka Milton. Dalej wywołuje hook strony `onJoinApplied()` (odświeżenie danych meczu albo przejście do wpisu rozdań).
 - `startScan()` używa `navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })`, `tickScan()` co klatkę wywołuje `jsQR`; fallbackiem jest wklejenie JSON lub plik przez `handleScanFile()`. Kamera wymaga HTTPS/localhost.
 
