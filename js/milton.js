@@ -118,6 +118,7 @@ function renderMilton() {
   el('milton-ns-name').value = m.nsName;
   el('milton-ew-name').value = m.ewName;
   updateMiltonNames();
+  updateMiltonDealInfo();
 
   const tbody = el('milton-tbody');
   tbody.innerHTML = '';
@@ -139,6 +140,18 @@ function renderMilton() {
     tbody.appendChild(tr);
   }
   updateMiltonTotals();
+}
+
+function updateMiltonDealInfo() {
+  const { vulnerability, dealer } = getBoardMeta(nextMiltonBoardNumber());
+  const nsVulnerable = vulnerability === 'NS' || vulnerability === 'both';
+  const ewVulnerable = vulnerability === 'EW' || vulnerability === 'both';
+  const nsNode = el('milton-vul-ns');
+  const ewNode = el('milton-vul-ew');
+  const dealerNode = el('milton-dealer');
+  if (nsNode) nsNode.className = `badge-vul ${nsVulnerable ? 'vul-ns' : 'vul-none'}`;
+  if (ewNode) ewNode.className = `badge-vul ${ewVulnerable ? 'vul-ew' : 'vul-none'}`;
+  if (dealerNode) dealerNode.textContent = dealer;
 }
 
 function updateMiltonNames() {
