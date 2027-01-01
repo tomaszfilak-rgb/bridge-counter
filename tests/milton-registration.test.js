@@ -29,6 +29,7 @@ function createNode(id = '') {
       },
       contains(name) { return classes.has(name); },
     },
+    select() { this.selected = true; },
     addEventListener(type, handler) { this.listeners[type] = handler; },
     appendChild(child) {
       this.children.push(child);
@@ -80,6 +81,8 @@ function setup(initialState) {
   nodes.clear();
   for (const id of [
     'home-link', 'milton-ns-name', 'milton-ew-name', 'milton-tbody',
+    'milton-share-results', 'milton-share-dialog', 'milton-share-text',
+    'milton-share-status', 'milton-share-copy', 'milton-share-close',
     'milton-total-count', 'milton-name-ns', 'milton-name-ew', 'milton-imp-ns',
     'milton-imp-ew', 'milton-played-count', 'milton-diff-line', 'milton-ref-body',
     'milton-register-form', 'milton-register-hcp', 'milton-register-level',
@@ -343,4 +346,71 @@ nodes.get('confirm-reject').listeners.click();
 assert.equal(nodes.get('milton-register-confirm').open, false, 'PASS reject closes the dialog');
 assert.equal(JSON.stringify(restored.context.state), stateAfterPassSubmit, 'PASS reject does not register the deal');
 
+const share = setup({
+  deviceId: 'share-test',
+  mode: 'milton',
+  ui: { lang: 'en' },
+  milton: {
+    nsName: 'Jan / Anna',
+    ewName: 'Piotr / Maria',
+    boards: {
+      1: { hcp: '22', level: '4', strain: 'S', dbl: '', decl: 'N', result: '=' },
+      2: { hcp: '21', level: '3', strain: 'NT', dbl: '', decl: 'E', result: '-1' },
+      3: { hcp: '24', level: 'PASS', strain: '', dbl: '', decl: '', result: '' },
+      4: { hcp: '23', level: '', strain: '', dbl: '', decl: '', result: '' },
+    },
+  },
+});
+const report = share.context.buildMiltonShareText();
+const boardOne = share.context.miltonBoardCalc(1);
+const boardTwo = share.context.miltonBoardCalc(2);
+const signed = (value) => `${value > 0 ? '+' : ''}${value}`;
+assert.ok(report.includes('NS: Jan / Anna'), 'share report includes the saved NS pair name');
+assert.ok(report.includes('EW: Piotr / Maria'), 'share report includes the saved EW pair name');
+assert.ok(report.includes(`Total: NS Jan / Anna ${signed(boardOne.nsImp + boardTwo.nsImp + share.context.miltonBoardCalc(3).nsImp)} IMP | EW Piotr / Maria ${signed(-(boardOne.nsImp + boardTwo.nsImp + share.context.miltonBoardCalc(3).nsImp))} IMP`), 'totals retain opposite NS/EW perspectives');
+assert.ok(report.includes(`#1 | NS 22 HCP | ${signed(boardOne.nsImp)} IMP\n4♠ N = ${signed(boardOne.actual)}`), 'NS board uses NS HCP, IMP and declarer score');
+assert.ok(report.includes(`#2 | EW 19 HCP | ${signed(boardTwo.ewImp)} IMP\n3NT E -1 ${signed(-boardTwo.actual)}`), 'EW board uses complementary HCP and EW-perspective scores');
+assert.ok(report.includes('#3 | NS 24 HCP |'), 'PASS boards are included with the recorded NS HCP');
+assert.ok(report.includes('\nPASS 0'), 'PASS is rendered with its zero score');
+assert.ok(!report.includes('#4 |'), 'boards without a completed result are not invented in the report');
+assert.ok(report.includes('\n\n#2 |'), 'boards are separated by one empty line');
+nodes.get('milton-share-results').listeners.click();
+assert.equal(nodes.get('milton-share-text').value, report, 'share action places generated report in the copy fallback');
+assert.equal(nodes.get('milton-share-dialog').open, true, 'share action opens fallback when native share is unavailable');
+nodes.get('milton-share-copy').listeners.click();
+assert.equal(nodes.get('milton-share-status').textContent, 'Select the text above and copy it.', 'copy fallback explains manual copy when clipboard is unavailable');
+share.context.state.ui.lang = 'pl';
+const polishReport = share.context.buildMiltonShareText();
+assert.ok(polishReport.includes('Suma: NS Jan / Anna'), 'Polish share report translates the total label');
+assert.ok(polishReport.includes('NS 22 PC'), 'Polish share report localizes HCP units');
+
 console.log('Milton registration: button choices, PASS, X/XX, declarers, 20+ deals, scoring, reload persistence and confirmation popup passed.');
+console.log('Milton share report: localized names and totals, paired HCP/IMP perspective, contract scores, PASS and incomplete boards passed.');
+
+let sharedReport;
+let copiedReport;
+share.context.state.ui.lang = 'en';
+share.context.navigator = {
+  share(payload) {
+    sharedReport = payload;
+    return Promise.resolve();
+  },
+  clipboard: {
+    writeText(text) {
+      copiedReport = text;
+      return Promise.resolve();
+    },
+  },
+};
+Promise.all([
+  share.context.shareMiltonResults(),
+  share.context.copyMiltonShareText(),
+]).then(() => {
+  assert.equal(sharedReport.text, report, 'native sharing receives the generated report');
+  assert.equal(copiedReport, report, 'clipboard receives the generated report');
+  assert.equal(nodes.get('milton-share-status').textContent, 'Text copied.', 'successful clipboard copy is confirmed');
+  console.log('Milton share actions: native share and clipboard copy passed.');
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

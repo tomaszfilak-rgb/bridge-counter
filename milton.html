@@ -150,8 +150,27 @@
             Saldo: 0 IMP
           </div>
 
+          <button class="btn btn-primary" id="milton-share-results" type="button" data-i18n="milton.shareResults">Udostępnij wyniki</button>
+
         </div>
       </section>
+
+      <dialog id="milton-share-dialog" class="entry-confirm-dialog">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2 data-i18n="milton.shareDialogTitle">Udostępnij wyniki</h2>
+            <button id="milton-share-close" class="btn btn-ghost" type="button" aria-label="Zamknij okno" data-i18n-aria-label="common.close">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="muted" data-i18n="milton.shareDialogDesc">Skopiuj tekst i wklej go do WhatsApp.</p>
+            <textarea class="input" id="milton-share-text" rows="12" readonly aria-label="Tekst do udostępnienia" data-i18n-aria-label="milton.shareTextLabel"></textarea>
+            <p class="muted" id="milton-share-status" aria-live="polite"></p>
+          </div>
+          <div class="modal-actions">
+            <button id="milton-share-copy" class="btn btn-primary" type="button" data-i18n="milton.copyResults">Kopiuj tekst</button>
+          </div>
+        </div>
+      </dialog>
 
       <!-- Confirmation dialog for registering a deal -->
       <dialog id="milton-register-confirm" class="entry-confirm-dialog" hidden>
