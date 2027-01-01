@@ -96,3 +96,17 @@ Testy E2E (symulacja 2 urządzeń przez dwa konteksty Playwright; wymaga `.openc
 ```bash
 npm run test:e2e
 ```
+
+Dla zmian pojedynczego obszaru dostępne są skrypty zakresowe:
+
+```bash
+npm run test:node:scoring
+npm run test:node:deals-entry
+npm run test:node:match-details
+npm run test:node:milton
+npm run test:node:qr
+npm run test:node:state
+npm run test:e2e:deals-entry-all-or-nothing
+npm run test:e2e:deals-entry-qr-exchange
+npm run test:e2e:two-devices
+```

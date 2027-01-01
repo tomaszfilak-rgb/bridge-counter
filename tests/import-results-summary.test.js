@@ -335,7 +335,7 @@ test('real saveState(candidate) writes candidate atomically and preserves backup
 
 test('service worker caches the summary module with bumped cache version', () => {
   const sw = fs.readFileSync('./service-worker.js', 'utf8');
-  assert.ok(sw.includes("'bridge-counter-v2-r31'"), 'cache version must be bumped');
+  assert.ok(sw.includes("'bridge-counter-v2-r32'"), 'cache version must be bumped');
   assert.ok(sw.includes("'./js/import-results-summary.js'"), 'summary module must be in ASSETS');
 });
 

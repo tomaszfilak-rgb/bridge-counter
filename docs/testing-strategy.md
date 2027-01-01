@@ -5,6 +5,22 @@
 **Checks:** (1) `node --check <changed>.js` for each changed JS. (2) Node tests: `node tests/<name>.test.js` or all `for f in tests/*.test.js; do node "$f"; done`. (3) Browser/PWA smoke only when explicitly enabled.
 **Existing tests:** `scoring.test.js`, `deals-entry-stepper.test.js`, `match-results-renderer.test.js`, `milton-registration.test.js`.
 
+**Skrypty npm według obszaru:**
+
+| Zmieniony obszar | Uruchom |
+|---|---|
+| Scoring | `npm run test:node:scoring` |
+| Deals Entry | `npm run test:node:deals-entry` |
+| Match Data / import / QR | `npm run test:node:match-details` |
+| Milton | `npm run test:node:milton` |
+| QR protocol | `npm run test:node:qr` |
+| Stan / migracja / localStorage | `npm run test:node:state` |
+| Zmiana współdzielona lub niejasny zakres | `npm run test:node:all` |
+| E2E Deals Entry, all-or-nothing | `npm run test:e2e:deals-entry-all-or-nothing` |
+| E2E Deals Entry, QR | `npm run test:e2e:deals-entry-qr-exchange` |
+| E2E symulacja dwóch urządzeń | `npm run test:e2e:two-devices` |
+| Wszystkie E2E | `npm run test:e2e` |
+
 | Change | Run |
 |---|---|
 | Docs-only | Nothing |
