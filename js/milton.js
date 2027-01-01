@@ -13,6 +13,7 @@ const MILTON_RESULT_STEPS = [
   '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
   '=', '+1', '+2', '+3', '+4', '+5', '+6',
 ];
+let currentMiltonBoard = null;
 
 /* ---------- Initialisation ---------- */
 function initMilton() {
@@ -25,6 +26,7 @@ function initMilton() {
   });
   if (!ok) return;
 
+  currentMiltonBoard = nextMiltonBoardNumber();
   bindMiltonEvents();
   renderMilton();
   renderMiltonRef();
@@ -107,18 +109,95 @@ function hasMiltonBoardData(entry) {
     .some((field) => entry[field] !== '' && entry[field] !== null && entry[field] !== undefined);
 }
 
+function miltonRegistrationValues(entry = {}) {
+  const level = String(entry.level || '');
+  return {
+    hcp: String(entry.hcp ?? ''),
+    level,
+    strain: level === 'PASS' ? '' : String(entry.strain || ''),
+    dbl: level === 'PASS' ? '' : String(entry.dbl || ''),
+    decl: level === 'PASS' ? '' : String(entry.decl || ''),
+    result: level === 'PASS' ? '=' : String(entry.result || '='),
+  };
+}
+
+function isMiltonRegistrationDraftDirty(board) {
+  const formValues = miltonRegistrationValues({
+    hcp: el('milton-register-hcp')?.value || '',
+    level: el('milton-register-level')?.value || '',
+    strain: el('milton-register-strain')?.value || '',
+    dbl: el('milton-register-dbl')?.value || '',
+    decl: el('milton-register-decl')?.value || '',
+    result: el('milton-register-result')?.value || '=',
+  });
+  const savedValues = miltonRegistrationValues(state.milton.boards?.[board] || {});
+  return JSON.stringify(formValues) !== JSON.stringify(savedValues);
+}
+
 function nextMiltonBoardNumber() {
   const boards = miltonBoardNumbers();
   return boards.length ? boards[boards.length - 1] + 1 : 1;
 }
 
+function requestMiltonBoardNavigation(direction) {
+  const current = currentMiltonBoard || nextMiltonBoardNumber();
+  const target = Math.max(1, Math.min(nextMiltonBoardNumber(), current + direction));
+  if (target === current) return;
+
+  const navigate = () => {
+    currentMiltonBoard = target;
+    const status = el('milton-register-status');
+    if (status) {
+      status.textContent = '';
+      status.classList.remove('is-error');
+    }
+    updateMiltonRegistrationForm(target);
+    if (hasMiltonBoardData(state.milton.boards?.[target])) {
+      showMiltonEditSavedWarning(target);
+    }
+  };
+
+  if (isMiltonRegistrationDraftDirty(current)) showMiltonNavigationConfirm(navigate);
+  else navigate();
+}
+
+let pendingMiltonNavigation = null;
+
+function showMiltonNavigationConfirm(action) {
+  pendingMiltonNavigation = action;
+  const dialog = el('milton-navigation-confirm');
+  if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  else if (dialog) dialog.open = true;
+}
+
+function resolveMiltonNavigation(discard) {
+  const dialog = el('milton-navigation-confirm');
+  const action = discard ? pendingMiltonNavigation : null;
+  pendingMiltonNavigation = null;
+  if (dialog && typeof dialog.close === 'function') dialog.close();
+  else if (dialog) dialog.open = false;
+  if (action) action();
+}
+
+function showMiltonEditSavedWarning(board) {
+  const dialog = el('milton-edit-saved-warning');
+  const message = el('milton-edit-saved-message');
+  if (message) message.textContent = t('milton.editSavedMessage', { board });
+  if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  else if (dialog) dialog.open = true;
+}
+
 /* ---------- Board table ---------- */
 function renderMilton() {
   const m = state.milton;
+  const maxBoard = nextMiltonBoardNumber();
+  if (!Number.isInteger(currentMiltonBoard) || currentMiltonBoard < 1 || currentMiltonBoard > maxBoard) {
+    currentMiltonBoard = maxBoard;
+  }
   el('milton-ns-name').value = m.nsName;
   el('milton-ew-name').value = m.ewName;
   updateMiltonNames();
-  updateMiltonDealInfo();
+  updateMiltonRegistrationForm(currentMiltonBoard);
 
   const tbody = el('milton-tbody');
   tbody.innerHTML = '';
@@ -142,16 +221,54 @@ function renderMilton() {
   updateMiltonTotals();
 }
 
-function updateMiltonDealInfo() {
-  const { vulnerability, dealer } = getBoardMeta(nextMiltonBoardNumber());
+function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumber()) {
+  const { vulnerability, dealer } = getBoardMeta(board);
   const nsVulnerable = vulnerability === 'NS' || vulnerability === 'both';
   const ewVulnerable = vulnerability === 'EW' || vulnerability === 'both';
   const nsNode = el('milton-vul-ns');
   const ewNode = el('milton-vul-ew');
   const dealerNode = el('milton-dealer');
+  const boardNode = el('milton-board-number');
+  const previousButton = el('milton-board-prev');
+  const nextButton = el('milton-board-next');
+  const statusNode = el('milton-board-status');
+  const entry = state.milton.boards?.[board];
+  const saved = hasMiltonBoardData(entry);
+  const dirty = isMiltonRegistrationDraftDirty(board);
   if (nsNode) nsNode.className = `badge-vul ${nsVulnerable ? 'vul-ns' : 'vul-none'}`;
   if (ewNode) ewNode.className = `badge-vul ${ewVulnerable ? 'vul-ew' : 'vul-none'}`;
   if (dealerNode) dealerNode.textContent = dealer;
+  if (boardNode) boardNode.textContent = String(board);
+  if (previousButton) previousButton.disabled = board <= 1;
+  if (nextButton) nextButton.disabled = board >= nextMiltonBoardNumber();
+  if (statusNode) {
+    const status = dirty ? 'changes' : saved ? 'saved' : 'unsaved';
+    const key = dirty ? 'milton.dealChangesStatus' : saved ? 'milton.dealSavedStatus' : 'milton.dealUnsavedStatus';
+    statusNode.textContent = t(key);
+    statusNode.className = `milton-board-status ${status === 'changes' ? 'has-unsaved-changes' : `is-${status}`}`;
+  }
+}
+
+function updateMiltonRegistrationForm(board) {
+  const entry = state.milton.boards?.[board] || {};
+  const hcpInput = el('milton-register-hcp');
+  if (hcpInput) hcpInput.value = entry.hcp ?? '';
+  setMiltonRegistrationChoice('milton-register-level-group', String(entry.level || ''));
+  setMiltonRegistrationChoice('milton-register-strain-group', String(entry.strain || ''));
+  setMiltonRegistrationChoice('milton-register-dbl-group', String(entry.dbl || ''));
+  setMiltonRegistrationChoice('milton-register-decl-group', String(entry.decl || ''));
+  const details = el('milton-register-contract-details');
+  if (details) details.hidden = !entry.level || entry.level === 'PASS';
+  updateMiltonRegistrationResult(entry.result || '=');
+
+  const saved = hasMiltonBoardData(entry);
+  const title = el('milton-register-title');
+  const description = el('milton-register-desc');
+  const submitButton = el('milton-register-submit');
+  if (title) title.textContent = t(saved ? 'milton.editTitle' : 'milton.registerTitle');
+  if (description) description.textContent = t(saved ? 'milton.editDesc' : 'milton.registerDesc');
+  if (submitButton) submitButton.textContent = t(saved ? 'milton.updateBtn' : 'milton.registerBtn');
+  updateMiltonDealInfo(board);
 }
 
 function updateMiltonNames() {
@@ -273,6 +390,7 @@ function recalcMilton() {
     if (ewCell) ewCell.innerHTML = miltonImpPill(ewImp);
   }
   updateMiltonTotals();
+  updateMiltonDealInfo();
 }
 
 function setMiltonCell(id, text, cls) {
@@ -325,6 +443,7 @@ function changeMiltonRegistrationResult(step) {
     (currentIndex < 0 ? MILTON_RESULT_STEPS.indexOf('=') : currentIndex) + step,
   ));
   updateMiltonRegistrationResult(MILTON_RESULT_STEPS[index]);
+  updateMiltonDealInfo();
 }
 
 function resetMiltonRegistrationChoices() {
@@ -342,6 +461,32 @@ function resetMiltonRegistrationChoices() {
 }
 
 function bindMiltonEvents() {
+  const previousBoard = el('milton-board-prev');
+  if (previousBoard) previousBoard.addEventListener('click', () => requestMiltonBoardNavigation(-1));
+  const nextBoard = el('milton-board-next');
+  if (nextBoard) nextBoard.addEventListener('click', () => requestMiltonBoardNavigation(1));
+
+  const navigationDialog = el('milton-navigation-confirm');
+  if (el('milton-navigation-discard')) {
+    el('milton-navigation-discard').addEventListener('click', () => resolveMiltonNavigation(true));
+  }
+  if (el('milton-navigation-cancel')) {
+    el('milton-navigation-cancel').addEventListener('click', () => resolveMiltonNavigation(false));
+  }
+  if (el('milton-navigation-close')) {
+    el('milton-navigation-close').addEventListener('click', () => resolveMiltonNavigation(false));
+  }
+  if (navigationDialog) navigationDialog.addEventListener('close', () => { pendingMiltonNavigation = null; });
+
+  const savedWarningDialog = el('milton-edit-saved-warning');
+  for (const id of ['milton-edit-saved-close', 'milton-edit-saved-continue']) {
+    const button = el(id);
+    if (button) button.addEventListener('click', () => {
+      if (savedWarningDialog && typeof savedWarningDialog.close === 'function') savedWarningDialog.close();
+      else if (savedWarningDialog) savedWarningDialog.open = false;
+    });
+  }
+
   const shareButton = el('milton-share-results');
   if (shareButton) shareButton.addEventListener('click', shareMiltonResults);
   const shareCopyButton = el('milton-share-copy');
@@ -379,6 +524,8 @@ function bindMiltonEvents() {
   if (resultDownButton) resultDownButton.addEventListener('click', () => changeMiltonRegistrationResult(-1));
   const resultUpButton = el('milton-register-result-up');
   if (resultUpButton) resultUpButton.addEventListener('click', () => changeMiltonRegistrationResult(1));
+  const hcpInput = el('milton-register-hcp');
+  if (hcpInput) hcpInput.addEventListener('input', () => updateMiltonDealInfo());
 
   for (const groupId of [
     'milton-register-level-group',
@@ -393,7 +540,10 @@ function bindMiltonEvents() {
         const value = button.dataset.value;
         setMiltonRegistrationChoice(groupId, value);
 
-        if (groupId !== 'milton-register-level-group') return;
+        if (groupId !== 'milton-register-level-group') {
+          updateMiltonDealInfo();
+          return;
+        }
         const details = el('milton-register-contract-details');
         if (details) details.hidden = value === 'PASS' || value === '';
         if (value === 'PASS') {
@@ -402,6 +552,7 @@ function bindMiltonEvents() {
           setMiltonRegistrationChoice('milton-register-decl-group', null);
           updateMiltonRegistrationResult('=');
         }
+        updateMiltonDealInfo();
       });
     });
   }
@@ -431,9 +582,13 @@ function bindMiltonEvents() {
     if (!t.matches('input[data-field="hcp"]')) return;
     const board = Number(t.dataset.board);
     const value = t.value;
+    const formWasDirty = board === currentMiltonBoard && isMiltonRegistrationDraftDirty(board);
     if (applyStateChange((candidate) => {
       ensureMiltonBoardEntry(board, candidate).hcp = value;
-    })) recalcMilton();
+    })) {
+      if (board === currentMiltonBoard && !formWasDirty) updateMiltonRegistrationForm(board);
+      recalcMilton();
+    }
   });
 
   tbody.addEventListener('change', (e) => {
@@ -442,13 +597,17 @@ function bindMiltonEvents() {
     const board = Number(t.dataset.board);
     const field = t.dataset.field;
     const value = t.value;
+    const formWasDirty = board === currentMiltonBoard && isMiltonRegistrationDraftDirty(board);
     const now = new Date().toISOString();
     if (applyStateChange((candidate) => {
       const entry = ensureMiltonBoardEntry(board, candidate);
       entry[field] = value;
       entry.updatedAt = now;
       entry.deviceId = candidate.deviceId;
-    })) recalcMilton();
+    })) {
+      if (board === currentMiltonBoard && !formWasDirty) updateMiltonRegistrationForm(board);
+      recalcMilton();
+    }
   });
 }
 
@@ -458,7 +617,7 @@ let pendingMiltonRegistration = null;
 function registerMiltonDeal(form) {
   const data = validateMiltonRegistrationInputs();
   if (!data) return false;
-  pendingMiltonRegistration = data;
+  pendingMiltonRegistration = { board: currentMiltonBoard, data };
   showMiltonRegisterConfirm();
 }
 
@@ -523,8 +682,7 @@ function miltonContractDetail(data) {
   return `${declText} · ${trickSummary}`;
 }
 
-function miltonPendingComparison(data) {
-  const board = nextMiltonBoardNumber();
+function miltonPendingComparison(data, board) {
   const meta = getBoardMeta(board);
   const nsVul = meta.vulnerability === 'NS' || meta.vulnerability === 'both';
   const ewVul = meta.vulnerability === 'EW' || meta.vulnerability === 'both';
@@ -553,8 +711,14 @@ function miltonImpText(value) {
 }
 
 function showMiltonRegisterConfirm() {
-  const data = pendingMiltonRegistration;
-  if (!data) return;
+  const pending = pendingMiltonRegistration;
+  if (!pending) return;
+  const { board, data } = pending;
+  const message = el('confirm-message');
+  if (message) {
+    const saved = hasMiltonBoardData(state.milton.boards?.[board]);
+    message.textContent = t(saved ? 'milton.updateConfirmMessage' : 'milton.confirmMessage', { board });
+  }
   const contractMain = el('confirm-contract-main');
   const contractDetail = el('confirm-contract-detail');
   const scoreValue = el('confirm-score-value');
@@ -564,7 +728,7 @@ function showMiltonRegisterConfirm() {
   const ewImpValue = el('confirm-ewimp-value');
   if (contractMain) contractMain.textContent = miltonContractText(data);
   if (contractDetail) contractDetail.textContent = miltonContractDetail(data);
-  const comparison = miltonPendingComparison(data);
+  const comparison = miltonPendingComparison(data, board);
   if (scoreValue) {
     scoreValue.textContent = (comparison.actual === null || comparison.actual === undefined)
       ? t('common.none')
@@ -587,12 +751,12 @@ function showMiltonRegisterConfirm() {
 
 /* ---------- Confirmation dialog actions ---------- */
 function acceptMiltonRegisterConfirm() {
-  const data = pendingMiltonRegistration;
-  if (!data) return;
+  const pending = pendingMiltonRegistration;
+  if (!pending) return;
   pendingMiltonRegistration = null;
   const dlg = el('milton-register-confirm');
   if (dlg) dlg.close();
-  applyMiltonRegistration(data);
+  applyMiltonRegistration(pending.board, pending.data);
 }
 
 function rejectMiltonRegisterConfirm() {
@@ -600,8 +764,8 @@ function rejectMiltonRegisterConfirm() {
   if (dlg) dlg.close();
 }
 
-function applyMiltonRegistration(data) {
-  const board = nextMiltonBoardNumber();
+function applyMiltonRegistration(board, data) {
+  const wasSaved = hasMiltonBoardData(state.milton.boards?.[board]);
   const entryData = {
     hcp: data.hcp,
     level: data.level,
@@ -617,12 +781,9 @@ function applyMiltonRegistration(data) {
     candidate.milton.boards[board] = { ...(candidate.milton.boards[board] || {}), ...entryData };
   });
   if (!ok) return false;
-  const form = el('milton-register-form');
-  if (form) form.reset();
-  resetMiltonRegistrationChoices();
   const status = el('milton-register-status');
   if (status) {
-    status.textContent = t('milton.registered', { board });
+    status.textContent = t(wasSaved ? 'milton.updated' : 'milton.registered', { board });
     status.classList.remove('is-error');
   }
   renderMilton();

@@ -1642,8 +1642,52 @@ body {
 }
 .milton-page .milton-deal-info {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
+}
+.milton-page .milton-board-navigation {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.milton-page .milton-board-navigation .nav-btn {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--page-soft);
+  color: var(--page-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.milton-page .milton-board-navigation .nav-btn .icon { width: 20px; height: 20px; }
+.milton-page .milton-board-navigation .nav-btn:hover:not(:disabled) { background: #D8E7C2; }
+.milton-page .milton-board-navigation .nav-btn:disabled { opacity: 0.45; cursor: default; }
+.milton-page .milton-board-status {
+  padding: 5px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.milton-page .milton-board-status.is-saved {
+  background: var(--page-soft);
+  color: var(--page-deep);
+}
+.milton-page .milton-board-status.is-unsaved {
+  background: var(--page-soft);
+  color: var(--page-muted);
+}
+.milton-page .milton-board-status.has-unsaved-changes {
+  background: var(--page-soft);
+  color: var(--page-deep);
 }
 .milton-page .milton-deal-info .match-badge {
   min-width: 62px;
@@ -1672,6 +1716,12 @@ body {
   margin: 0;
   color: var(--page-deep);
   font-size: 16px;
+  line-height: 1.15;
+}
+.milton-page .milton-deal-info .milton-deal-number {
+  color: var(--page-deep);
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.15;
 }
 .milton-page .muted {
