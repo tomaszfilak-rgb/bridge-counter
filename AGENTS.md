@@ -37,24 +37,9 @@
 - **QR**: vendored `qrcode.min.js` and `jsqr.js` loaded via `<script>`. Camera requires HTTPS/localhost.
 
 ## Testing Approach
-Run only relevant checks per `docs/testing-strategy.md`:
-1. `node --check <changed-file.js>` for each changed JS file.
-2. Node tests: `node tests/<name>.test.js` or run all four: `scoring.test.js`, `deals-entry-stepper.test.js`, `match-results-renderer.test.js`, `milton-registration.test.js`.
-3. Browser/PWA smoke test only if `.opencode/local-environment.md` explicitly enables it (missing = Node-only).
+Uruchamiaj testy odpowiednie do zmienionego obszaru. Przy zmianach o szerszym lub niejasnym wpływie rozszerz zakres testów; szczególnie przy wspólnym scoringu, stanie, payloadzie lub migracji uruchom pełny zestaw Node: `npm run test:node:all`.
 
-**Change-based guidance — tests run only if scoring.js was updated**:
-- Docs-only: nothing.
-- HTML/CSS-only: no JS tests; optional mobile smoke if browser available.
-- `scoring.js`: `node --check` + `scoring.test.js` (+ all 4 Node tests if shared impact).
-- `js/app.js` / state/storage/migration: `node --check` only if scoring.js was also changed; otherwise skip.
-- `js/deals-entry.js`: `node --check` + `deals-entry-stepper.test.js` only if scoring.js was changed.
-- `js/match-details.js` / import/QR: `node --check` + `match-results-renderer.test.js` only if scoring.js was changed.
-- `js/milton.js`: `node --check` + `milton-registration.test.js` only if scoring.js was changed.
-- `js/home.js` / `js/new-match.js`: `node --check` on changed file(s); run all 4 only if scoring.js touched.
-- `service-worker.js` / manifest/PWA: check SW; verify cache assets; bump `CACHE` on asset changes.
-- Camera/file/real DOM: Node-test parsing/logic only; real browser smoke only if enabled.
-
-**Rule**: run Node tests only when scoring.js was updated; otherwise only syntax check (`node --check`) on the changed file(s).
+Sprawdzaj szczegółową strategię i mapowanie zmienionych obszarów do skryptów testowych w `docs/testing-strategy.md`. Nie uruchamiaj testów dla zmian dokumentacji, jeśli nie ma związanych zmian wykonywalnego kodu.
 
 ## Key Instructions for Agents
 1. Do exactly what the user asks; keep changes small and focused.
