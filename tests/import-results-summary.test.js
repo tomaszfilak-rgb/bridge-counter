@@ -100,6 +100,14 @@ const valStart = appSrc.indexOf('const VALID_LEVELS');
 const valEnd = appSrc.indexOf('/* ---------- Current board helpers');
 vm.runInThisContext(appSrc.slice(valStart, valEnd) + '\nglobal.isCompleteContract = isCompleteContract;');
 
+// Real state transaction helpers from app.js, wired to the mocked saveState below
+const reportStart = appSrc.indexOf('function reportSaveError');
+const saveStart = appSrc.indexOf('function saveState(candidate)');
+const applyStart = appSrc.indexOf('function applyStateChange(updater)');
+const stateInitStart = appSrc.indexOf('let state = loadState();');
+vm.runInThisContext(appSrc.slice(reportStart, saveStart) + '\n' + appSrc.slice(applyStart, stateInitStart), { filename: 'js/app.js' });
+assert.strictEqual(typeof global.applyStateChange, 'function', 'real applyStateChange() must be loaded');
+
 vm.runInThisContext(fs.readFileSync('./js/import-results-summary.js', 'utf8'), { filename: 'js/import-results-summary.js' });
 
 const samplePayload = () => ({
@@ -190,6 +198,7 @@ test('deals grid shows board numbers with agreed symbols and statuses (no result
 
 test('save imports new results, overwrites conflicts, keeps identical and missing boards unchanged', () => {
   const originalSnapshot = JSON.stringify(global.state);
+  const previousStateRef = global.state;
   const initialBoard1 = JSON.stringify(global.state.duplicate.boards[1]);
   showImportResultsSummary(samplePayload());
   assert.strictEqual(JSON.stringify(global.state), originalSnapshot, 'preview must not touch global state');
@@ -199,6 +208,7 @@ test('save imports new results, overwrites conflicts, keeps identical and missin
   assert.strictEqual(savedStateCount, 1, 'saveState must be called once (one atomic operation)');
   assert.strictEqual(stateDuringSave, originalSnapshot, 'global state must remain untouched during save attempt');
   assert.notStrictEqual(candidateDuringSave, originalSnapshot, 'full candidate copy must be passed to saveState');
+  assert.notStrictEqual(global.state, previousStateRef, 'committed state must be the saved candidate');
   assert.strictEqual(renderedOverview, 1);
   assert.strictEqual(renderedBoardStatusTable, 1);
   assert.strictEqual(elements['import-results-summary'].hidden, true, 'modal must close after success');
@@ -228,10 +238,12 @@ test('save imports new results, overwrites conflicts, keeps identical and missin
 test('saveState() returning false preserves state, keeps modal open and shows no success', () => {
   saveStateResult = false;
   const originalSnapshot = JSON.stringify(global.state);
+  const previousStateRef = global.state;
   showImportResultsSummary(samplePayload());
   handleSavePackage();
 
   assert.strictEqual(savedStateCount, 1, 'saveState must be called');
+  assert.strictEqual(global.state, previousStateRef, 'previous in-memory state object must be restored');
   assert.strictEqual(JSON.stringify(global.state), originalSnapshot, 'global state must be immutable on save error');
   assert.strictEqual(stateDuringSave, originalSnapshot, 'global state must stay untouched even during failing save');
   assert.notStrictEqual(candidateDuringSave, originalSnapshot, 'candidate state was passed to saveState');
@@ -259,6 +271,35 @@ test('saveState() throwing preserves state and shows error feedback', () => {
     candidateDuringSave = candidate ? JSON.stringify(candidate) : null;
     return saveStateResult;
   };
+});
+
+test('exception while preparing the candidate rolls back via applyStateChange and preserves recovery', () => {
+  const originalSnapshot = JSON.stringify(global.state);
+  const previousStateRef = global.state;
+  const originalIsComplete = global.isCompleteContract;
+  global.isCompleteContract = () => { throw new Error('boom'); };
+  try {
+    showImportResultsSummary(samplePayload());
+    handleSavePackage();
+
+    assert.strictEqual(savedStateCount, 0, 'saveState must not be called when the updater throws');
+    assert.strictEqual(global.state, previousStateRef, 'previous in-memory state object must be restored');
+    assert.strictEqual(JSON.stringify(global.state), originalSnapshot, 'global state must remain unchanged');
+    assert.strictEqual(elements['import-results-summary'].hidden, false, 'modal must stay open');
+    assert.strictEqual(elements['import-results-summary'].open, true, 'modal must be open (open=true)');
+    assert.strictEqual(elements['import-save-package'].disabled, false, 'save button must be re-enabled');
+    assert.ok(feedbackMessages.includes(global.t('save.error.generic', { message: 'boom' })), 'error feedback must be shown');
+  } finally {
+    global.isCompleteContract = originalIsComplete;
+  }
+
+  // Recovery: the same modal can be saved again after the failure
+  handleSavePackage();
+  assert.strictEqual(savedStateCount, 1, 'retry must call saveState exactly once');
+  assert.strictEqual(elements['import-results-summary'].hidden, true, 'modal must close after successful retry');
+  assert.strictEqual(elements['import-results-summary'].open, false, 'modal must be closed after successful retry');
+  assert.ok(feedbackMessages.includes(global.t('match.importSuccess', { table: '2' })), 'success feedback must be shown after retry');
+  assert.strictEqual(global.state.duplicate.boards[2].t2.level, '4', 'conflict must be overwritten after retry');
 });
 
 test('double click on save calls saveState() only once', () => {
@@ -335,7 +376,7 @@ test('real saveState(candidate) writes candidate atomically and preserves backup
 
 test('service worker caches the summary module with bumped cache version', () => {
   const sw = fs.readFileSync('./service-worker.js', 'utf8');
-  assert.ok(sw.includes("'bridge-counter-v2-r35'"), 'cache version must be bumped');
+  assert.ok(sw.includes("'bridge-counter-v2-r42'"), 'cache version must be bumped');
   assert.ok(sw.includes("'./js/match-summary.js'"), 'match summary module must be in ASSETS');
 });
 
