@@ -526,7 +526,8 @@ body {
 }
 
 .deals-page .match-badges { display: none; }
-.deals-page .match-badge {
+.deals-page .match-badge,
+.milton-page .deal-nav .match-badge {
   min-width: 51px;
   padding: 6px 9px;
   border-radius: 12px;
@@ -538,7 +539,8 @@ body {
   gap: 1px;
   text-align: center;
 }
-.deals-page .badge-label {
+.deals-page .badge-label,
+.milton-page .deal-nav .badge-label {
   font-size: 9px;
   font-weight: 600;
   line-height: 1.2;
@@ -546,7 +548,9 @@ body {
   white-space: nowrap;
 }
 .deals-page .match-badge .badge-vul,
-.deals-page .match-badge .dealer-chip {
+.deals-page .match-badge .dealer-chip,
+.milton-page .deal-nav .match-badge .badge-vul,
+.milton-page .deal-nav .match-badge .dealer-chip {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -558,7 +562,8 @@ body {
   white-space: nowrap;
 }
 
-.deals-page .deal-nav {
+.deals-page .deal-nav,
+.milton-page .deal-nav {
   margin: 0 0 10px;
   padding: 9px 12px;
   border-radius: var(--page-radius);
@@ -571,7 +576,8 @@ body {
   gap: 8px;
   flex-wrap: nowrap;
 }
-.deals-page .deal-nav .nav-btn {
+.deals-page .deal-nav .nav-btn,
+.milton-page .deal-nav .nav-btn {
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
@@ -585,11 +591,15 @@ body {
   justify-content: center;
   cursor: pointer;
 }
-.deals-page .deal-nav .nav-btn .icon { width: 20px; height: 20px; }
-.deals-page .deal-nav .nav-btn:hover:not(:disabled) { background: #D8E7C2; }
-.deals-page .deal-nav .nav-btn:disabled { opacity: 0.45; cursor: default; }
+.deals-page .deal-nav .nav-btn .icon,
+.milton-page .deal-nav .nav-btn .icon { width: 20px; height: 20px; }
+.deals-page .deal-nav .nav-btn:hover:not(:disabled),
+.milton-page .deal-nav .nav-btn:hover:not(:disabled) { background: #D8E7C2; }
+.deals-page .deal-nav .nav-btn:disabled,
+.milton-page .deal-nav .nav-btn:disabled { opacity: 0.45; cursor: default; }
 
-.deals-page .deal-nav .board-number {
+.deals-page .deal-nav .board-number,
+.milton-page .deal-nav .board-number {
   flex: 0 1 auto;
   min-width: 0;
   padding: 8px 6px;
@@ -603,7 +613,8 @@ body {
   white-space: nowrap;
 }
 
-.deals-page .deal-nav .match-badges { display: flex; gap: 6px; flex: 0 0 auto; }
+.deals-page .deal-nav .match-badges,
+.milton-page .deal-nav .match-badges { display: flex; gap: 6px; flex: 0 0 auto; }
 
 /* Result entry card */
 .deals-page .entry-card {
@@ -1640,35 +1651,6 @@ body {
   line-height: 1.2;
   color: var(--page-ink);
 }
-.milton-page .milton-deal-info {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.milton-page .milton-board-navigation {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.milton-page .milton-board-navigation .nav-btn {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--page-soft);
-  color: var(--page-deep);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.milton-page .milton-board-navigation .nav-btn .icon { width: 20px; height: 20px; }
-.milton-page .milton-board-navigation .nav-btn:hover:not(:disabled) { background: #D8E7C2; }
-.milton-page .milton-board-navigation .nav-btn:disabled { opacity: 0.45; cursor: default; }
 .milton-page .milton-board-status {
   padding: 5px 8px;
   border-radius: 999px;
@@ -1688,41 +1670,6 @@ body {
 .milton-page .milton-board-status.has-unsaved-changes {
   background: var(--page-soft);
   color: var(--page-deep);
-}
-.milton-page .milton-deal-info .match-badge {
-  min-width: 62px;
-  padding: 6px 9px;
-  border-radius: 12px;
-  background: var(--page-soft);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  text-align: center;
-}
-.milton-page .milton-deal-info .badge-label {
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--page-muted);
-  white-space: nowrap;
-}
-.milton-page .milton-vulnerability-sides {
-  display: flex;
-  gap: 3px;
-}
-.milton-page .milton-deal-info .dealer-chip {
-  margin: 0;
-  color: var(--page-deep);
-  font-size: 16px;
-  line-height: 1.15;
-}
-.milton-page .milton-deal-info .milton-deal-number {
-  color: var(--page-deep);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.15;
 }
 .milton-page .muted {
   margin: 0 0 12px;
@@ -1991,6 +1938,8 @@ body {
   .milton-page .milton-form-actions { align-items: stretch; flex-direction: column; }
   .milton-page .milton-form-actions .btn { flex: 1 1 auto; width: 100%; }
   .milton-page .milton-card { padding: 14px; }
+  .milton-page .deal-nav { gap: 6px; padding: 9px 8px; flex-wrap: wrap; }
+  .milton-page .deal-nav .milton-board-status { flex: 1 0 100%; text-align: center; }
   .milton-page .big-score-vp { font-size: 26px; }
   .milton-page .big-score-divider { flex: 1 1 80px; padding-left: 10px; }
   .new-match-page .card { padding: 14px 16px; }

@@ -54,35 +54,30 @@
     </header>
 
     <main>
-      <section class="milton-card">
-        <h2 id="milton-register-title" data-i18n="milton.registerTitle">Register next deal</h2>
-        <p class="muted" id="milton-register-desc" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
-        <div class="milton-deal-info">
+      <div class="deal-nav">
+        <button class="nav-btn" id="milton-board-prev" type="button" aria-label="Poprzednie" data-i18n-aria-label="entry.previous">
+          <svg class="icon"><use href="#i-chevron-left"></use></svg>
+        </button>
+        <div class="board-number" id="milton-board-number">1</div>
+        <div class="match-badges">
           <div class="match-badge">
             <span class="badge-label" data-i18n="entry.vulnerable">Po partii</span>
-            <div class="milton-vulnerability-sides">
-              <span class="badge-vul vul-none" id="milton-vul-ns" data-i18n="common.ns">NS</span>
-              <span class="badge-vul vul-none" id="milton-vul-ew" data-i18n="common.ew">EW</span>
-            </div>
+            <span class="badge-vul vul-none" id="milton-vulnerability">-</span>
           </div>
           <div class="match-badge">
             <span class="badge-label" data-i18n="milton.dealerLabel">Rozdający</span>
             <span class="dealer-chip" id="milton-dealer">N</span>
           </div>
-          <div class="milton-board-navigation">
-            <button class="nav-btn" id="milton-board-prev" type="button" aria-label="Poprzednie" data-i18n-aria-label="entry.previous">
-              <svg class="icon"><use href="#i-chevron-left"></use></svg>
-            </button>
-            <div class="match-badge">
-              <span class="badge-label" data-i18n="common.board">Rozdanie</span>
-              <span class="milton-deal-number" id="milton-board-number">1</span>
-            </div>
-            <button class="nav-btn" id="milton-board-next" type="button" aria-label="Następne" data-i18n-aria-label="entry.next">
-              <svg class="icon"><use href="#i-chevron-right"></use></svg>
-            </button>
-          </div>
-          <span class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></span>
         </div>
+        <button class="nav-btn" id="milton-board-next" type="button" aria-label="Następne" data-i18n-aria-label="entry.next">
+          <svg class="icon"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <span class="milton-board-status is-unsaved" id="milton-board-status" role="status" aria-live="polite"></span>
+      </div>
+
+      <section class="milton-card">
+        <h2 id="milton-register-title" data-i18n="milton.registerTitle">Register next deal</h2>
+        <p class="muted" id="milton-register-desc" data-i18n="milton.registerDesc">Enter the NS high card points and contract. The deal number, vulnerability and dealer are assigned automatically.</p>
         <form id="milton-register-form" class="milton-registration-form" novalidate>
           <div class="milton-registration-grid">
             <label class="field-label" for="milton-register-hcp"><span data-i18n="milton.hcpLabel">NS High Card Points (PC)</span>

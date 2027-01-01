@@ -13,6 +13,7 @@ const MILTON_RESULT_STEPS = [
   '-13', '-12', '-11', '-10', '-9', '-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1',
   '=', '+1', '+2', '+3', '+4', '+5', '+6',
 ];
+const MILTON_VULNERABILITY_LABELS = { none: '-', NS: 'NS', EW: 'EW', both: 'NS / EW' };
 let currentMiltonBoard = null;
 
 /* ---------- Initialisation ---------- */
@@ -223,10 +224,7 @@ function renderMilton() {
 
 function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumber()) {
   const { vulnerability, dealer } = getBoardMeta(board);
-  const nsVulnerable = vulnerability === 'NS' || vulnerability === 'both';
-  const ewVulnerable = vulnerability === 'EW' || vulnerability === 'both';
-  const nsNode = el('milton-vul-ns');
-  const ewNode = el('milton-vul-ew');
+  const vulnerabilityNode = el('milton-vulnerability');
   const dealerNode = el('milton-dealer');
   const boardNode = el('milton-board-number');
   const previousButton = el('milton-board-prev');
@@ -235,8 +233,10 @@ function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumbe
   const entry = state.milton.boards?.[board];
   const saved = hasMiltonBoardData(entry);
   const dirty = isMiltonRegistrationDraftDirty(board);
-  if (nsNode) nsNode.className = `badge-vul ${nsVulnerable ? 'vul-ns' : 'vul-none'}`;
-  if (ewNode) ewNode.className = `badge-vul ${ewVulnerable ? 'vul-ew' : 'vul-none'}`;
+  if (vulnerabilityNode) {
+    vulnerabilityNode.textContent = MILTON_VULNERABILITY_LABELS[vulnerability];
+    vulnerabilityNode.className = `badge-vul ${VUL_CLASSES[vulnerability]}`;
+  }
   if (dealerNode) dealerNode.textContent = dealer;
   if (boardNode) boardNode.textContent = String(board);
   if (previousButton) previousButton.disabled = board <= 1;
