@@ -1674,6 +1674,12 @@ body {
   font-size: 16px;
   line-height: 1.15;
 }
+.milton-page .milton-deal-info .milton-deal-number {
+  color: var(--page-deep);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+}
 .milton-page .muted {
   margin: 0 0 12px;
   font-size: 12px;

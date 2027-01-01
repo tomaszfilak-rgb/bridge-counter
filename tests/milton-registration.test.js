@@ -85,7 +85,7 @@ function setup(initialState) {
     'milton-share-status', 'milton-share-copy', 'milton-share-close',
     'milton-total-count', 'milton-name-ns', 'milton-name-ew', 'milton-imp-ns',
     'milton-imp-ew', 'milton-played-count', 'milton-diff-line', 'milton-ref-body',
-    'milton-vul-ns', 'milton-vul-ew', 'milton-dealer',
+    'milton-vul-ns', 'milton-vul-ew', 'milton-dealer', 'milton-board-number',
     'milton-register-form', 'milton-register-hcp', 'milton-register-level',
     'milton-register-strain', 'milton-register-dbl', 'milton-register-decl',
     'milton-register-result', 'milton-register-result-display', 'milton-register-result-down',
@@ -231,6 +231,7 @@ function assertMiltonDealInfo(board) {
   assert.equal(nodes.get('milton-vul-ns').className, `badge-vul ${nsVulnerable ? 'vul-ns' : 'vul-none'}`);
   assert.equal(nodes.get('milton-vul-ew').className, `badge-vul ${ewVulnerable ? 'vul-ew' : 'vul-none'}`);
   assert.equal(nodes.get('milton-dealer').textContent, dealer);
+  assert.equal(nodes.get('milton-board-number').textContent, String(board));
 }
 assertMiltonDealInfo(1);
 assert.equal(nodes.get('milton-register-result').value, '=', 'trick result defaults to made');

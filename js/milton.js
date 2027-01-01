@@ -143,15 +143,18 @@ function renderMilton() {
 }
 
 function updateMiltonDealInfo() {
-  const { vulnerability, dealer } = getBoardMeta(nextMiltonBoardNumber());
+  const board = nextMiltonBoardNumber();
+  const { vulnerability, dealer } = getBoardMeta(board);
   const nsVulnerable = vulnerability === 'NS' || vulnerability === 'both';
   const ewVulnerable = vulnerability === 'EW' || vulnerability === 'both';
   const nsNode = el('milton-vul-ns');
   const ewNode = el('milton-vul-ew');
   const dealerNode = el('milton-dealer');
+  const boardNode = el('milton-board-number');
   if (nsNode) nsNode.className = `badge-vul ${nsVulnerable ? 'vul-ns' : 'vul-none'}`;
   if (ewNode) ewNode.className = `badge-vul ${ewVulnerable ? 'vul-ew' : 'vul-none'}`;
   if (dealerNode) dealerNode.textContent = dealer;
+  if (boardNode) boardNode.textContent = String(board);
 }
 
 function updateMiltonNames() {
