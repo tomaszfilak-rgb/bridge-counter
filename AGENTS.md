@@ -37,9 +37,9 @@
 - **QR**: vendored `qrcode.min.js` and `jsqr.js` loaded via `<script>`. Camera requires HTTPS/localhost.
 
 ## Testing Approach
-Uruchamiaj testy odpowiednie do zmienionego obszaru. Przy zmianach o szerszym lub niejasnym wpływie rozszerz zakres testów; szczególnie przy wspólnym scoringu, stanie, payloadzie lub migracji uruchom pełny zestaw Node: `npm run test:node:all`.
+Run tests relevant to the changed area. Expand test coverage for changes with broader or unclear impact; in particular, run the full Node test suite for changes affecting shared scoring, state, payloads, or migrations: `npm run test:node:all`.
 
-Sprawdzaj szczegółową strategię i mapowanie zmienionych obszarów do skryptów testowych w `docs/testing-strategy.md`. Nie uruchamiaj testów dla zmian dokumentacji, jeśli nie ma związanych zmian wykonywalnego kodu.
+Refer to `docs/testing-strategy.md` for the detailed testing strategy and mapping of changed areas to test scripts. Do not run tests for documentation-only changes unless executable code is also affected.
 
 ## Key Instructions for Agents
 1. Do exactly what the user asks; keep changes small and focused.
