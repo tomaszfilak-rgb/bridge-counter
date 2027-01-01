@@ -121,6 +121,7 @@ function buildShareText() {
   const teamA = d.teamA || t('common.teamA');
   const teamB = d.teamB || t('common.teamB');
   const boardsCount = Number(d.boardsCount) || 8;
+  const summary = calculateMatchSummary(d);
   // Build table rows for shared text table format with padded column widths
   // First pass: collect all cell values to determine max widths per column
   const columnValues = [[], [], [], [], []];  // 5 columns
@@ -134,9 +135,6 @@ function buildShareText() {
   const vulShort = { none: '-', NS: 'NS', EW: 'EW', both: 'both' };
   // Data rows cell values
   const dataCells = [];
-  let played = 0;
-  let impA = 0;
-  let impB = 0;
   for (let b = 1; b <= boardsCount; b++) {
     const bEntry = d.boards?.[b] || { t1: emptyContract(), t2: emptyContract() };
     const c1 = bEntry.t1;
@@ -164,12 +162,9 @@ function buildShareText() {
       const s1 = contractToScore(c1, b);
       const s2 = contractToScore(c2, b);
       if (s1 !== null && s2 !== null) {
-        played++;
         const imp = impFromDiff(s1 - s2);
         rowImpA = imp > 0 ? imp : 0;
         rowImpB = imp < 0 ? -imp : 0;
-        impA += rowImpA;
-        impB += rowImpB;
       }
     }
     const share1 = fmtShareContractShare(c1, b);
@@ -236,11 +231,9 @@ function buildShareText() {
     lines.push(tableRows[i]);
   }
   // Summary
-  const diff = (impA || 0) - (impB || 0);
-  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
   const summaryLabel = getLang() === 'en' ? 'Summary' : 'Podsumowanie';
   const completedLabel = getLang() === 'en' ? 'boards completed' : 'rozdań ukończonych';
-  lines.push(`${summaryLabel}: ${ played }/${ boardsCount } ${ completedLabel }; ${ Math.abs(diff) } IMP dla ${diff >= 0 ? teamA : teamB}; VP: ${vpA.toFixed(1)} / ${ (Number(d.vpScale) || 20) - vpA}`);
+  lines.push(`${summaryLabel}: ${ summary.playedCount }/${ boardsCount } ${ completedLabel }; ${ Math.abs(summary.diff) } IMP dla ${summary.diff >= 0 ? teamA : teamB}; VP: ${summary.vpA.toFixed(1)} / ${ summary.vpB}`);
   lines.push('```');
   return lines.join('\n');
 }
@@ -372,42 +365,16 @@ function renderOverview() {
   if (nameA) nameA.textContent = d.teamA || t('common.teamA');
   if (nameB) nameB.textContent = d.teamB || t('common.teamB');
 
-  const boardsCount = Number(d.boardsCount) || 8;
-  let playedCount = 0;
-  let impA = 0;
-  let impB = 0;
+  const summary = calculateMatchSummary(d);
 
-  for (let b = 1; b <= boardsCount; b++) {
-    const bEntry = d.boards?.[b];
-    if (!bEntry) continue;
-    const c1 = bEntry.t1;
-    const c2 = bEntry.t2;
-    if (isCompleteContract(c1) && isCompleteContract(c2)) {
-      const s1 = contractToScore(c1, b);
-      const s2 = contractToScore(c2, b);
-      if (s1 !== null && s2 !== null) {
-        playedCount++;
-        const signedTeamAImp = impFromDiff(s1 - s2);
-        const teamAImp = Math.max(0, signedTeamAImp);
-        const teamBImp = Math.max(0, -signedTeamAImp);
-        impA += teamAImp;
-        impB += teamBImp;
-      }
-    }
-  }
-
-  const diff = impA - impB;
-  const vpA = vpFromImpDiff(diff, boardsCount, Number(d.vpScale) || 20);
-  const vpB = (Number(d.vpScale) || 20) - vpA;
-
-  if (el('md-imp-a')) el('md-imp-a').textContent = fmtSigned(impA);
-  if (el('md-imp-b')) el('md-imp-b').textContent = fmtSigned(impB);
-  if (el('md-vp-a')) el('md-vp-a').textContent = vpA.toFixed(1);
-  if (el('md-vp-b')) el('md-vp-b').textContent = vpB.toFixed(1);
-  if (el('md-played-count')) el('md-played-count').textContent = playedCount;
-  if (el('md-total-count')) el('md-total-count').textContent = boardsCount;
+  if (el('md-imp-a')) el('md-imp-a').textContent = fmtSigned(summary.impA);
+  if (el('md-imp-b')) el('md-imp-b').textContent = fmtSigned(summary.impB);
+  if (el('md-vp-a')) el('md-vp-a').textContent = summary.vpA.toFixed(1);
+  if (el('md-vp-b')) el('md-vp-b').textContent = summary.vpB.toFixed(1);
+  if (el('md-played-count')) el('md-played-count').textContent = summary.playedCount;
+  if (el('md-total-count')) el('md-total-count').textContent = summary.boardsCount;
   if (el('md-diff-line')) {
-    el('md-diff-line').textContent = t('match.diff', { diff: Math.abs(diff), team: diff >= 0 ? (d.teamA || t('common.teamA')) : (d.teamB || t('common.teamB')) });
+    el('md-diff-line').textContent = t('match.diff', { diff: Math.abs(summary.diff), team: summary.diff >= 0 ? (d.teamA || t('common.teamA')) : (d.teamB || t('common.teamB')) });
   }
 }
 
