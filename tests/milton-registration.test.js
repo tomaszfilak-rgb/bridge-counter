@@ -246,9 +246,18 @@ function assertMiltonDealInfo(board) {
 assertMiltonDealInfo(1);
 context.state.milton.boardsCount = 8;
 context.updateMiltonDealInfo(1);
-assert.equal(nodes.get('milton-board-number').textContent, 'Board 1/8', 'configured board count is shown in the navigation label');
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 1', 'navigation shows only the current board when a count is configured');
+context.state.ui.lang = 'pl';
+context.updateMiltonDealInfo(1);
+assert.equal(nodes.get('milton-board-number').textContent, 'Rozd. 1', 'Polish navigation shows only the current board');
+context.state.ui.lang = 'en';
 delete context.state.milton.boardsCount;
 context.updateMiltonDealInfo(1);
+assert.equal(nodes.get('milton-board-number').textContent, 'Board 1', 'navigation without a board count keeps the board label');
+context.state.ui.lang = 'pl';
+context.updateMiltonDealInfo(1);
+assert.equal(nodes.get('milton-board-number').textContent, 'Rozd. 1', 'Polish fallback board label is compact');
+context.state.ui.lang = 'en';
 for (const board of [2, 3, 4]) {
   context.updateMiltonDealInfo(board);
   assertMiltonDealInfo(board);
