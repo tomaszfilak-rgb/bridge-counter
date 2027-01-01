@@ -184,6 +184,81 @@ async function assertOverview(pageA, expectedPlayed, expectedImpA, expectedImpB,
   expect(tableText).toContain('Razem IMP');
 }
 
+test('dołączenie do meczu ostrzega przed zastąpieniem istniejących danych', async ({ browser }) => {
+  const ctxA = await newDeviceContext(browser);
+  const pageA = await ctxA.newPage();
+  await pageA.goto('/new-match.html');
+  await pageA.fill('#new-team-a', 'New Team A');
+  await pageA.fill('#new-team-b', 'New Team B');
+  await pageA.fill('#new-boards', '4');
+  await pageA.click('#new-next');
+  const joinPayload = await pageA.inputValue('#new-qr-text');
+
+  const existingState = {
+    version: 2,
+    mode: 'duplicate',
+    deviceId: 'old-device',
+    role: 't1',
+    captainUnlocked: false,
+    matchId: 'old-match-id',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ui: { dupSubtab: 'entry', currentBoard: 1, onboarded: true, matchDataVisible: false, lastEntryBoard: 1, lang: 'pl' },
+    duplicate: {
+      teamA: 'Old Team A',
+      teamB: 'Old Team B',
+      boardsCount: 8,
+      vpScale: 20,
+      players: {
+        t1: { N: 'Old North', S: 'Old South', E: 'Old East', W: 'Old West' },
+        t2: { N: 'Other North', S: 'Other South', E: 'Other East', W: 'Other West' },
+      },
+      boards: {
+        '1': {
+          t1: { level: '4', strain: 'S', dbl: '', decl: 'N', result: '=', updatedAt: '2026-01-01T00:00:00.000Z', deviceId: 'old-device' },
+          t2: emptyContract(),
+        },
+      },
+    },
+  };
+  const ctxB = await newDeviceContext(browser);
+  await ctxB.addInitScript(({ key, state }) => {
+    localStorage.setItem(key, JSON.stringify(state));
+  }, { key: STORAGE_KEY, state: existingState });
+  const pageB = await ctxB.newPage();
+  await pageB.goto('/index.html');
+  const originalState = await pageB.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+
+  await pageB.click('#btn-join-match');
+  const warning = pageB.locator('#new-game-warning');
+  await expect(warning).toBeVisible();
+  await expect(pageB.locator('#new-game-warning-message')).not.toBeEmpty();
+  await pageB.click('#new-game-abort');
+  await expect(warning).toBeHidden();
+  expect(await pageB.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY)).toEqual(originalState);
+
+  await pageB.click('#btn-join-match');
+  await expect(warning).toBeVisible();
+  await pageB.click('#new-game-proceed');
+  await expect(warning).toBeHidden();
+  await dialogOpen(pageB);
+  expect(await pageB.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY)).toEqual(originalState);
+
+  await pageB.fill('#scan-input', joinPayload);
+  await pageB.click('#scan-apply');
+  await expect.poll(() => pageB.evaluate((key) => JSON.parse(localStorage.getItem(key)).matchId, STORAGE_KEY)).not.toBe('old-match-id');
+  const joinedState = await pageB.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  expect(joinedState.matchId).not.toBe('old-match-id');
+  expect(joinedState.duplicate.teamA).toBe('New Team A');
+  expect(joinedState.duplicate.teamB).toBe('New Team B');
+  expect(joinedState.duplicate.boardsCount).toBe(4);
+  expect(joinedState.duplicate.players.t1).toEqual({ N: '', S: '', E: '', W: '' });
+  expect(joinedState.duplicate.players.t2).toEqual({ N: '', S: '', E: '', W: '' });
+  expect(joinedState.duplicate.boards).toEqual({});
+
+  await ctxA.close();
+  await ctxB.close();
+});
+
 test('tie: oba tabele 0 IMP, VP 10.0 / 10.0', async ({ browser }) => {
   const pageA = await runTwoDeviceMatch(browser, [TIE_CONTRACT], [TIE_CONTRACT]);
   await assertOverview(pageA, 1, '0', '0', '10.0', '10.0', 8);

@@ -170,7 +170,7 @@ function bindHomeEvents() {
 
   const joinBtn = document.getElementById('btn-join-match');
   if (joinBtn) {
-    joinBtn.addEventListener('click', () => openScan('join'));
+    joinBtn.addEventListener('click', () => confirmNewGame('duplicate', () => openScan('join')));
   }
 }
 
