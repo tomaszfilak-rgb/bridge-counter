@@ -243,10 +243,7 @@ function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumbe
   }
   if (dealerNode) dealerNode.textContent = dealer;
   if (boardNode) {
-    const boardCount = Number(state.milton.boardsCount);
-    boardNode.textContent = Number.isInteger(boardCount) && boardCount > 0
-      ? t('entry.boardNav', { board, max: boardCount })
-      : t('milton.boardLabel', { board });
+    boardNode.textContent = t('milton.boardLabelShort', { board });
   }
   if (previousButton) previousButton.disabled = board <= 1;
   if (nextButton) nextButton.disabled = board >= nextMiltonBoardNumber();

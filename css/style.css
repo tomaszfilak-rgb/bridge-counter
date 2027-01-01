@@ -576,6 +576,12 @@ body {
   gap: 8px;
   flex-wrap: nowrap;
 }
+.milton-page .deal-nav {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  align-self: center;
+}
 .deals-page .deal-nav .nav-btn,
 .milton-page .deal-nav .nav-btn {
   width: 40px;
@@ -612,6 +618,7 @@ body {
   color: var(--page-ink);
   white-space: nowrap;
 }
+.milton-page .deal-nav .board-number { flex-shrink: 0; }
 
 .deals-page .deal-nav .match-badges,
 .milton-page .deal-nav .match-badges { display: flex; gap: 6px; flex: 0 0 auto; }
@@ -1972,12 +1979,11 @@ body {
   .milton-page .big-score-divider { flex: 1 1 80px; padding-left: 10px; }
   .new-match-page .card { padding: 14px 16px; }
 }
+@media (max-width: 380px) {
+  .milton-page .app { padding: 10px 10px 18px; }
+}
 @media (max-width: 360px) {
   .milton-page .milton-registration-grid { grid-template-columns: 1fr; }
-  .milton-page .deal-nav { gap: 4px; padding: 9px 6px; }
-  .milton-page .deal-nav .board-number { padding: 8px 4px; }
-  .milton-page .deal-nav .match-badges { gap: 4px; }
-  .milton-page .deal-nav .match-badge { min-width: 48px; padding: 5px 7px; }
 }
 
 /* ==========================================================================
