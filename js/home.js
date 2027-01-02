@@ -170,10 +170,14 @@ function bindHomeEvents() {
 
   const joinBtn = document.getElementById('btn-join-match');
   if (joinBtn) {
-    joinBtn.addEventListener('click', () => confirmNewGame('duplicate', () => openScan('join')));
+    joinBtn.addEventListener('click', () => confirmNewGame('duplicate', () => openScan('join', handleJoinScan)));
   }
 }
 
-function onJoinApplied() {
+function handleJoinScan(payload) {
+  if (!applyJoinPayload(payload)) return false;
+  const scanStatus = document.getElementById('scan-status');
+  if (scanStatus) scanStatus.textContent = t('scan.joined', { id: payload.match.id });
   setTimeout(() => { window.location.href = 'deals-entry.html'; }, 800);
+  return true;
 }

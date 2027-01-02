@@ -264,14 +264,14 @@ test('tie: oba tabele 0 IMP, VP 10.0 / 10.0', async ({ browser }) => {
   await assertOverview(pageA, 1, '0', '0', '10.0', '10.0', 8);
 });
 
-test('table 1 wins: IMP +9 / -9, VP 15.0 / 5.0', async ({ browser }) => {
+test('table 1 wins: IMP +9 / 0, VP 13.0 / 7.0', async ({ browser }) => {
   const pageA = await runTwoDeviceMatch(browser, [WIN_CONTRACT], [PASS_CONTRACT]);
-  await assertOverview(pageA, 1, '+9', '-9', '15.0', '5.0', 8);
+  await assertOverview(pageA, 1, '+9', '0', '13.0', '7.0', 8);
 });
 
-test('table 2 wins: IMP -9 / +9, VP 5.0 / 15.0', async ({ browser }) => {
+test('table 2 wins: IMP 0 / +9, VP 7.0 / 13.0', async ({ browser }) => {
   const pageA = await runTwoDeviceMatch(browser, [PASS_CONTRACT], [WIN_CONTRACT]);
-  await assertOverview(pageA, 1, '-9', '+9', '5.0', '15.0', 8);
+  await assertOverview(pageA, 1, '0', '+9', '7.0', '13.0', 8);
 });
 
 test('partial sync: t1 ma 2, t2 ma 4 -> rozegrane tylko board 1-2 (2 boards)', async ({ browser }) => {

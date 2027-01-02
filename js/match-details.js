@@ -46,7 +46,7 @@ function initMatchDetails() {
 
   const btnImportQR = document.getElementById('md-btn-import-qr');
   if (btnImportQR) {
-    btnImportQR.addEventListener('click', () => openScan('import'));
+    btnImportQR.addEventListener('click', () => openScan('import', handleMatchDetailsScan));
   }
 
   // Bind player inputs
@@ -308,21 +308,9 @@ function renderBoardStatusTable() {
   container.innerHTML = html;
 }
 
-/* ---------- Scan / Import / Join (shared dialog in js/app.js) ---------- */
-function onJoinApplied() {
-  renderOverview();
-  renderPlayers();
-  renderBoardStatusTable();
-  setTimeout(closeScan, 800);
-}
-
-function applyResultsPayload(payload) {
-  if (!MatchExchange.isValidResultsPayload(payload)) throw new Error(t('match.importNoData'));
-  if (payload.matchId !== state.matchId) {
-    if (!confirm('ID meczu w kodzie różni się od bieżącego. Zaimportować mimo to?')) return;
-  }
-  // Just verify payload and show import results summary modal without modifying state yet
-  el('scan-status').textContent = '';
-  showImportResultsSummary(payload);
-  setTimeout(closeScan, 800);
+/* ---------- Scan / Import (shared dialog in js/app.js) ---------- */
+function handleMatchDetailsScan(payload) {
+  const opened = applyResultsPayload(payload);
+  if (opened) setTimeout(closeScan, 800);
+  return true;
 }

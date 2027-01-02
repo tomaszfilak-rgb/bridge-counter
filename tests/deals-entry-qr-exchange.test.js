@@ -159,11 +159,12 @@ function createBrowserSim(initialStateObj) {
     storage.set('bridge-counter-v2', JSON.stringify(initialStateObj));
   }
 
-  for (const file of ['js/qrcode.min.js', 'scoring.js', 'js/app.js', 'js/i18n.js', 'js/match-results.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/deals-entry.js']) {
+  for (const file of ['js/qrcode.min.js', 'scoring.js', 'js/app.js', 'js/i18n.js', 'js/import-results-summary.js', 'js/match-results.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/deals-entry.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
   }
 
-  // Override showImportResultsSummary with a spy
+  // Override showImportResultsSummary with a spy, keeping the real one for integration tests
+  const realShowImportResultsSummary = context.showImportResultsSummary;
   context.showImportResultsSummary = function (p) { context.__summaryCalls.push(p); };
   context.__summaryCalls = [];
 
@@ -174,7 +175,7 @@ function createBrowserSim(initialStateObj) {
   }
 
   const getState = () => vm.runInContext('state', context);
-  return { context, getState, getNode, clickChoice, storage, setFailStorage: (v) => { failStorageWrites = v; }, summaryCalls: context.__summaryCalls };
+  return { context, getState, getNode, clickChoice, storage, setFailStorage: (v) => { failStorageWrites = v; }, summaryCalls: context.__summaryCalls, realShowImportResultsSummary };
 }
 
 function freshState() {
@@ -431,8 +432,7 @@ test('T16: Integration with js/import-results-summary.js', () => {
     }
   });
   const sim = createBrowserSim(st);
-  const importSummaryPath = path.join(__dirname, '..', 'js', 'import-results-summary.js');
-  vm.runInContext(fs.readFileSync(importSummaryPath, 'utf8'), sim.context, { filename: importSummaryPath });
+  sim.context.showImportResultsSummary = sim.realShowImportResultsSummary;
   sim.context.initDealsEntry();
   const payload = {
     matchId: 'm-1',
@@ -454,6 +454,29 @@ test('T16: Integration with js/import-results-summary.js', () => {
   assert.equal(state.duplicate.boards[3].t2.strain, 'S');
   assert.equal(sim.getNode('import-results-summary').open, false);
   assert.notEqual(sim.getNode('entry-save-feedback').textContent, '');
+});
+
+test('T17: deals-entry scan handler closes scan dialog immediately after opening summary', () => {
+  const sim = createBrowserSim(mkState({}));
+  const payload = { matchId: 'm-1', tableId: 't1', results: [] };
+  sim.getNode('scan-dialog').open = true;
+  const applied = sim.context.handleDealsEntryScan(payload);
+  assert.equal(applied, true);
+  assert.equal(sim.summaryCalls.length, 1);
+  assert.equal(sim.getNode('scan-dialog').open, false);
+});
+
+test('T18: cancelled mismatched-match import keeps dialog open and returns false from shared handler', () => {
+  const sim = createBrowserSim(mkState({}));
+  sim.context.window.confirm = function () { return false; };
+  sim.getNode('scan-dialog').open = true;
+  const payload = { matchId: 'other-match', tableId: 't1', results: [] };
+  const shared = sim.context.applyResultsPayload(payload);
+  assert.equal(shared, false);
+  const applied = sim.context.handleDealsEntryScan(payload);
+  assert.equal(applied, true);
+  assert.equal(sim.summaryCalls.length, 0);
+  assert.equal(sim.getNode('scan-dialog').open, true);
 });
 
 // Run all tests
