@@ -37,7 +37,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `js/jsqr.js` | Vendored `jsqr` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
 | `manifest.json` | PWA: `start_url: ./index.html`, `display: standalone`, `icon.svg`, `theme_color: #075B3C`, `background_color: #F8F5E9`. |
 | `icon.svg` | Ikona PWA (`any maskable`). |
-| `service-worker.js` | Service worker: `CACHE = 'bridge-counter-v2-r46'`, network-first z dopisaniem do cache i fallbackiem na `./index.html`; buforuje wszystkie strony, `scoring.js`, `css/`, `js/`, `manifest.json`, `icon.svg`. Przy aktywacji usuwa stare cache i przejmuje kontrolę (`clients.claim()`). |
+| `service-worker.js` | Service worker: `CACHE = 'bridge-counter-v2-r49'`, network-first z dopisaniem do cache i fallbackiem na `./index.html`; buforuje wszystkie strony, `scoring.js`, `css/`, `js/`, `manifest.json`, `icon.svg`. Przy aktywacji usuwa stare cache i przejmuje kontrolę (`clients.claim()`). |
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
@@ -140,7 +140,7 @@ Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `deco
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; każda ze stron rejestruje `service-worker.js` (w `install` dodawany jest pełny zestaw ASSETS, w `activate` usuwane są stare cache).
 - `service-worker.js` jest network-first: przy braku sieci zwraca wpis z cache albo `./index.html`.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r46`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r49`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
 
 ## 8. Powiązane dokumenty
 

@@ -362,6 +362,46 @@ function runTests() {
 
     console.log('✓ legacy incomplete records excluded from QR export and status table, valid records kept');
   }
+
+  // 10: Entry screen initialization updates persisted UI markers through applyStateChange
+  {
+    const st = freshState();
+    st.ui = { lang: 'pl', currentBoard: 1, lastActiveMode: 'milton' };
+    const sim = createBrowserSim(st);
+    sim.context.initDealsEntry();
+
+    const saved = JSON.parse(sim.storage.get('bridge-counter-v2'));
+    assert.equal(saved.ui.lastActiveMode, 'duplicate', 'lastActiveMode is persisted');
+    assert.equal(saved.ui.matchDataVisible, false, 'matchDataVisible is normalized and persisted');
+    assert.equal(saved.ui.lastEntryBoard, 1, 'lastEntryBoard is initialized and persisted');
+
+    const failed = createBrowserSim(st);
+    failed.setFailStorage(true);
+    failed.context.initDealsEntry();
+    assert.equal(failed.getState().ui.lastActiveMode, 'milton', 'marker-only save failure does not mutate in-memory state');
+    assert.equal(failed.getNode('deals-entry').style.display, 'block', 'marker-only save failure does not block entry screen setup');
+
+    console.log('✓ entry screen initialization persists UI markers transactionally');
+  }
+
+  // 11: Current board normalizes on load, while reading it never mutates state
+  {
+    const st = freshState();
+    st.ui.currentBoard = 9;
+    const loaded = createBrowserSim(st);
+    assert.equal(loaded.getState().ui.currentBoard, 4, 'loaded currentBoard is clamped to boardsCount');
+
+    const sim = createBrowserSim(freshState());
+    const state = sim.getState();
+    state.ui.currentBoard = 99;
+    const before = JSON.stringify(state);
+    const storedBefore = sim.storage.get('bridge-counter-v2');
+    assert.equal(sim.context.getCurrentBoard(), 4, 'getter still returns the clamped board');
+    assert.equal(JSON.stringify(sim.getState()), before, 'getter does not mutate state');
+    assert.equal(sim.storage.get('bridge-counter-v2'), storedBefore, 'getter does not save state');
+
+    console.log('✓ current board is normalized on load without mutating on read');
+  }
 }
 
 runTests();

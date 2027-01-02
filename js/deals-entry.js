@@ -69,22 +69,29 @@ function initDealsEntry() {
     return;
   }
 
-  if (!state.createdAt) {
+  const needsCreatedAt = !state.createdAt;
+  const needsModeChange = state.mode === 'home';
+  const currentUi = state.ui || {};
+  const needsUiSetup = !state.ui
+    || currentUi.lastActiveMode !== 'duplicate'
+    || currentUi.matchDataVisible !== false
+    || currentUi.lastEntryBoard !== currentUi.currentBoard;
+
+  if (state.createdAt) showScreen('deals-entry');
+
+  if (needsCreatedAt || needsModeChange || needsUiSetup) {
     const ok = applyStateChange((candidate) => {
-      candidate.createdAt = new Date().toISOString();
+      if (needsCreatedAt) candidate.createdAt = new Date().toISOString();
+      candidate.ui = candidate.ui || {};
+      candidate.ui.lastActiveMode = 'duplicate';
+      candidate.ui.matchDataVisible = false;
+      candidate.ui.lastEntryBoard = candidate.ui.currentBoard;
+      if (needsModeChange) candidate.mode = 'duplicate';
     });
-    if (!ok) return;
+    if (!ok && (needsCreatedAt || needsModeChange)) return;
   }
 
-  showScreen('deals-entry');
-  state.ui = state.ui || {};
-  state.ui.lastActiveMode = 'duplicate';
-  if (state.mode === 'home') {
-    const ok = applyStateChange((candidate) => {
-      candidate.mode = 'duplicate';
-    });
-    if (!ok) return;
-  }
+  if (needsCreatedAt) showScreen('deals-entry');
   updateEntryUI();
   bindEntryEvents();
   bindExchangeEvents();
@@ -95,11 +102,6 @@ function showScreen(screenName) {
   document.querySelectorAll('.entry-screen, .no-match').forEach(s => s.style.display = 'none');
   const screen = document.getElementById(screenName);
   if (screen) screen.style.display = 'block';
-
-  if (screenName === 'deals-entry') {
-    state.ui.matchDataVisible = false;
-    state.ui.lastEntryBoard = state.ui.currentBoard;
-  }
 }
 
 /* ---------- UI Update ---------- */
@@ -695,6 +697,8 @@ function commitFormContract() {
   isCommittingFormContract = true;
   try {
     const ok = applyStateChange(candidate => {
+      candidate.ui = candidate.ui || {};
+      candidate.ui.currentBoard = board;
       candidate.duplicate = candidate.duplicate || {};
       candidate.duplicate.boards = candidate.duplicate.boards || {};
       if (!candidate.duplicate.boards[board]) {
