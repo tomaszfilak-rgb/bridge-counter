@@ -1678,13 +1678,13 @@ body {
 }
 .milton-page .milton-registration-head .round-icon .icon { width: 23px; height: 23px; }
 .milton-page .milton-registration-head .round-icon.is-saved {
-  background: var(--page-soft);
-  color: var(--page-green);
+  background: rgba(155, 43, 43, 0.12);
+  color: #9B2B2B;
 }
 .milton-page .milton-registration-head .round-icon.is-unsaved,
 .milton-page .milton-registration-head .round-icon.is-changes {
-  background: rgba(155, 43, 43, 0.12);
-  color: #9B2B2B;
+  background: var(--color-light);
+  color: var(--color-forest);
 }
 .milton-page .milton-registration-title { min-width: 0; }
 .milton-page .milton-registration-title h2 {
