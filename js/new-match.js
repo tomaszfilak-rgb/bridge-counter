@@ -103,14 +103,13 @@ function renderJoinQr() {
 function renderQrTo(container, text) {
   container.innerHTML = '';
   try {
-    if (typeof qrcode !== 'function') throw new Error(t('match.qrError', { error: 'QR lib' }));
-    // choose type number automatically; try a few sizes
-    let qr = null;
-    for (let type = 0; type <= 40; type++) {
-      try { qr = qrcode(type, 'M'); qr.addData(text); qr.make(); break; } catch (e) { qr = null; }
+    const result = QrRender.createQrSvg(text, typeof qrcode === 'function' ? qrcode : null);
+    if (!result.ok) {
+      if (result.reason === 'unavailable') throw new Error(t('match.qrError', { error: 'QR lib' }));
+      if (result.reason === 'too-large') throw new Error('Kod QR za duży');
+      throw new Error(result.message);
     }
-    if (!qr) throw new Error('Kod QR za duży');
-    container.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+    container.innerHTML = result.svg;
   } catch (e) {
     container.innerHTML = `<p class="muted">${esc(t('match.qrError', { error: e.message }))}</p>`;
   }

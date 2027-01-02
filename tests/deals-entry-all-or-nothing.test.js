@@ -133,7 +133,7 @@ function createBrowserSim(initialStateObj) {
     storage.set('bridge-counter-v2', JSON.stringify(initialStateObj));
   }
 
-  for (const file of ['scoring.js', 'js/app.js', 'js/i18n.js', 'js/deals-entry.js', 'js/match-summary.js', 'js/match-details.js']) {
+  for (const file of ['scoring.js', 'js/app.js', 'js/i18n.js', 'js/deals-entry.js', 'js/match-results.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/match-details.js']) {
     if (file === 'scoring.js') continue; // already spread scoring
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
   }
