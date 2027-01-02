@@ -470,20 +470,65 @@ test('deals-entry: successful save shows confirmation summary, does not auto-adv
   // Confirmation summary is visible (save feedback displayed in summary, not transient feedback)
   assert.ok(h.getNode('confirmation-summary'), 'confirmation summary element exists');
   assert.equal(h.getNode('confirmation-summary').style.display, 'block', 'confirmation summary is visible');
+});
 
-  // Verify IMP result presentation - NS/EW direction based on actual pair assignment
-  const innerHTML = h.getNode('confirmation-summary').innerHTML;
-  const nsImpMatch = innerHTML.match(/imp-direction[^>]*>(NS)<\/span>/);
-  const ewImpMatch = innerHTML.match(/imp-direction[^>]*>(EW)<\/span>/);
-  // When t1 (NS) has better score, should show NS direction
-  if (nsImpMatch) {
-    assert.ok(true, 'NS direction displayed when NS pair at user table achieves better result');
-  }
-  // When t2 (EW) has better score, should show EW direction
-  if (ewImpMatch) {
-    assert.ok(true, 'EW direction displayed when EW pair at user table achieves better result');
-  }
-}); // closes the test
+// Confirmation summary IMP direction, team identification and escaping.
+// Board 1 is not vulnerable: 3NT= (NS +400) vs 2S= (NS +110) => diff 290 => 7 IMP.
+// Team A plays NS at t1 / EW at t2; Team B plays EW at t1 / NS at t2.
+const c3NT = { level: '3', strain: 'NT', dbl: '', decl: 'N', result: '=' };
+const c2S = { level: '2', strain: 'S', dbl: '', decl: 'N', result: '=' };
+
+function confirmationHtml(role, t1, t2, teamA = 'Alpha', teamB = 'Beta') {
+  const s = validState({
+    role,
+    duplicate: {
+      teamA,
+      teamB,
+      boardsCount: 8,
+      vpScale: 20,
+      players: { t1: { N: 'A', S: 'B', E: 'C', W: 'D' }, t2: { N: 'E', S: 'F', E: 'G', W: 'H' } },
+      boards: { '1': { t1, t2 } }
+    }
+  });
+  const h = dealsEntryHarness(s);
+  h.ctx.showConfirmationSummary(1, role);
+  return h.getNode('confirmation-summary').innerHTML;
+}
+
+test('deals-entry: confirmation IMP direction and team at t1 role', () => {
+  // Team A (NS at t1) scores 400 vs Team B's 110 -> Team A wins 7 IMP as NS
+  const htmlA = confirmationHtml('t1', c3NT, c2S);
+  assert.ok(htmlA.includes('NS +7 IMP'), 't1 / Team A win must display NS +7 IMP');
+  assert.ok(htmlA.includes('class="imp-winner">Alpha</div>'), 't1 / Team A win must identify Alpha');
+  assert.ok(!htmlA.includes('EW +'), 't1 / Team A win must not display EW');
+
+  // Team B (EW at t1) scores 400 vs Team A's 110 -> Team B wins 7 IMP as EW
+  const htmlB = confirmationHtml('t1', c2S, c3NT);
+  assert.ok(htmlB.includes('EW +7 IMP'), 't1 / Team B win must display EW +7 IMP');
+  assert.ok(htmlB.includes('class="imp-winner">Beta</div>'), 't1 / Team B win must identify Beta');
+  assert.ok(!htmlB.includes('NS +'), 't1 / Team B win must not display NS');
+});
+
+test('deals-entry: confirmation IMP direction and team at t2 role', () => {
+  // Team A (EW at t2) scores 400 vs Team B's 110 -> Team A wins 7 IMP as EW
+  const htmlA = confirmationHtml('t2', c3NT, c2S);
+  assert.ok(htmlA.includes('EW +7 IMP'), 't2 / Team A win must display EW +7 IMP');
+  assert.ok(htmlA.includes('class="imp-winner">Alpha</div>'), 't2 / Team A win must identify Alpha');
+  assert.ok(!htmlA.includes('NS +'), 't2 / Team A win must not display NS');
+
+  // Team B (NS at t2) scores 400 vs Team A's 110 -> Team B wins 7 IMP as NS
+  const htmlB = confirmationHtml('t2', c2S, c3NT);
+  assert.ok(htmlB.includes('NS +7 IMP'), 't2 / Team B win must display NS +7 IMP');
+  assert.ok(htmlB.includes('class="imp-winner">Beta</div>'), 't2 / Team B win must identify Beta');
+  assert.ok(!htmlB.includes('EW +'), 't2 / Team B win must not display EW');
+});
+
+test('deals-entry: confirmation escapes team names and displays spades symbol', () => {
+  const html = confirmationHtml('t1', c3NT, c2S, 'Alpha <script>alert(1)</script>', 'Beta & Co');
+  assert.ok(html.includes('Alpha &lt;script&gt;alert(1)&lt;/script&gt;'), 'team A must be HTML-escaped');
+  assert.ok(!html.includes('<script>'), 'unescaped script tag must not appear in innerHTML');
+  assert.ok(html.includes('2♠'), 'spades contract must display ♠');
+});
 
 console.log(`\nSave/recovery tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exitCode = 1;

@@ -716,69 +716,11 @@ function commitFormContract() {
   }
 }
 
-function getOtherTableRole(role) {
-  return role === 't2' ? 't1' : 't2';
-}
-
-function getComparisonData(board, role) {
-  const otherRole = getOtherTableRole(role);
-  const boards = (state.duplicate && state.duplicate.boards) ? state.duplicate.boards : {};
-  const entry1 = boards[board] && boards[board].t1 ? boards[board].t1 : null;
-  const entry2 = boards[board] && boards[board].t2 ? boards[board].t2 : null;
-
-  const hasThisTable = MatchResults.isCompleteContract(
-    role === 't1' ? entry1 : entry2
-  );
-  const hasOtherTable = MatchResults.isCompleteContract(
-    otherRole === 't1' ? entry1 : entry2
-  );
-
-  if (!hasThisTable) return null;
-
-  const thisEntry = role === 't1' ? entry1 : entry2;
-  const otherEntry = otherRole === 't1' ? entry1 : entry2;
-
-  return {
-    hasThisTable,
-    hasOtherTable,
-    thisEntry,
-    otherEntry,
-  };
-}
-
-function computeImpResult(board, role) {
-  const data = getComparisonData(board, role);
-  if (!data || !data.hasOtherTable) return null;
-
-  const t1 = data.thisEntry;
-  const t2 = data.otherEntry;
-
-  const score1 = scoring.contractToScore(t1, board);
-  const score2 = scoring.contractToScore(t2, board);
-
-  if (score1 === null || score2 === null) return null;
-
-  const diff = score1 - score2;
-  const impValue = scoring.impFromDiff(diff);
-
-  // Positive IMP means Table 1 (NS) earned it, negative means Table 2 (EW) earned it
-  const winnerIsThisTable = (role === 't1' && impValue > 0) || (role === 't2' && impValue < 0);
-
-  return {
-    impValue: Math.abs(impValue),
-    winnerIsThisTable,
-    score1,
-    score2,
-  };
-}
-
-
-
 function formatTableRow(c, board) {
   if (!c || !c.level) return { contract: '', declarer: '', tricks: '', score: '' };
   if (c.level === 'PASS') return { contract: 'PASS', declarer: '', tricks: '—', score: '—' };
 
-  const suit = { C: '♣', D: '♦', H: '♥', S: 'NT' }[c.strain] || c.strain || '';
+  const suit = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' }[c.strain] || c.strain || '';
   const dbl = c.dbl || '';
   const result = c.result || '=';
 
@@ -823,28 +765,28 @@ function showConfirmationSummary(board, role) {
   const hasT1Result = MatchResults.isCompleteContract(t1Entry);
   const hasT2Result = MatchResults.isCompleteContract(t2Entry);
 
-  // Calculate IMP using fixed Table 1 (NS) vs Table 2 (EW) orientation
+  // Calculate IMP using fixed Table 1 (NS) vs Table 2 (EW) orientation,
+  // then map direction to the user's actual table/direction.
   let impValue = null;
   let diff = null;
-  let betterDirection = null;
+  let teamAImp = null;  // signed IMP from Team A's perspective
 
   if (hasT1Result && hasT2Result) {
     const score1 = scoring.contractToScore(t1Entry, board);
     const score2 = scoring.contractToScore(t2Entry, board);
     if (score1 !== null && score2 !== null) {
-      diff = score1 - score2;  // Fixed: Table 1 score minus Table 2 score
-      impValue = Math.abs(scoring.impFromDiff(diff));
-      // Determine direction: NS when diff > 0 (Table 1 NS scored higher), EW when diff < 0 (Table 2 EW scored higher)
-      betterDirection = diff > 0 ? 'NS' : diff < 0 ? 'EW' : null;
+      diff = score1 - score2;  // Fixed: Table 1 score minus Table 2 score (= Team A's IMP diff over Team B)
+      teamAImp = scoring.impFromDiff(diff);
+      // Map to user's table: at t1, positive diff → NS; at t2, positive diff → EW
+      impValue = Math.abs(teamAImp);
     }
   }
 
-  // Determine team names for display next to IMP
+  // Determine team names for display next to IMP (escaped for innerHTML)
   const teamA = state.duplicate ? state.duplicate.teamA : '';
   const teamB = state.duplicate ? state.duplicate.teamB : '';
-  // Team at Table 1 (NS) and Table 2 (EW) - in duplicate, typically Team A at T1, Team B at T2
-  const t1Team = teamA || t('common.teamA');
-  const t2Team = teamB || t('common.teamB');
+  const escapedTeamA = esc(teamA || t('common.teamA'));
+  const escapedTeamB = esc(teamB || t('common.teamB'));
 
   let html = '';
 
@@ -906,35 +848,30 @@ function showConfirmationSummary(board, role) {
   html += `</div>`;
 
   if (impValue !== null) {
-    // Map direction to the appropriate team at the user's table
-    // (betterDirection computed earlier at function level)
-    // If user is at t1 (NS table), their team is t1Team; if user is at t2 (EW table), their team is t2Team
-    const isUserAtT1 = role === 't1';
-    const userTeam = isUserAtT1 ? t1Team : t2Team;
-    const otherTeam = isUserAtT1 ? t2Team : t1Team;
+    // Determine winning direction at the user's table using team identity mapping:
+    //   t1: Team A = NS, Team B = EW  →  Team A wins → NS diff > 0, Team B wins → EW diff < 0
+    //   t2: Team A = EW, Team B = NS  →  Team A wins → EW diff > 0, Team B wins → NS diff < 0
+    let directionText = '';
+    let winnerTeam = '';
+    const userIsAtT1 = role === 't1';
 
-    let directionText;
-    if (betterDirection === 'NS') {
-      directionText = t('common.ns');
-    } else if (betterDirection === 'EW') {
-      directionText = t('common.ew');
-    } else {
-      directionText = '';
+    if (teamAImp > 0) {
+      directionText = userIsAtT1 ? t('common.ns') : t('common.ew');
+      winnerTeam = escapedTeamA;
+    } else if (teamAImp < 0) {
+      directionText = userIsAtT1 ? t('common.ew') : t('common.ns');
+      winnerTeam = escapedTeamB;
     }
 
+    const impLabel = directionText
+      ? `${directionText} +${impValue} ${t('common.imp')}`
+      : `0 ${t('common.imp')}`;
+
     html += `<div class="imp-result">
-      <span data-i18n="entry.impValue">IMP</span>
-      <strong class="imp-value imp-positive">${impValue}</strong>
-      <span class="imp-direction">${directionText}</span> +${impValue} IMP
-      <span class="imp-teams">${userTeam} vs ${otherTeam}</span>
-    </div>`;
-  } else if (hasT1Result || hasT2Result) {
-    // One table has a result, the other doesn't
-    html += `<div class="imp-result waiting">
-      <span data-i18n="entry.waitingOtherTable">Waiting for the other table's result</span>
-    </div>`;
+      <strong class="imp-value imp-positive">${impLabel}</strong>`;
+    if (winnerTeam) html += `<div class="imp-winner">${winnerTeam}</div>`;
+    html += `</div>`;
   } else {
-    // No results at all - show waiting message
     html += `<div class="imp-result waiting">
       <span data-i18n="entry.waitingOtherTable">Waiting for the other table's result</span>
     </div>`;
