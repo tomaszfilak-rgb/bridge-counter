@@ -756,6 +756,7 @@ function declarerName(decl) {
 
 function showConfirmationSummary(board, role) {
   const container = document.getElementById('confirmation-summary');
+  const entryCard = document.querySelector('.entry-card');
   if (!container) return;
 
   // Always use fixed Table 1 vs Table 2 orientation, regardless of active role
@@ -881,8 +882,15 @@ function showConfirmationSummary(board, role) {
 
   container.innerHTML = html;
 
-  // Ensure container is visible
+  // Hide the entry form and show the confirmation summary in its place
+  if (entryCard) entryCard.hidden = true;
+  container.hidden = false;
   container.style.display = 'block';
+
+  // Ensure the confirmation screen is immediately visible without scrolling
+  if (typeof container.scrollIntoView === 'function') {
+    container.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
 
   // Add event listener for the "Next deal" button
   const nextDealBtn = document.getElementById('next-deal-btn');
@@ -895,6 +903,14 @@ function showConfirmationSummary(board, role) {
 }
 
 function goToNextDeal(currentBoard) {
+  const container = document.getElementById('confirmation-summary');
+  const entryCard = document.querySelector('.entry-card');
+  if (container) {
+    container.hidden = true;
+    container.style.display = 'none';
+  }
+  if (entryCard) entryCard.hidden = false;
+
   const maxBoard = Number(state.duplicate.boardsCount) || 1;
   if (currentBoard < maxBoard) {
     applyStateChange(candidate => {

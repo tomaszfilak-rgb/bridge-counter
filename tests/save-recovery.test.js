@@ -433,7 +433,11 @@ function dealsEntryHarness(main) {
     '#entry-dbl-group .choice.selected': 'entry-dbl-group',
     '#entry-decl-group .choice.selected': 'entry-decl-group',
   };
+  const entryCard = createNode('entry-card');
+  h.entryCard = entryCard;
+  h.getNode('confirmation-summary').hidden = true;
   h.ctx.document.querySelector = (sel) => {
+    if (sel === '.entry-card') return entryCard;
     const gid = groupForSelector[sel];
     if (!gid) return null;
     const val = h.ctx.selectionValues[gid] || '';
@@ -470,6 +474,63 @@ test('deals-entry: successful save shows confirmation summary, does not auto-adv
   // Confirmation summary is visible (save feedback displayed in summary, not transient feedback)
   assert.ok(h.getNode('confirmation-summary'), 'confirmation summary element exists');
   assert.equal(h.getNode('confirmation-summary').style.display, 'block', 'confirmation summary is visible');
+});
+
+test('deals-entry: successful save hides entry form and shows confirmation summary', () => {
+  const h = dealsEntryHarness(validState());
+  assert.equal(h.entryCard.hidden, false, 'entry form starts visible');
+  assert.equal(h.getNode('confirmation-summary').hidden, true, 'summary starts hidden');
+
+  h.ctx.showConfirmation();
+  h.getNode('confirm-accept').dispatch('click');
+
+  assert.equal(h.entryCard.hidden, true, 'entry form must be hidden after save');
+  assert.equal(h.getNode('confirmation-summary').hidden, false, 'summary must be shown after save');
+  assert.equal(h.getNode('confirmation-summary').style.display, 'block', 'summary must be immediately visible');
+  assert.equal(h.getState().ui.currentBoard, 1, 'board must not auto-advance');
+});
+
+test('deals-entry: failed save keeps entry form visible and summary hidden', () => {
+  const h = dealsEntryHarness(validState());
+  h.ctx.showConfirmation();
+  h.localStorage.setError = { error: makeError('QuotaExceededError'), key: STORAGE_KEY };
+
+  h.getNode('confirm-accept').dispatch('click');
+
+  assert.equal(h.entryCard.hidden, false, 'entry form must remain visible on save failure');
+  assert.equal(h.getNode('confirmation-summary').hidden, true, 'summary must remain hidden on save failure');
+  assert.notEqual(h.getNode('confirmation-summary').style.display, 'block', 'summary must not be displayed on save failure');
+});
+
+test('deals-entry: Next deal hides summary, restores entry form and shows next board', () => {
+  const h = dealsEntryHarness(validState());
+  h.ctx.showConfirmation();
+  h.getNode('confirm-accept').dispatch('click');
+  assert.equal(h.entryCard.hidden, true);
+  assert.equal(h.getNode('confirmation-summary').hidden, false);
+
+  h.getNode('next-deal-btn').dispatch('click');
+
+  assert.equal(h.getNode('confirmation-summary').hidden, true, 'summary must be hidden after Next deal');
+  assert.equal(h.getNode('confirmation-summary').style.display, 'none', 'summary must not override hidden with inline display');
+  assert.equal(h.entryCard.hidden, false, 'entry form must be restored after Next deal');
+  assert.equal(h.getState().ui.currentBoard, 2, 'must advance to board 2');
+  assert.ok(h.getNode('entry-board-num').textContent.includes('2'), 'board navigation must show board 2');
+  assert.equal(h.getNode('entry-result').value, '=', 'next board form must be refreshed');
+});
+
+test('deals-entry: Next deal on last board hides summary and leaves entry via goHomeFromEntry', () => {
+  const h = dealsEntryHarness(validState({ ui: { lang: 'pl', currentBoard: 8, lastActiveMode: 'duplicate', dupSubtab: 'entry' } }));
+  let wentHome = false;
+  h.ctx.goHomeFromEntry = () => { wentHome = true; };
+
+  h.ctx.showConfirmationSummary(8, 't1');
+  h.getNode('next-deal-btn').dispatch('click');
+
+  assert.equal(wentHome, true, 'last board must leave entry screen');
+  assert.equal(h.getNode('confirmation-summary').hidden, true, 'summary must be hidden');
+  assert.equal(h.entryCard.hidden, false, 'entry form must be restored');
+  assert.equal(h.getState().ui.currentBoard, 8, 'board must not advance past last board');
 });
 
 // Confirmation summary IMP direction, team identification and escaping.
