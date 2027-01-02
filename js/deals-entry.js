@@ -772,72 +772,7 @@ function computeImpResult(board, role) {
   };
 }
 
-function computeNSScore(c, board) {
-  if (!c || !c.level) return 0;
-  if (c.level === 'PASS') return 0;
-  if (!c.strain || !c.decl || c.result === '') return 0;
 
-  const meta = getBoardMeta(board);
-  const level = Number(c.level);
-  const target = 6 + level;
-  let tricksMade;
-  if (c.result === '=') tricksMade = target;
-  else if (String(c.result).startsWith('+')) tricksMade = target + Number(String(c.result).slice(1));
-  else if (String(c.result).startsWith('-')) tricksMade = target - Math.abs(Number(String(c.result).slice(1)));
-  else { const n = Number(c.result); if (Number.isFinite(n) && n >= 0 && n <= 13) tricksMade = n; else return 0; }
-
-  const declSide = (c.decl === 'N' || c.decl === 'S') ? 'NS' : 'EW';
-  let score = 0;
-
-  if (tricksMade >= target) {
-    const overtricks = tricksMade - target;
-    const trickValue = c.strain === 'C' || c.strain === 'D' ? 20 : (c.strain === 'H' || c.strain === 'S' ? 30 : 30);
-    let trickScore = level * trickValue + (c.strain === 'NT' ? 10 : 0);
-    if (c.dbl === 'X') trickScore *= 2;
-    if (c.dbl === 'XX') trickScore *= 4;
-
-    const gameBonus = trickScore >= 100 ? (meta.vulnerability ? 500 : 300) : 50;
-    let slamBonus = 0;
-    if (level === 6) slamBonus = meta.vulnerability ? 750 : 500;
-    if (level === 7) slamBonus = meta.vulnerability ? 1500 : 1000;
-    let insult = 0;
-    if (c.dbl === 'X') insult = 50;
-    if (c.dbl === 'XX') insult = 100;
-
-    let overScore = 0;
-    if (c.dbl === '') {
-      const per = (c.strain === 'C' || c.strain === 'D') ? 20 : 30;
-      overScore = overtricks * per;
-    } else if (c.dbl === 'X') {
-      overScore = overtricks * (meta.vulnerability ? 200 : 100);
-    } else { // XX
-      overScore = overtricks * (meta.vulnerability ? 400 : 200);
-    }
-
-    score = trickScore + gameBonus + slamBonus + insult + overScore;
-  } else {
-    const under = target - tricksMade;
-    if (c.dbl === '') {
-      score = -under * (meta.vulnerability ? 100 : 50);
-    } else if (c.dbl === 'X') {
-      if (meta.vulnerability) {
-        score = -(200 + (under - 1) * 300);
-      } else {
-        const seq = [100, 300, 500, 800, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200, 3500];
-        score = -seq[Math.min(under - 1, seq.length - 1)];
-      }
-    } else { // XX
-      if (meta.vulnerability) {
-        score = -(400 + (under - 1) * 600);
-      } else {
-        const seq = [200, 600, 1000, 1600, 2200, 2800, 3400, 4000, 4600, 5200, 5800, 6400, 7000];
-        score = -seq[Math.min(under - 1, seq.length - 1)];
-      }
-    }
-  }
-
-  return declSide === 'NS' ? score : -score;
-}
 
 function formatTableRow(c, board) {
   if (!c || !c.level) return { contract: '', declarer: '', tricks: '', score: '' };
@@ -863,9 +798,9 @@ function formatTableRow(c, board) {
     tricks = '—';
   }
 
-  // Compute NS score from contract (no global scoring dependency)
-  const nsScore = computeNSScore(c, board);
-  const scoreDisplay = nsScore > 0 ? `+${nsScore}` : String(nsScore);
+  // Use production scoring — guaranteed available after HTML script load order
+  const nsScore = scoring.contractToScore(c, board);
+  const scoreDisplay = nsScore !== null ? (nsScore > 0 ? `+${nsScore}` : String(nsScore)) : '—';
 
   const declarer = c.decl ? declarerName(c.decl) : '—';
 
@@ -881,25 +816,52 @@ function showConfirmationSummary(board, role) {
   const container = document.getElementById('confirmation-summary');
   if (!container) return;
 
-  const impData = computeImpResult(board, role);
-  const otherRole = getOtherTableRole(role);
-  const compData = getComparisonData(board, role);
-  const hasOtherResult = compData && compData.hasOtherTable;
+  // Always use fixed Table 1 vs Table 2 orientation, regardless of active role
+  const t1Entry = state.duplicate && state.duplicate.boards && state.duplicate.boards[board] ? state.duplicate.boards[board].t1 : null;
+  const t2Entry = state.duplicate && state.duplicate.boards && state.duplicate.boards[board] ? state.duplicate.boards[board].t2 : null;
+
+  const hasT1Result = MatchResults.isCompleteContract(t1Entry);
+  const hasT2Result = MatchResults.isCompleteContract(t2Entry);
+
+  // Calculate IMP using fixed Table 1 (NS) vs Table 2 (EW) orientation
+  let impValue = null;
+  let diff = null;
+  let betterDirection = null;
+
+  if (hasT1Result && hasT2Result) {
+    const score1 = scoring.contractToScore(t1Entry, board);
+    const score2 = scoring.contractToScore(t2Entry, board);
+    if (score1 !== null && score2 !== null) {
+      diff = score1 - score2;  // Fixed: Table 1 score minus Table 2 score
+      impValue = Math.abs(scoring.impFromDiff(diff));
+      // Determine direction: NS when diff > 0 (Table 1 NS scored higher), EW when diff < 0 (Table 2 EW scored higher)
+      betterDirection = diff > 0 ? 'NS' : diff < 0 ? 'EW' : null;
+    }
+  }
+
+  // Determine team names for display next to IMP
+  const teamA = state.duplicate ? state.duplicate.teamA : '';
+  const teamB = state.duplicate ? state.duplicate.teamB : '';
+  // Team at Table 1 (NS) and Table 2 (EW) - in duplicate, typically Team A at T1, Team B at T2
+  const t1Team = teamA || t('common.teamA');
+  const t2Team = teamB || t('common.teamB');
 
   let html = '';
 
-  // Success message
+  // Success message - visible container
   html += `<div class="confirmation-message">
     <span data-i18n="entry.resultSaved">Result saved</span> — Board ${board}
   </div>`;
 
-  // Table comparison section
-  html += `<div class="table-comparison">
-    <div class="comparison-section table-1">
-      <span data-i18n="entry.table1">Table 1</span>`;
+  // Table comparison section - always Table 1 on left, Table 2 on right
+  html += `<div class="table-comparison">`;
+
+  // Table 1 section - always shown with its actual data
+  html += `<div class="comparison-section table-1">
+    <span data-i18n="entry.table1">Table 1</span>`;
 
   // Table 1 rows
-  const t1Data = formatTableRow(compData.thisEntry, board);
+  const t1Data = formatTableRow(t1Entry, board);
   html += `<div class="comparison-row">
     <span data-i18n="entry.contract">Contract</span>
     <span class="comparison-value">${t1Data.contract}</span>
@@ -917,12 +879,12 @@ function showConfirmationSummary(board, role) {
     <span class="comparison-value">${t1Data.score}</span>
   </div>`;
 
-  // Table 2 section - only show contract/declarer/tricks/score when other table has result
+  // Table 2 section - always shown with its actual data
   html += `</div>
-    <div class="comparison-section table-2"${hasOtherResult ? '' : ' style="display:none;"'}>
+    <div class="comparison-section table-2">
       <span data-i18n="entry.table2">Table 2</span>`;
 
-  const t2Data = formatTableRow(compData.otherEntry, board);
+  const t2Data = formatTableRow(t2Entry, board);
   html += `<div class="comparison-row">
     <span data-i18n="entry.contract">Contract</span>
     <span class="comparison-value">${t2Data.contract}</span>
@@ -943,15 +905,36 @@ function showConfirmationSummary(board, role) {
   // IMP result section
   html += `</div>`;
 
-  if (hasOtherResult) {
+  if (impValue !== null) {
+    // Map direction to the appropriate team at the user's table
+    // (betterDirection computed earlier at function level)
+    // If user is at t1 (NS table), their team is t1Team; if user is at t2 (EW table), their team is t2Team
+    const isUserAtT1 = role === 't1';
+    const userTeam = isUserAtT1 ? t1Team : t2Team;
+    const otherTeam = isUserAtT1 ? t2Team : t1Team;
+
+    let directionText;
+    if (betterDirection === 'NS') {
+      directionText = t('common.ns');
+    } else if (betterDirection === 'EW') {
+      directionText = t('common.ew');
+    } else {
+      directionText = '';
+    }
+
     html += `<div class="imp-result">
       <span data-i18n="entry.impValue">IMP</span>
-      <strong class="imp-value ${impData.impValue > 0 ? 'imp-positive' : 'imp-negative'}">
-        ${impData.impValue}
-      </strong>
-      <span class="imp-winner" data-i18n="${impData.winnerIsThisTable ? 'entry.impWinnerThisTable' : 'entry.impWinnerOtherTable'}"></span>
+      <strong class="imp-value imp-positive">${impValue}</strong>
+      <span class="imp-direction">${directionText}</span> +${impValue} IMP
+      <span class="imp-teams">${userTeam} vs ${otherTeam}</span>
+    </div>`;
+  } else if (hasT1Result || hasT2Result) {
+    // One table has a result, the other doesn't
+    html += `<div class="imp-result waiting">
+      <span data-i18n="entry.waitingOtherTable">Waiting for the other table's result</span>
     </div>`;
   } else {
+    // No results at all - show waiting message
     html += `<div class="imp-result waiting">
       <span data-i18n="entry.waitingOtherTable">Waiting for the other table's result</span>
     </div>`;
@@ -960,6 +943,9 @@ function showConfirmationSummary(board, role) {
   html += `<button class="btn btn-primary" id="next-deal-btn" data-i18n="entry.nextDeal">Next deal</button>`;
 
   container.innerHTML = html;
+
+  // Ensure container is visible
+  container.style.display = 'block';
 
   // Add event listener for the "Next deal" button
   const nextDealBtn = document.getElementById('next-deal-btn');

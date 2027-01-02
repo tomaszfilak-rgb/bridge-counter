@@ -126,6 +126,7 @@ function createBrowserSim(initialStateObj) {
     navigator: {},
     document: documentMock,
     ...scoring,
+    scoring,
   };
   context.globalThis = context;
   context.window.location = context.location;
@@ -215,15 +216,22 @@ function runTests() {
     assert.equal(sim.getState().duplicate.boards[1].t1.decl, 'S');
     assert.equal(sim.getState().duplicate.boards[1].t1.dbl, '');
     assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[1].t1), true);
-    // Advanced to board 2
-    assert.equal(sim.context.getCurrentBoard(), 2);
+    // Board stays at 1 - confirmation summary shown instead of auto-navigating
+    assert.equal(sim.context.getCurrentBoard(), 1, 'board stays at 1 after save - user clicks "Next deal" to proceed');
 
-    // PASS on board 2
+    // Verify confirmation summary is visible
+    assert.ok(sim.getNode('confirmation-summary'), 'confirmation summary element exists');
+    assert.equal(sim.getNode('confirmation-summary').style.display, 'block', 'confirmation summary is visible');
+
+    // PASS on board 1 - save then proceed via "Next deal"
     sim.clickChoice('entry-level-group', 'PASS');
     sim.getNode('entry-save-next').click();
     sim.getNode('confirm-accept').click();
-    assert.equal(sim.getState().duplicate.boards[2].t1.level, 'PASS');
-    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[2].t1), true);
+    assert.equal(sim.getState().duplicate.boards[1].t1.level, 'PASS');
+
+    // Now click "Next deal" to advance
+    sim.getNode('next-deal-btn').click();
+    assert.equal(sim.context.getCurrentBoard(), 2, 'board advances after "Next deal" clicked');
 
     console.log('✓ complete contract saves and PASS saves without other fields');
   }

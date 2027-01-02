@@ -136,10 +136,8 @@ const I18N = {
     'entry.resultSaved': 'Result saved',
     'entry.waitingOtherTable': 'Waiting for the other table\'s result',
     'entry.nextDeal': 'Next deal',
-    'entry.impWinnerThisTable': 'Winner: this table',
-    'entry.impWinnerOtherTable': 'Winner: other table',
-    'entry.impWinnerThisTable': 'Winner: this table',
-    'entry.impWinnerOtherTable': 'Winner: other table',
+    'entry.impWinnerThisTable': 'Zwycięzca: to stół',
+    'entry.impWinnerOtherTable': 'Zwycięzca: drugi stół',
 
     'entry.alreadySavedTitle': 'Rozdanie już zapisane',
     'entry.alreadySavedHint': 'Edytuj wynik w razie potrzeby',
@@ -437,11 +435,6 @@ const I18N = {
     'entry.resultSaved': 'Result saved',
     'entry.waitingOtherTable': 'Waiting for the other table\'s result',
     'entry.nextDeal': 'Next deal',
-    'entry.impWinnerThisTable': 'Winner: this table',
-    'entry.impWinnerOtherTable': 'Winner: other table',
-    'entry.impWinnerThisTable': 'Winner: this table',
-    'entry.impWinnerOtherTable': 'Winner: other table',
-
     'entry.alreadySavedTitle': 'Board already saved',
     'entry.alreadySavedHint': 'Edit result if needed',
     'entry.unsavedWarning': 'You have an unsaved result in this board.',
@@ -450,6 +443,9 @@ const I18N = {
     'entry.discardMessage': 'Discard unsaved form changes? The previously saved result will remain unchanged.',
     'entry.discardConfirm': 'Discard changes',
     'entry.cancel': 'Cancel',
+
+    'entry.impWinnerThisTable': 'Winner: this table',
+    'entry.impWinnerOtherTable': 'Winner: other table',
 
     'match.pageTitle': 'ePierniczek — Match details',
     'match.title': 'Match details',

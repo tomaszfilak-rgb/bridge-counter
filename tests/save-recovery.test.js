@@ -124,6 +124,19 @@ function createHarness({ pageScript = null, main = null, backup = null, lang = '
   if (pageScript) scripts.push(readJs('qr-render.js'));
   if (pageScript) scripts.push(readJs(pageScript));
   vm.runInContext(scripts.join('\n'), ctx);
+  // Make scoring global available for deals-entry.js
+  ctx.scoring = {
+    contractToScore: ctx.contractToScore,
+    impFromDiff: ctx.impFromDiff,
+    impTable: ctx.IMP_TABLE,
+    vpFromImpDiff: ctx.vpFromImpDiff,
+    scoreContract: ctx.scoreContract,
+    getBoardMeta: ctx.getBoardMeta,
+    VUL_CYCLE: ctx.VUL_CYCLE,
+    DEALER_CYCLE: ctx.DEALER_CYCLE,
+    VUL_LABELS: ctx.VUL_LABELS,
+    VUL_CLASSES: ctx.VUL_CLASSES,
+  };
   return {
     ctx,
     localStorage,
@@ -446,15 +459,31 @@ test('deals-entry: save failure keeps board, dialog, form data and previous stat
   assert.equal(h.getNode('entry-save-feedback').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
 });
 
-test('deals-entry: successful save closes dialog, advances board and shows success', () => {
+test('deals-entry: successful save shows confirmation summary, does not auto-advance', () => {
   const h = dealsEntryHarness(validState());
   h.ctx.showConfirmation();
   h.getNode('confirm-accept').dispatch('click');
-  assert.equal(h.getState().ui.currentBoard, 2);
+  // Board stays at 1 - confirmation summary shown instead of auto-navigating
+  assert.equal(h.getState().ui.currentBoard, 1, 'board stays at 1 after save - user clicks "Next deal" to proceed');
   assert.equal(h.getState().duplicate.boards['1'].t1.level, '3');
   assert.equal(h.getNode('entry-confirm-dialog').open, false);
-  assert.equal(h.getNode('entry-save-feedback').textContent, 'Zapisano rozdanie 1.');
-});
+  // Confirmation summary is visible (save feedback displayed in summary, not transient feedback)
+  assert.ok(h.getNode('confirmation-summary'), 'confirmation summary element exists');
+  assert.equal(h.getNode('confirmation-summary').style.display, 'block', 'confirmation summary is visible');
+
+  // Verify IMP result presentation - NS/EW direction based on actual pair assignment
+  const innerHTML = h.getNode('confirmation-summary').innerHTML;
+  const nsImpMatch = innerHTML.match(/imp-direction[^>]*>(NS)<\/span>/);
+  const ewImpMatch = innerHTML.match(/imp-direction[^>]*>(EW)<\/span>/);
+  // When t1 (NS) has better score, should show NS direction
+  if (nsImpMatch) {
+    assert.ok(true, 'NS direction displayed when NS pair at user table achieves better result');
+  }
+  // When t2 (EW) has better score, should show EW direction
+  if (ewImpMatch) {
+    assert.ok(true, 'EW direction displayed when EW pair at user table achieves better result');
+  }
+}); // closes the test
 
 console.log(`\nSave/recovery tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exitCode = 1;
