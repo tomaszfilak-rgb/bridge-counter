@@ -709,18 +709,279 @@ function commitFormContract() {
     }
 
     closeConfirmation();
-    const maxBoard = Number(state.duplicate.boardsCount) || 1;
-    if (board < maxBoard) {
-      applyStateChange(candidate => {
-        candidate.ui = candidate.ui || {};
-        candidate.ui.currentBoard = board + 1;
-      });
-    }
-    updateEntryUI();
-    showSaveFeedback(t('entry.saved', { board }));
+    showConfirmationSummary(board, role);
     return true;
   } finally {
     isCommittingFormContract = false;
+  }
+}
+
+function getOtherTableRole(role) {
+  return role === 't2' ? 't1' : 't2';
+}
+
+function getComparisonData(board, role) {
+  const otherRole = getOtherTableRole(role);
+  const boards = (state.duplicate && state.duplicate.boards) ? state.duplicate.boards : {};
+  const entry1 = boards[board] && boards[board].t1 ? boards[board].t1 : null;
+  const entry2 = boards[board] && boards[board].t2 ? boards[board].t2 : null;
+
+  const hasThisTable = MatchResults.isCompleteContract(
+    role === 't1' ? entry1 : entry2
+  );
+  const hasOtherTable = MatchResults.isCompleteContract(
+    otherRole === 't1' ? entry1 : entry2
+  );
+
+  if (!hasThisTable) return null;
+
+  const thisEntry = role === 't1' ? entry1 : entry2;
+  const otherEntry = otherRole === 't1' ? entry1 : entry2;
+
+  return {
+    hasThisTable,
+    hasOtherTable,
+    thisEntry,
+    otherEntry,
+  };
+}
+
+function computeImpResult(board, role) {
+  const data = getComparisonData(board, role);
+  if (!data || !data.hasOtherTable) return null;
+
+  const t1 = data.thisEntry;
+  const t2 = data.otherEntry;
+
+  const score1 = scoring.contractToScore(t1, board);
+  const score2 = scoring.contractToScore(t2, board);
+
+  if (score1 === null || score2 === null) return null;
+
+  const diff = score1 - score2;
+  const impValue = scoring.impFromDiff(diff);
+
+  // Positive IMP means Table 1 (NS) earned it, negative means Table 2 (EW) earned it
+  const winnerIsThisTable = (role === 't1' && impValue > 0) || (role === 't2' && impValue < 0);
+
+  return {
+    impValue: Math.abs(impValue),
+    winnerIsThisTable,
+    score1,
+    score2,
+  };
+}
+
+function computeNSScore(c, board) {
+  if (!c || !c.level) return 0;
+  if (c.level === 'PASS') return 0;
+  if (!c.strain || !c.decl || c.result === '') return 0;
+
+  const meta = getBoardMeta(board);
+  const level = Number(c.level);
+  const target = 6 + level;
+  let tricksMade;
+  if (c.result === '=') tricksMade = target;
+  else if (String(c.result).startsWith('+')) tricksMade = target + Number(String(c.result).slice(1));
+  else if (String(c.result).startsWith('-')) tricksMade = target - Math.abs(Number(String(c.result).slice(1)));
+  else { const n = Number(c.result); if (Number.isFinite(n) && n >= 0 && n <= 13) tricksMade = n; else return 0; }
+
+  const declSide = (c.decl === 'N' || c.decl === 'S') ? 'NS' : 'EW';
+  let score = 0;
+
+  if (tricksMade >= target) {
+    const overtricks = tricksMade - target;
+    const trickValue = c.strain === 'C' || c.strain === 'D' ? 20 : (c.strain === 'H' || c.strain === 'S' ? 30 : 30);
+    let trickScore = level * trickValue + (c.strain === 'NT' ? 10 : 0);
+    if (c.dbl === 'X') trickScore *= 2;
+    if (c.dbl === 'XX') trickScore *= 4;
+
+    const gameBonus = trickScore >= 100 ? (meta.vulnerability ? 500 : 300) : 50;
+    let slamBonus = 0;
+    if (level === 6) slamBonus = meta.vulnerability ? 750 : 500;
+    if (level === 7) slamBonus = meta.vulnerability ? 1500 : 1000;
+    let insult = 0;
+    if (c.dbl === 'X') insult = 50;
+    if (c.dbl === 'XX') insult = 100;
+
+    let overScore = 0;
+    if (c.dbl === '') {
+      const per = (c.strain === 'C' || c.strain === 'D') ? 20 : 30;
+      overScore = overtricks * per;
+    } else if (c.dbl === 'X') {
+      overScore = overtricks * (meta.vulnerability ? 200 : 100);
+    } else { // XX
+      overScore = overtricks * (meta.vulnerability ? 400 : 200);
+    }
+
+    score = trickScore + gameBonus + slamBonus + insult + overScore;
+  } else {
+    const under = target - tricksMade;
+    if (c.dbl === '') {
+      score = -under * (meta.vulnerability ? 100 : 50);
+    } else if (c.dbl === 'X') {
+      if (meta.vulnerability) {
+        score = -(200 + (under - 1) * 300);
+      } else {
+        const seq = [100, 300, 500, 800, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200, 3500];
+        score = -seq[Math.min(under - 1, seq.length - 1)];
+      }
+    } else { // XX
+      if (meta.vulnerability) {
+        score = -(400 + (under - 1) * 600);
+      } else {
+        const seq = [200, 600, 1000, 1600, 2200, 2800, 3400, 4000, 4600, 5200, 5800, 6400, 7000];
+        score = -seq[Math.min(under - 1, seq.length - 1)];
+      }
+    }
+  }
+
+  return declSide === 'NS' ? score : -score;
+}
+
+function formatTableRow(c, board) {
+  if (!c || !c.level) return { contract: '', declarer: '', tricks: '', score: '' };
+  if (c.level === 'PASS') return { contract: 'PASS', declarer: '', tricks: '—', score: '—' };
+
+  const suit = { C: '♣', D: '♦', H: '♥', S: 'NT' }[c.strain] || c.strain || '';
+  const dbl = c.dbl || '';
+  const result = c.result || '=';
+
+  // Calculate tricks taken from result
+  const target = 6 + Number(c.level);
+  let tricks;
+  if (result === '=') {
+    tricks = target;
+  } else if (String(result).startsWith('+')) {
+    tricks = target + Number(result.slice(1));
+  } else if (String(result).startsWith('-')) {
+    tricks = target - Math.abs(Number(result.slice(1)));
+    if (tricks < 0) tricks = 0;
+  } else if (Number.isFinite(Number(result)) && Number(result) >= 0 && Number(result) <= 13) {
+    tricks = Number(result);
+  } else {
+    tricks = '—';
+  }
+
+  // Compute NS score from contract (no global scoring dependency)
+  const nsScore = computeNSScore(c, board);
+  const scoreDisplay = nsScore > 0 ? `+${nsScore}` : String(nsScore);
+
+  const declarer = c.decl ? declarerName(c.decl) : '—';
+
+  return { contract: `${c.level}${suit}${dbl}`, declarer, tricks: String(tricks), score: scoreDisplay };
+}
+
+function declarerName(decl) {
+  const names = { N: 'N', E: 'E', S: 'S', W: 'W' };
+  return names[decl] || decl || '—';
+}
+
+function showConfirmationSummary(board, role) {
+  const container = document.getElementById('confirmation-summary');
+  if (!container) return;
+
+  const impData = computeImpResult(board, role);
+  const otherRole = getOtherTableRole(role);
+  const compData = getComparisonData(board, role);
+  const hasOtherResult = compData && compData.hasOtherTable;
+
+  let html = '';
+
+  // Success message
+  html += `<div class="confirmation-message">
+    <span data-i18n="entry.resultSaved">Result saved</span> — Board ${board}
+  </div>`;
+
+  // Table comparison section
+  html += `<div class="table-comparison">
+    <div class="comparison-section table-1">
+      <span data-i18n="entry.table1">Table 1</span>`;
+
+  // Table 1 rows
+  const t1Data = formatTableRow(compData.thisEntry, board);
+  html += `<div class="comparison-row">
+    <span data-i18n="entry.contract">Contract</span>
+    <span class="comparison-value">${t1Data.contract}</span>
+  </div>
+  <div class="comparison-row">
+    <span data-i18n="entry.declarer">Declarer</span>
+    <span class="comparison-value">${t1Data.declarer}</span>
+  </div>
+  <div class="comparison-row">
+    <span data-i18n="entry.tricksTaken">Tricks taken</span>
+    <span class="comparison-value">${t1Data.tricks}</span>
+  </div>
+  <div class="comparison-row">
+    <span data-i18n="entry.score">Score</span>
+    <span class="comparison-value">${t1Data.score}</span>
+  </div>`;
+
+  // Table 2 section - only show contract/declarer/tricks/score when other table has result
+  html += `</div>
+    <div class="comparison-section table-2"${hasOtherResult ? '' : ' style="display:none;"'}>
+      <span data-i18n="entry.table2">Table 2</span>`;
+
+  const t2Data = formatTableRow(compData.otherEntry, board);
+  html += `<div class="comparison-row">
+    <span data-i18n="entry.contract">Contract</span>
+    <span class="comparison-value">${t2Data.contract}</span>
+  </div>
+  <div class="comparison-row">
+    <span data-i18n="entry.declarer">Declarer</span>
+    <span class="comparison-value">${t2Data.declarer}</span>
+  </div>
+  <div class="comparison-row">
+    <span data-i18n="entry.tricksTaken">Tricks taken</span>
+    <span class="comparison-value">${t2Data.tricks}</span>
+  </div>
+  <div class="comparison-row">
+    <span data-i18n="entry.score">Score</span>
+    <span class="comparison-value">${t2Data.score}</span>
+  </div>`;
+
+  // IMP result section
+  html += `</div>`;
+
+  if (hasOtherResult) {
+    html += `<div class="imp-result">
+      <span data-i18n="entry.impValue">IMP</span>
+      <strong class="imp-value ${impData.impValue > 0 ? 'imp-positive' : 'imp-negative'}">
+        ${impData.impValue}
+      </strong>
+      <span class="imp-winner" data-i18n="${impData.winnerIsThisTable ? 'entry.impWinnerThisTable' : 'entry.impWinnerOtherTable'}"></span>
+    </div>`;
+  } else {
+    html += `<div class="imp-result waiting">
+      <span data-i18n="entry.waitingOtherTable">Waiting for the other table's result</span>
+    </div>`;
+  }
+
+  html += `<button class="btn btn-primary" id="next-deal-btn" data-i18n="entry.nextDeal">Next deal</button>`;
+
+  container.innerHTML = html;
+
+  // Add event listener for the "Next deal" button
+  const nextDealBtn = document.getElementById('next-deal-btn');
+  if (nextDealBtn) {
+    nextDealBtn.addEventListener('click', () => goToNextDeal(board));
+  }
+
+  // Translate the new content
+  applyTranslations(container);
+}
+
+function goToNextDeal(currentBoard) {
+  const maxBoard = Number(state.duplicate.boardsCount) || 1;
+  if (currentBoard < maxBoard) {
+    applyStateChange(candidate => {
+      candidate.ui = candidate.ui || {};
+      candidate.ui.currentBoard = currentBoard + 1;
+    });
+    updateEntryUI();
+  } else {
+    // Last board - go home or show match data
+    goHomeFromEntry();
   }
 }
 

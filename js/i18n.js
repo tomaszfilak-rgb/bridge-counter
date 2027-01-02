@@ -133,6 +133,13 @@ const I18N = {
     'entry.asContract': 'zgodnie z kontraktem',
     'entry.tricksTaken': 'wziął {result}',
     'entry.resultMissing': 'rezultat —',
+    'entry.resultSaved': 'Result saved',
+    'entry.waitingOtherTable': 'Waiting for the other table\'s result',
+    'entry.nextDeal': 'Next deal',
+    'entry.impWinnerThisTable': 'Winner: this table',
+    'entry.impWinnerOtherTable': 'Winner: other table',
+    'entry.impWinnerThisTable': 'Winner: this table',
+    'entry.impWinnerOtherTable': 'Winner: other table',
 
     'entry.alreadySavedTitle': 'Rozdanie już zapisane',
     'entry.alreadySavedHint': 'Edytuj wynik w razie potrzeby',
@@ -427,6 +434,13 @@ const I18N = {
     'entry.asContract': 'made as contracted',
     'entry.tricksTaken': 'made {result}',
     'entry.resultMissing': 'result —',
+    'entry.resultSaved': 'Result saved',
+    'entry.waitingOtherTable': 'Waiting for the other table\'s result',
+    'entry.nextDeal': 'Next deal',
+    'entry.impWinnerThisTable': 'Winner: this table',
+    'entry.impWinnerOtherTable': 'Winner: other table',
+    'entry.impWinnerThisTable': 'Winner: this table',
+    'entry.impWinnerOtherTable': 'Winner: other table',
 
     'entry.alreadySavedTitle': 'Board already saved',
     'entry.alreadySavedHint': 'Edit result if needed',
@@ -621,7 +635,8 @@ function setLang(lang) {
 function applyTranslations(root) {
   const scope = root || document;
   const lang = getLang();
-  document.documentElement.lang = lang;
+  const htmlEl = document.documentElement;
+  if (htmlEl) htmlEl.lang = lang;
 
   scope.querySelectorAll('[data-i18n]').forEach((node) => {
     const key = node.getAttribute('data-i18n');
