@@ -10,6 +10,7 @@ function createBrowserSim(initialStateObj) {
   const groupButtons = new Map();
   const storage = new Map();
   let failStorageWrites = false;
+  let storageWriteCount = 0;
 
   const groupValuesMap = {
     'entry-level-group': ['PASS', '1', '2', '3', '4', '5', '6', '7'],
@@ -110,6 +111,7 @@ function createBrowserSim(initialStateObj) {
     localStorage: {
       getItem(k) { return storage.has(k) ? storage.get(k) : null; },
       setItem(k, v) {
+        storageWriteCount++;
         if (failStorageWrites) {
           const err = new Error('QuotaExceededError');
           err.name = 'QuotaExceededError';
@@ -145,7 +147,16 @@ function createBrowserSim(initialStateObj) {
   }
 
   const getState = () => vm.runInContext('state', context);
-  return { context, getState, getNode, clickChoice, storage, setFailStorage: (v) => { failStorageWrites = v; } };
+  return {
+    context,
+    getState,
+    getNode,
+    clickChoice,
+    storage,
+    setFailStorage: (v) => { failStorageWrites = v; },
+    resetStorageWriteCount: () => { storageWriteCount = 0; },
+    getStorageWriteCount: () => storageWriteCount,
+  };
 }
 
 function freshState() {
@@ -401,6 +412,43 @@ function runTests() {
     assert.equal(sim.storage.get('bridge-counter-v2'), storedBefore, 'getter does not save state');
 
     console.log('✓ current board is normalized on load without mutating on read');
+  }
+
+  // 12: Failed home -> duplicate transition prevents entry-screen initialization
+  {
+    const st = freshState();
+    st.mode = 'home';
+    st.ui = { lang: 'pl', currentBoard: 1, lastActiveMode: 'milton' };
+    const sim = createBrowserSim(st);
+    sim.setFailStorage(true);
+    sim.context.initDealsEntry();
+
+    assert.equal(sim.getState().mode, 'home', 'mode remains home after failed transition');
+    assert.equal(sim.getState().ui.lastActiveMode, 'milton', 'failed transition rolls back UI markers');
+    assert.equal(sim.getNode('match-name').textContent, '', 'entry UI is not initialized after failed transition');
+
+    console.log('✓ failed home to duplicate transition prevents entry-screen initialization');
+  }
+
+  // 13: Initialization skips saving when all target fields already match
+  {
+    const st = freshState();
+    st.ui = {
+      lang: 'pl',
+      currentBoard: 1,
+      lastActiveMode: 'duplicate',
+      matchDataVisible: false,
+      lastEntryBoard: 1,
+    };
+    const sim = createBrowserSim(st);
+    sim.resetStorageWriteCount();
+    sim.context.initDealsEntry();
+
+    assert.equal(sim.getStorageWriteCount(), 0, 'initialization does not save when target state is already current');
+    assert.equal(sim.getState().mode, 'duplicate', 'mode remains duplicate');
+    assert.notEqual(sim.getNode('match-name').textContent, '', 'entry UI still initializes without saving');
+
+    console.log('✓ entry-screen initialization skips saving when state is already normalized');
   }
 }
 
