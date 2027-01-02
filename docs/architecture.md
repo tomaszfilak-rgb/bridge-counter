@@ -37,7 +37,7 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 | `js/jsqr.js` | Vendored `jsqr` (UMD: `jsQR`), dekoduje klatki wideo z kamery. |
 | `manifest.json` | PWA: `start_url: ./index.html`, `display: standalone`, `icon.svg`, `theme_color: #075B3C`, `background_color: #F8F5E9`. |
 | `icon.svg` | Ikona PWA (`any maskable`). |
-| `service-worker.js` | Service worker: `CACHE = 'bridge-counter-v2-r46'`, network-first z dopisaniem do cache i fallbackiem na `./index.html`; buforuje wszystkie strony, `scoring.js`, `css/`, `js/`, `manifest.json`, `icon.svg`. Przy aktywacji usuwa stare cache i przejmuje kontrolę (`clients.claim()`). |
+| `service-worker.js` | Service worker: `CACHE = 'bridge-counter-v2-r49'`, network-first z dopisaniem do cache i fallbackiem na `./index.html`; buforuje wszystkie strony, `scoring.js`, `css/`, `js/`, `manifest.json`, `icon.svg`. Przy aktywacji usuwa stare cache i przejmuje kontrolę (`clients.claim()`). |
 | `README.md` | Opis użytkownika, założenia, uruchomienie lokalne, linki do dokumentacji. |
 | `SPEC.md` | Specyfikacja wymagań i decyzji produktowych. |
 | `AGENTS.md` | Instrukcje i workflow dla agentów kodujących. |
@@ -47,8 +47,9 @@ Dokument opisuje **aktualną implementację** repozytorium `bridge-counter` po d
 ## 3. Stan i trwałość danych
 
 - Klucz: `STORAGE_KEY = 'bridge-counter-v2'`. `loadState()` czyta wyłącznie ten klucz; przy braku lub błędzie parsowania zwraca świeży stan z `defaultState()` (z `createdAt: null`, `matchId: null` — aktywna gra powstaje dopiero po utworzeniu meczu lub sesji).
-- `mergeDeep(defaultState(), s)` uzupełnia brakujące pola zapisanego stanu; `loadState()` dodatkowo normalizuje `role`, `deviceId`, `matchId`, `createdAt`, `duplicate.players` oraz `ui.currentBoard`/`ui.dupSubtab`.
-- `saveState()` zapisywane po każdej zmianie (auto-save); brak IndexedDB i brak backendu.
+- `mergeDeep(defaultState(), s)` uzupełnia brakujące pola zapisanego stanu; `loadState()` dodatkowo normalizuje `role`, `deviceId`, `matchId`, `createdAt`, `duplicate.players` oraz `ui.currentBoard`/`ui.dupSubtab`. `ui.currentBoard` jest ograniczane do zakresu 1–16 i do liczby rozdań bieżącego meczu.
+- Zmiany stanu przechodzą przez `applyStateChange(updater)`: aktualizacja działa na kopii stanu, jest zapisywana przez `saveState(candidate)`, a globalny `state` jest podmieniany dopiero po udanym zapisie; przy błędzie lub wyjątku stan w pamięci pozostaje bez zmian. `saveState()` zapisuje główny klucz i backup poprzedniego poprawnego stanu; brak IndexedDB i backendu.
+- `getCurrentBoard()` jest funkcją tylko do odczytu i nie modyfikuje `state`. `ensureBoardEntry(board, target)` oraz `ensureMiltonBoardEntry(board, target)` wymagają jawnego obiektu docelowego i nie korzystają domyślnie z globalnego `state`.
 - Każda strona ładuje niezależnie `js/app.js`, więc `let state = loadState()` odtwarza stan z `localStorage` przy przejściu między dokumentami.
 
 Kształt stanu (`defaultState()` w `js/app.js`):
@@ -75,7 +76,7 @@ Kształt stanu (`defaultState()` w `js/app.js`):
 }
 ```
 
-`Contract` = `{ level, strain, dbl, decl, result, updatedAt, deviceId }`. Puste kontrakty tworzy `emptyContract()`; rekordy zapewniają `ensureBoardEntry(board)` (duplicate) i `ensureMiltonBoardEntry(board)` (milton). Uwaga: pola `role`/`captainUnlocked` oraz część `ui` pozostały w modelu stanu ze starszej wersji; obecny UI nie udostępnia widoku kapitana ani podzakładek `score`/`setup`.
+`Contract` = `{ level, strain, dbl, decl, result, updatedAt, deviceId }`. Puste kontrakty tworzy `emptyContract()`; rekordy są tworzone przez `ensureBoardEntry(board, target)` (duplicate) i `ensureMiltonBoardEntry(board, target)` (milton) wyłącznie na jawnie przekazanym stanie roboczym. Uwaga: pola `role`/`captainUnlocked` oraz część `ui` pozostały w modelu stanu ze starszej wersji; obecny UI nie udostępnia widoku kapitana ani podzakładek `score`/`setup`.
 
 ## 4. Logika scoringu
 
@@ -92,7 +93,7 @@ Reguły scoringu i stałe mieszkają w `scoring.js` i są ładowane globalnie pr
 ### Wzorce projektowe
 - **State-driven, multi-page**: wspólny moduł `js/app.js` inicjalizuje `state` z `localStorage` na każdej stronie; strony odpowiadają za renderowanie i zdarzenia swojego ekranu, korzystając ze wspólnych helperów.
 - **Czysty scoring poza DOM**: `scoring.js` (UMD) jest jedynym źródłem reguł scoringu dla przeglądarki i testów Node.
-- **Auto-save po każdej zmianie**: modyfikacja stanu wywołuje `saveState()`, bez przycisku „Zapisz mecz”.
+- **Transakcyjny zapis stanu**: zmiany przechodzą przez `applyStateChange()`, który zapisuje kopię i podmienia stan dopiero po udanym `saveState()`; brak przycisku „Zapisz mecz”. Funkcje obliczeniowe i odczytu, takie jak `getCurrentBoard()` i `miltonBoardCalc()`, nie zapisują ani nie modyfikują stanu.
 - **i18n (PL/EN)**: `js/i18n.js` ładuje słowniki PL/EN i tłumaczy DOM przez `data-i18n*`; nowe etykiety i komunikaty dodajemy jako klucze w obu słownikach i używamy `t(key, vars)` w JS (bez hardcoded stringów).
 - **Inline SVG sprite**: ikony zdefiniowane jako `<symbol>` w każdym dokumencie HTML, bez zewnętrznych zasobów ikonowych.
 - **Vendored biblioteki bez buildu**: `qrcode.min.js` i `jsqr.js` ładowane bezpośrednio przez znaczniki `<script>`.
@@ -107,7 +108,7 @@ Reguły scoringu i stałe mieszkają w `scoring.js` i są ładowane globalnie pr
 - Krok 2: `buildJoinPayload()` + `renderQrTo()` (SVG z `QrRender.createQrSvg`) generuje QR dołączenia dla Stołu 2; `applyNewMatchConfig()` wywołuje `startNewMatch(...)` i przechodzi do `deals-entry.html`.
 
 ### Wpis wyniku (`deals-entry.html`, `js/deals-entry.js`)
-- `initDealsEntry()` sprawdza `state.matchId`; bez aktywnego meczu pokazuje komunikat „Brak aktywnego meczu”.
+- `initDealsEntry()` sprawdza `state.matchId`; bez aktywnego meczu pokazuje komunikat „Brak aktywnego meczu”. Przy aktywnym meczu uzupełnia brakujące `createdAt` oraz normalizuje `mode` i znaczniki `ui` (`lastActiveMode`, `matchDataVisible`, `lastEntryBoard`) w jednej transakcji `applyStateChange()`. Gdy wszystkie pola już mają oczekiwane wartości, inicjalizacja nie wykonuje zapisu. Nieudany zapis samej normalizacji znaczników nie blokuje ekranu, natomiast nieudane uzupełnienie `createdAt` albo przejście `home` → `duplicate` przerywa inicjalizację.
 - `populateForm(board)` wypełnia założenia/rozdającego z `getBoardMeta(board)`, numery rozdania i aktualny kontrakt wybranego stołu (`activeEntryRole()` → `t2` gdy `role === 't2'`, inaczej `t1`).
 - Wybór PASS/poziomu ukrywa lub pokazuje `#entry-contract-details`; `updateScorePreview(board)` liczy `contractToScore`; `readEntryFormToState()` zapisuje kontrakt z `updatedAt` i `deviceId`; „Zapisz i następne” przechodzi do kolejnego rozdania (bez przejścia poza ostatni).
 - `renderDealsEntryQr()` buduje payload przez `MatchExchange` i SVG przez `QrRender`; `shareDealsEntryResults()` składa tekst przez `MatchShare`, a import wyników waliduje kopertę przez `MatchExchange` i otwiera `js/import-results-summary.js`.
@@ -119,7 +120,7 @@ Reguły scoringu i stałe mieszkają w `scoring.js` i są ładowane globalnie pr
 - Import wyników nadpisuje wpisy dla `(matchId, boardNo, tableId)` danymi z payloadu, przy innym `matchId` wymaga potwierdzenia.
 
 ### Milton (`milton.html`, `js/milton.js`)
-- `renderMilton()` buduje tabelę rozdań i podpina zdarzenia; `recalcMilton()` przelicza komórki i sumy bez przebudowy tbody; `renderMiltonRef()` wypełnia tabelę referencyjną z `MILTON_TABLE`.
+- `renderMilton()` buduje tabelę rozdań i podpina zdarzenia; `recalcMilton()` przelicza komórki i sumy bez przebudowy tbody; `renderMiltonRef()` wypełnia tabelę referencyjną z `MILTON_TABLE`. `miltonBoardCalc()` tylko odczytuje istniejące wpisy i nie tworzy ani nie modyfikuje rekordów rozdań.
 
 ### Ograniczenia obecnej v2 (niezaimplementowane funkcje z v1)
 - **Brak eksportu** tekst/CSV; udostępnianie wyników przez Web Share z fallbackiem tekstowym jest dostępne na ekranach Dane meczu i Wpis wyników.
@@ -140,7 +141,7 @@ Format payloadu to **zwykły JSON** (`encodePayload()` = `JSON.stringify`, `deco
 
 - `manifest.json` + `icon.svg` umożliwiają instalację na ekran główny; każda ze stron rejestruje `service-worker.js` (w `install` dodawany jest pełny zestaw ASSETS, w `activate` usuwane są stare cache).
 - `service-worker.js` jest network-first: przy braku sieci zwraca wpis z cache albo `./index.html`.
-- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r46`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
+- Przy wdrożeniu zmian w assetach trzeba zwiększyć `CACHE` w `service-worker.js` (obecnie `bridge-counter-v2-r49`), bo w przeciwnym razie przeglądarki mogą serwować stare pliki z cache.
 
 ## 8. Powiązane dokumenty
 

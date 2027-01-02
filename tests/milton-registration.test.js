@@ -162,9 +162,10 @@ function setup(initialState) {
     impFromDiff: scoring.impFromDiff,
     el(id) { return document.getElementById(id); },
     emptyContract() { return { level: '', strain: '', dbl: '', decl: '', result: '', updatedAt: null, deviceId: null }; },
-    ensureMiltonBoardEntry(board) {
-      if (!context.state.milton.boards[board]) context.state.milton.boards[board] = { hcp: '', ...context.emptyContract() };
-      return context.state.milton.boards[board];
+    ensureMiltonBoardEntry(board, target) {
+      if (!target.milton.boards) target.milton.boards = {};
+      if (!target.milton.boards[board]) target.milton.boards[board] = { hcp: '', ...context.emptyContract() };
+      return target.milton.boards[board];
     },
     saveState(candidate) { persisted = JSON.stringify(candidate || context.state); return true; },
     applyStateChange(updater) {
@@ -527,6 +528,13 @@ assert.ok(polishReport.includes('NS 22 PC'), 'Polish share report localizes HCP 
 
 console.log('Milton registration: button choices, PASS, X/XX, declarers, 20+ deals, scoring, reload persistence and confirmation popup passed.');
 console.log('Milton share report: localized names and totals, paired HCP/IMP perspective, contract scores, PASS and incomplete boards passed.');
+
+const calcBefore = JSON.stringify(share.context.state);
+share.context.miltonBoardCalc(1);
+share.context.miltonBoardCalc(99);
+assert.equal(JSON.stringify(share.context.state), calcBefore, 'calculating Milton boards must not mutate state');
+assert.equal(share.context.state.milton.boards[99], undefined, 'calculation must not create missing board entries');
+console.log('Milton calculations: read-only board lookups passed.');
 
 let sharedReport;
 let copiedReport;

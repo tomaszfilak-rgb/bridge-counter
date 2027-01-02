@@ -80,7 +80,7 @@ function miltonImpPill(v) {
 }
 
 function miltonBoardCalc(board) {
-  const entry = ensureMiltonBoardEntry(board);
+  const entry = state.milton.boards?.[board] || { hcp: '', ...emptyContract() };
   const meta = getBoardMeta(board);
   const nsVul = meta.vulnerability === 'NS' || meta.vulnerability === 'both';
   const ewVul = meta.vulnerability === 'EW' || meta.vulnerability === 'both';

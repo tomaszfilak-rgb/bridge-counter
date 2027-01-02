@@ -81,6 +81,7 @@ function loadState() {
     merged.duplicate.boards = normalizeBoards(merged.duplicate.boards);
     if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
     merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
+    merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, Math.max(1, Number(merged.duplicate.boardsCount) || 1), 1);
     if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
     if (!['pl', 'en'].includes(merged.ui.lang)) merged.ui.lang = 'pl';
     // Store backup on successful load of a valid main key
@@ -108,6 +109,7 @@ function loadState() {
         merged.duplicate.boards = normalizeBoards(merged.duplicate.boards);
         if (!merged.ui) merged.ui = { dupSubtab: 'entry', currentBoard: 1 };
         merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, 16, 1);
+        merged.ui.currentBoard = clampInt(merged.ui.currentBoard || 1, 1, Math.max(1, Number(merged.duplicate.boardsCount) || 1), 1);
         if (!['entry', 'score', 'setup'].includes(merged.ui.dupSubtab)) merged.ui.dupSubtab = 'entry';
         if (!['pl', 'en'].includes(merged.ui.lang)) merged.ui.lang = 'pl';
         // Show recovery message
@@ -260,19 +262,19 @@ function isCompleteContract(c) {
 /* ---------- Current board helpers ---------- */
 function getCurrentBoard() {
   const max = Number(state.duplicate.boardsCount) || 1;
-  state.ui.currentBoard = clampInt(state.ui.currentBoard || 1, 1, max, 1);
-  return state.ui.currentBoard;
+  return clampInt(state.ui.currentBoard || 1, 1, max, 1);
 }
 
 /* ---------- State update helpers ---------- */
-function ensureBoardEntry(board, target = state) {
+function ensureBoardEntry(board, target) {
   if (!target.duplicate.boards[board]) target.duplicate.boards[board] = { t1: emptyContract(), t2: emptyContract() };
   if (!target.duplicate.boards[board].t1) target.duplicate.boards[board].t1 = emptyContract();
   if (!target.duplicate.boards[board].t2) target.duplicate.boards[board].t2 = emptyContract();
   return target.duplicate.boards[board];
 }
 
-function ensureMiltonBoardEntry(board, target = state) {
+function ensureMiltonBoardEntry(board, target) {
+  if (!target.milton.boards) target.milton.boards = {};
   if (!target.milton.boards[board]) target.milton.boards[board] = { hcp: '', ...emptyContract() };
   return target.milton.boards[board];
 }
