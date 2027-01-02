@@ -159,7 +159,7 @@ function createBrowserSim(initialStateObj) {
     storage.set('bridge-counter-v2', JSON.stringify(initialStateObj));
   }
 
-  for (const file of ['js/qrcode.min.js', 'scoring.js', 'js/app.js', 'js/i18n.js', 'js/import-results-summary.js', 'js/match-results.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/deals-entry.js']) {
+  for (const file of ['js/qrcode.min.js', 'scoring.js', 'js/app.js', 'js/i18n.js', 'js/match-results.js', 'js/import-results-summary.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/deals-entry.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
   }
 
@@ -242,7 +242,7 @@ test('T1: Results QR exports only complete contracts for active role', () => {
   assert.equal(exported.matchId, 'm-1');
   assert.deepEqual(exported.results.map(function (r) { return r.board; }), [2]);
   for (const r of exported.results) {
-    assert.ok(sim.context.isCompleteContract(r.contract));
+    assert.ok(sim.context.MatchResults.isCompleteContract(r.contract));
   }
   assert.ok(sim.getNode('de-qr-visual').innerHTML.indexOf('<svg') !== -1);
   assert.equal(sim.getNode('de-qr-text').hidden, false);

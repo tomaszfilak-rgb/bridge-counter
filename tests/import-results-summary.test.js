@@ -95,10 +95,10 @@ function resetCounters() {
   global.state = baseState();
 }
 
+vm.runInThisContext(fs.readFileSync('./js/match-results.js', 'utf8'), { filename: 'js/match-results.js' });
+assert.strictEqual(typeof global.MatchResults.isCompleteContract, 'function', 'real MatchResults.isCompleteContract() must be loaded');
+
 const appSrc = fs.readFileSync('./js/app.js', 'utf8');
-const valStart = appSrc.indexOf('const VALID_LEVELS');
-const valEnd = appSrc.indexOf('/* ---------- Current board helpers');
-vm.runInThisContext(appSrc.slice(valStart, valEnd) + '\nglobal.isCompleteContract = isCompleteContract;');
 
 // Real state transaction helpers from app.js, wired to the mocked saveState below
 const reportStart = appSrc.indexOf('function reportSaveError');
@@ -276,8 +276,8 @@ test('saveState() throwing preserves state and shows error feedback', () => {
 test('exception while preparing the candidate rolls back via applyStateChange and preserves recovery', () => {
   const originalSnapshot = JSON.stringify(global.state);
   const previousStateRef = global.state;
-  const originalIsComplete = global.isCompleteContract;
-  global.isCompleteContract = () => { throw new Error('boom'); };
+  const originalIsComplete = global.MatchResults.isCompleteContract;
+  global.MatchResults.isCompleteContract = () => { throw new Error('boom'); };
   try {
     showImportResultsSummary(samplePayload());
     handleSavePackage();
@@ -290,7 +290,7 @@ test('exception while preparing the candidate rolls back via applyStateChange an
     assert.strictEqual(elements['import-save-package'].disabled, false, 'save button must be re-enabled');
     assert.ok(feedbackMessages.includes(global.t('save.error.generic', { message: 'boom' })), 'error feedback must be shown');
   } finally {
-    global.isCompleteContract = originalIsComplete;
+    global.MatchResults.isCompleteContract = originalIsComplete;
   }
 
   // Recovery: the same modal can be saved again after the failure
@@ -376,7 +376,7 @@ test('real saveState(candidate) writes candidate atomically and preserves backup
 
 test('service worker caches the summary module with bumped cache version', () => {
   const sw = fs.readFileSync('./service-worker.js', 'utf8');
-  assert.ok(sw.includes("'bridge-counter-v2-r50'"), 'cache version must be bumped');
+  assert.ok(sw.includes("'bridge-counter-v2-r51'"), 'cache version must be bumped');
   assert.ok(sw.includes("'./js/match-summary.js'"), 'match summary module must be in ASSETS');
   assert.ok(sw.includes("'./js/match-results.js'"), 'match results module must be in ASSETS');
   assert.ok(sw.includes("'./js/match-share.js'"), 'match share module must be in ASSETS');
