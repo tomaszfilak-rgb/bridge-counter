@@ -211,7 +211,7 @@ function handleSavePackage() {
         if (!Number.isInteger(b) || b < 1 || b > boardsCount) continue;
 
         const rawContract = r && r.contract;
-        if (typeof isCompleteContract === 'function' && !isCompleteContract(rawContract)) continue;
+        if (!MatchResults.isCompleteContract(rawContract)) continue;
 
         const scanned = normalizeImportContract(rawContract);
         if (!hasImportContract(scanned)) continue;

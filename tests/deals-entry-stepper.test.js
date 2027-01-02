@@ -129,6 +129,7 @@ function createHarness() {
   const run = (file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
   run('js/app.js');
   run('js/i18n.js');
+  run('js/match-results.js');
   run('js/deals-entry.js');
 
   return { context, getNode, selections, storage, getGroupValues };

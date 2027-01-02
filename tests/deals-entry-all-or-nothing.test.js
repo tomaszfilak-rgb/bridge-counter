@@ -135,7 +135,7 @@ function createBrowserSim(initialStateObj) {
     storage.set('bridge-counter-v2', JSON.stringify(initialStateObj));
   }
 
-  for (const file of ['scoring.js', 'js/app.js', 'js/i18n.js', 'js/deals-entry.js', 'js/match-results.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/match-details.js']) {
+  for (const file of ['scoring.js', 'js/app.js', 'js/i18n.js', 'js/match-results.js', 'js/deals-entry.js', 'js/match-summary.js', 'js/match-share.js', 'js/match-exchange.js', 'js/qr-render.js', 'js/match-details.js']) {
     if (file === 'scoring.js') continue; // already spread scoring
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
   }
@@ -186,7 +186,7 @@ function runTests() {
     assert.notEqual(persisted1.duplicate?.boards?.[1]?.t1?.level, '3', 'no partial level 3 in localStorage');
 
     sim.getNode('entry-save-next').click();
-    assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[1]?.t1), false, 'incomplete save rejected');
+    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[1]?.t1), false, 'incomplete save rejected');
     assert.notEqual(sim.getNode('entry-save-feedback').textContent, '', 'validation message shown');
     assert.equal(sim.getNode('entry-confirm-dialog').open, false, 'confirmation dialog not opened for invalid form');
 
@@ -214,7 +214,7 @@ function runTests() {
     assert.equal(sim.getState().duplicate.boards[1].t1.strain, 'NT');
     assert.equal(sim.getState().duplicate.boards[1].t1.decl, 'S');
     assert.equal(sim.getState().duplicate.boards[1].t1.dbl, '');
-    assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[1].t1), true);
+    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[1].t1), true);
     // Advanced to board 2
     assert.equal(sim.context.getCurrentBoard(), 2);
 
@@ -223,7 +223,7 @@ function runTests() {
     sim.getNode('entry-save-next').click();
     sim.getNode('confirm-accept').click();
     assert.equal(sim.getState().duplicate.boards[2].t1.level, 'PASS');
-    assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[2].t1), true);
+    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[2].t1), true);
 
     console.log('✓ complete contract saves and PASS saves without other fields');
   }
@@ -345,9 +345,9 @@ function runTests() {
     st.duplicate.boards[2] = { t1: { level: '2', strain: 'H', dbl: '', decl: 'N', result: '=' }, t2: { level: 'PASS' } };
     const sim = createBrowserSim(st);
     sim.context.initDealsEntry();
-    assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[1].t1), false, 'incomplete legacy record not complete');
-    assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[1].t2), true, 'legacy PASS record remains valid');
-    assert.equal(sim.context.isCompleteContract(sim.getState().duplicate.boards[2].t1), true, 'valid legacy record remains valid');
+    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[1].t1), false, 'incomplete legacy record not complete');
+    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[1].t2), true, 'legacy PASS record remains valid');
+    assert.equal(sim.context.MatchResults.isCompleteContract(sim.getState().duplicate.boards[2].t1), true, 'valid legacy record remains valid');
 
     // Verify real renderMatchQr('results') from match-details.js exports only complete contracts
     sim.getNode('md-qr-visual');
@@ -359,7 +359,7 @@ function runTests() {
     const exportedBoards = exported.results.map(r => r.board);
     assert.ok(!exportedBoards.includes(1), 'board 1 incomplete t1 contract must NOT be exported');
     assert.ok(exportedBoards.includes(2), 'board 2 complete t1 contract must be exported');
-    assert.ok(exported.results.every(r => sim.context.isCompleteContract(r.contract)), 'every exported contract satisfies isCompleteContract');
+    assert.ok(exported.results.every(r => sim.context.MatchResults.isCompleteContract(r.contract)), 'every exported contract satisfies isCompleteContract');
 
     // Board indicators / summary table must show '—' for incomplete board 1 and score for complete board 2
     sim.getNode('md-board-status-table');

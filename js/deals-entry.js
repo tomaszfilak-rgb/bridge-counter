@@ -155,7 +155,7 @@ function updateEntryUI() {
   const savedC = (state.duplicate && state.duplicate.boards && state.duplicate.boards[board])
     ? state.duplicate.boards[board][role]
     : null;
-  const isSaved = isCompleteContract(savedC);
+  const isSaved = MatchResults.isCompleteContract(savedC);
 
   const iconWrap = document.getElementById('entry-card-icon-wrap');
   const iconUse = document.getElementById('entry-card-icon')?.querySelector('use');
@@ -240,7 +240,7 @@ function changeEntryResult(step) {
 
 /* ---------- Score Preview (live form preview, never persisted here) ---------- */
 function contractDeclarerScore(c, board) {
-  if (!isCompleteContract(c)) return null;
+  if (!MatchResults.isCompleteContract(c)) return null;
   const nsScore = contractToScore(c, board);
   if (nsScore === null) return null;
   const isNS = c.decl === 'N' || c.decl === 'S';
@@ -254,7 +254,7 @@ function updateScorePreview(board) {
   const c = readFormToContract();
 
   let nsText = '—';
-  if (isCompleteContract(c)) {
+  if (MatchResults.isCompleteContract(c)) {
     const nsScore = contractToScore(c, board);
     if (nsScore !== null) {
       nsText = nsScore > 0 ? `+${nsScore}` : `${nsScore}`;
@@ -339,7 +339,7 @@ function bindEntryEvents() {
     const dialog = document.getElementById('entry-confirm-dialog');
     if (dialog && dialog.open) return;
     const c = readFormToContract();
-    if (!isCompleteContract(c)) {
+    if (!MatchResults.isCompleteContract(c)) {
       showSaveFeedback(t('entry.hintFill'));
       return;
     }
@@ -586,7 +586,7 @@ function requestNavigationWithDiscardGuard(action) {
 
 function showConfirmation() {
   const c = readFormToContract();
-  if (!isCompleteContract(c)) {
+  if (!MatchResults.isCompleteContract(c)) {
     showSaveFeedback(t('entry.hintFill'));
     return;
   }
@@ -685,7 +685,7 @@ function commitFormContract() {
   const board = getCurrentBoard();
   const role = activeEntryRole();
   const raw = readFormToContract();
-  if (!isCompleteContract(raw)) {
+  if (!MatchResults.isCompleteContract(raw)) {
     showSaveFeedback(t('entry.hintFill'));
     return false;
   }
@@ -701,12 +701,7 @@ function commitFormContract() {
       candidate.ui.currentBoard = board;
       candidate.duplicate = candidate.duplicate || {};
       candidate.duplicate.boards = candidate.duplicate.boards || {};
-      if (!candidate.duplicate.boards[board]) {
-        candidate.duplicate.boards[board] = { t1: emptyContract(), t2: emptyContract() };
-      }
-      if (!candidate.duplicate.boards[board].t1) candidate.duplicate.boards[board].t1 = emptyContract();
-      if (!candidate.duplicate.boards[board].t2) candidate.duplicate.boards[board].t2 = emptyContract();
-      candidate.duplicate.boards[board][role] = { ...contract };
+      ensureBoardEntry(board, candidate)[role] = { ...contract };
     });
 
     if (!ok) {
