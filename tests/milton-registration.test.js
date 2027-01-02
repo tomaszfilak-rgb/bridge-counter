@@ -422,7 +422,7 @@ assert.equal(nodes.get('milton-board-next').disabled, true, 'right navigation is
 nodes.get('milton-board-prev').listeners.click();
 assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'left navigation selects the previous deal');
 assert.equal(nodes.get('milton-board-status').textContent, 'Saved', 'saved deal status reflects persisted data');
-assert.equal(nodes.get('milton-board-status-icon-use').attributes.href, '#i-check', 'saved status uses the circular check icon');
+assert.equal(nodes.get('milton-board-status-icon-use').attributes.href, '#i-alert', 'saved status uses the red alert icon');
 assert.equal(nodes.get('milton-register-hcp').value, '23', 'saved deal data is loaded for editing');
 assert.equal(nodes.get('milton-edit-saved-warning').open, true, 'saved deal navigation warns before editing');
 assert.ok(nodes.get('milton-edit-saved-message').textContent.includes('Deal 2'), 'saved deal warning names the selected deal');
@@ -430,7 +430,7 @@ nodes.get('milton-edit-saved-continue').listeners.click();
 nodes.get('milton-register-hcp').value = '24';
 nodes.get('milton-register-hcp').listeners.input();
 assert.equal(nodes.get('milton-board-status').textContent, 'Unsaved changes', 'editing a saved deal marks the draft unsaved');
-assert.equal(nodes.get('milton-board-status-icon-use').attributes.href, '#i-alert', 'unsaved changes use the circular alert icon');
+assert.equal(nodes.get('milton-board-status-icon-use').attributes.href, '#i-cards', 'unsaved and changes use the green cards icon');
 nodes.get('milton-board-next').listeners.click();
 assert.equal(nodes.get('milton-navigation-confirm').open, true, 'navigation prompts before discarding an edited deal');
 assert.equal(nodes.get('milton-board-number').textContent, 'Board 2', 'navigation waits while unsaved changes are pending');

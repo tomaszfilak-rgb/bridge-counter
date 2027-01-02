@@ -255,7 +255,7 @@ function updateMiltonDealInfo(board = currentMiltonBoard || nextMiltonBoardNumbe
     statusIcon.className = `round-icon is-${status}`;
   }
   if (statusIconUse) {
-    statusIconUse.setAttribute('href', status === 'saved' ? '#i-check' : status === 'changes' ? '#i-alert' : '#i-cards');
+    statusIconUse.setAttribute('href', status === 'saved' ? '#i-alert' : '#i-cards');
   }
 }
 
