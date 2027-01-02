@@ -400,7 +400,7 @@ function bindExchangeEvents() {
     requestNavigationWithDiscardGuard(() => {
       const st = document.getElementById('de-import-status');
       if (st) st.textContent = '';
-      if (typeof openScan === 'function') openScan('import');
+      if (typeof openScan === 'function') openScan('import', handleDealsEntryScan);
     });
   });
 
@@ -729,22 +729,8 @@ function commitFormContract() {
   }
 }
 
-function applyResultsPayload(payload) {
-  if (!MatchExchange.isValidResultsPayload(payload)) {
-    throw new Error(t('match.importNoData'));
-  }
-  if (payload.matchId !== state.matchId) {
-    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
-      ? window.confirm(t('match.importOtherMatch', { id: payload.matchId }))
-      : false;
-    if (!confirmed) return false;
-  }
-  const scanStatus = document.getElementById('scan-status');
-  if (scanStatus) scanStatus.textContent = '';
-  if (typeof closeScan === 'function') closeScan();
-  if (typeof showImportResultsSummary !== 'function') {
-    throw new Error(t('match.importNoData'));
-  }
-  showImportResultsSummary(payload);
+function handleDealsEntryScan(payload) {
+  const opened = applyResultsPayload(payload);
+  if (opened && typeof closeScan === 'function') closeScan();
   return true;
 }

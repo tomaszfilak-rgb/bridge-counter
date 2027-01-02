@@ -5,6 +5,7 @@ const path = require('node:path');
 const {
   buildJoinPayload,
   buildResultsPayload,
+  isValidJoinPayload,
   isValidResultsPayload,
 } = require(path.join(__dirname, '..', 'js', 'match-exchange.js'));
 
@@ -104,6 +105,13 @@ test('Results envelope validation accepts the minimal payload and rejects missin
   assert.equal(isValidResultsPayload(null), false);
   assert.equal(isValidResultsPayload({ matchId: 'm-1', tableId: 't1' }), false);
   assert.equal(isValidResultsPayload({ matchId: 'm-1', results: [] }), false);
+});
+
+test('Join envelope validation requires a match object with an id', () => {
+  assert.equal(isValidJoinPayload({ kind: 'join', match: { id: 'm-1' } }), true);
+  assert.equal(isValidJoinPayload(null), false);
+  assert.equal(isValidJoinPayload({ kind: 'join' }), false);
+  assert.equal(isValidJoinPayload({ kind: 'join', match: {} }), false);
 });
 
 if (failed) process.exitCode = 1;

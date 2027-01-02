@@ -59,8 +59,34 @@ function getImportStatusSummary(boards, boardsCount, scannedMap, tableId) {
 }
 
 /**
+ * Handle a decoded results payload from the shared scan dialog.
+ * Validates the envelope, confirms a mismatched match ID, clears scan status
+ * and opens the import summary. Screen handlers own closeScan() timing.
+ * @param {Object} payload - The decoded QR payload with kind: 'results'
+ * @returns {boolean} true when the summary was opened, false when cancelled
+ */
+function applyResultsPayload(payload) {
+  if (!MatchExchange.isValidResultsPayload(payload)) {
+    throw new Error(t('match.importNoData'));
+  }
+  if (payload.matchId !== state.matchId) {
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(t('match.importOtherMatch', { id: payload.matchId }))
+      : false;
+    if (!confirmed) return false;
+  }
+  const scanStatus = document.getElementById('scan-status');
+  if (scanStatus) scanStatus.textContent = '';
+  if (typeof showImportResultsSummary !== 'function') {
+    throw new Error(t('match.importNoData'));
+  }
+  showImportResultsSummary(payload);
+  return true;
+}
+
+/**
  * Show the import results summary modal after scanning a QR.
- * Called from match-details.js after applyResultsPayload.
+ * Called from applyResultsPayload() above.
  * @param {Object} payload - The decoded QR payload with kind: 'results'
  */
 function showImportResultsSummary(payload) {

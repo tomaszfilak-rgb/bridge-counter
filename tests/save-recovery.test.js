@@ -119,8 +119,8 @@ function createHarness({ pageScript = null, main = null, backup = null, lang = '
   };
   ctx.global = ctx;
   vm.createContext(ctx);
-  const scripts = [fs.readFileSync(path.join(ROOT, 'scoring.js'), 'utf8'), readJs('i18n.js'), readJs('app.js')];
-  if (pageScript === 'match-details.js' || pageScript === 'deals-entry.js') scripts.push(readJs('match-results.js'), readJs('match-summary.js'), readJs('match-share.js'), readJs('match-exchange.js'));
+  const scripts = [fs.readFileSync(path.join(ROOT, 'scoring.js'), 'utf8'), readJs('i18n.js'), readJs('app.js'), readJs('match-results.js'), readJs('match-exchange.js')];
+  if (pageScript === 'match-details.js' || pageScript === 'deals-entry.js') scripts.push(readJs('import-results-summary.js'), readJs('match-summary.js'), readJs('match-share.js'));
   if (pageScript) scripts.push(readJs('qr-render.js'));
   if (pageScript) scripts.push(readJs(pageScript));
   vm.runInContext(scripts.join('\n'), ctx);
@@ -328,9 +328,14 @@ test('new-match: successful save advances to QR step and navigates on submit', (
 // ---------- app.js QR join ----------
 
 function joinHarness(main) {
-  const h = createHarness({ main });
-  h.ctx.onJoinApplied = () => { h.ctx.joinNavigated = true; };
-  h.ctx.openScan('join');
+  const timers = [];
+  const h = createHarness({
+    main,
+    pageScript: 'home.js',
+    extra: { setTimeout: (fn, ms) => { timers.push({ fn, ms }); return 0; } }
+  });
+  h.timers = timers;
+  h.ctx.openScan('join', h.ctx.handleJoinScan);
   h.getNode('scan-input').value = JSON.stringify({
     kind: 'join',
     match: { id: 'match-joined', teamA: 'A2', teamB: 'B2', boardsCount: 8, vpScale: 30 }
@@ -348,7 +353,8 @@ test('QR join: failed save keeps previous state, dialog/input and shows no succe
   assert.equal(JSON.stringify(h.getState()), stateBefore, 'in-memory state must be restored');
   assert.equal(h.getState().role, 't1');
   assert.equal(h.getNode('scan-input').value, inputBefore, 'QR payload must stay in input');
-  assert.equal(h.ctx.joinNavigated, undefined, 'must not trigger navigation');
+  assert.equal(h.timers.some(t => t.ms === 800), false, 'must not schedule navigation');
+  assert.equal(h.ctx.window.location.href, '', 'must not navigate');
   assert.equal(h.getNode('scan-dialog').open, true, 'dialog stays open');
   assert.notEqual(h.getNode('scan-status').textContent, 'Dołączono do meczu match-joined jako Stół 2.');
   assert.equal(h.getNode('scan-status').textContent, 'Brak miejsca w pamięci urządzenia na zapisanie danych.');
@@ -360,8 +366,12 @@ test('QR join: successful save updates state and triggers navigation callback', 
   assert.equal(h.getState().matchId, 'match-joined');
   assert.equal(h.getState().role, 't2');
   assert.equal(h.getState().duplicate.vpScale, 30);
-  assert.equal(h.ctx.joinNavigated, true);
   assert.equal(h.getNode('scan-status').textContent, 'Dołączono do meczu match-joined jako Stół 2.');
+  const navTimer = h.timers.find(t => t.ms === 800);
+  assert.ok(navTimer, 'navigation must be scheduled after 800 ms');
+  assert.equal(h.ctx.window.location.href, '', 'must not navigate before the delay');
+  navTimer.fn();
+  assert.equal(h.ctx.window.location.href, 'deals-entry.html');
 });
 
 // ---------- match-details.js player editing ----------

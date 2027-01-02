@@ -349,10 +349,19 @@ function showSaveFeedback(msg) {
   }, 1800);
 }
 
-/* ---------- QR scan / JSON import dialog (shared by Home and Match Details) ---------- */
+/* ---------- QR scan / JSON import dialog (shared by Home, Match Details and Deals Entry) ---------- */
+/*
+ * Scan handler contract: openScan(mode, handler) registers a single handler
+ * (payload) => boolean for the current dialog session. The handler owns all
+ * screen-specific state changes, feedback text, closeScan() timing and
+ * navigation. Returning false aborts the attempt and leaves the scanner
+ * untouched (no stopScan). Any other return value stops the active camera
+ * with stopScan(), but the scanner never closes the dialog itself.
+ */
 let scanStream = null;
 let scanTimer = null;
 let scanMode = 'import';
+let scanHandler = null;
 
 function encodePayload(payload) { return JSON.stringify(payload); }
 
@@ -366,8 +375,9 @@ function decodePayload(str) {
   return obj;
 }
 
-function openScan(mode = 'import') {
+function openScan(mode = 'import', handler = null) {
   scanMode = mode === 'join' ? 'join' : 'import';
+  scanHandler = typeof handler === 'function' ? handler : null;
   const input = el('scan-input');
   if (!input) return;
   input.value = '';
@@ -387,6 +397,7 @@ function openScan(mode = 'import') {
 
 function closeScan() {
   stopScan();
+  scanHandler = null;
   const dlg = el('scan-dialog');
   if (dlg && dlg.close) dlg.close();
   else if (dlg) dlg.removeAttribute('open');
@@ -466,10 +477,13 @@ function applyScanInput() {
     let applied = true;
     if (payload.kind === 'join') {
       if (scanMode !== 'join') throw new Error(t('scan.wrongMode'));
-      applied = applyJoinPayload(payload);
+      if (typeof scanHandler !== 'function') throw new Error(t('match.importNoData'));
+      applied = scanHandler(payload);
     } else if (payload.kind === 'results') {
-      if (typeof applyResultsPayload !== 'function') throw new Error('Import wyników niedostępny na tym ekranie.');
-      applyResultsPayload(payload);
+      if (scanMode !== 'import' || typeof scanHandler !== 'function') {
+        throw new Error('Import wyników niedostępny na tym ekranie.');
+      }
+      applied = scanHandler(payload);
     } else {
       throw new Error(t('scan.unknownFormat'));
     }
@@ -481,9 +495,9 @@ function applyScanInput() {
 }
 
 function applyJoinPayload(payload) {
-  if (!payload.match || !payload.match.id) throw new Error(t('match.importNoData'));
+  if (!MatchExchange.isValidJoinPayload(payload)) throw new Error(t('match.importNoData'));
   const m = payload.match;
-  const ok = applyStateChange((candidate) => {
+  return applyStateChange((candidate) => {
     candidate.matchId = m.id;
     candidate.mode = 'duplicate';
     candidate.role = 't2';
@@ -499,10 +513,6 @@ function applyJoinPayload(payload) {
     candidate.duplicate.boards = {};
     candidate.duplicate.players = { t1: { N: '', S: '', E: '', W: '' }, t2: { N: '', S: '', E: '', W: '' } };
   });
-  if (!ok) return false;
-  el('scan-status').textContent = t('scan.joined', { id: m.id });
-  if (typeof onJoinApplied === 'function') onJoinApplied(m);
-  return true;
 }
 
 function bindScanDialogEvents() {

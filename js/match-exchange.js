@@ -40,9 +40,13 @@
     };
   }
 
+  function isValidJoinPayload(payload) {
+    return !!(payload && payload.match && payload.match.id);
+  }
+
   function isValidResultsPayload(payload) {
     return !!(payload && payload.matchId && payload.tableId && Array.isArray(payload.results));
   }
 
-  return { buildJoinPayload, buildResultsPayload, isValidResultsPayload };
+  return { buildJoinPayload, buildResultsPayload, isValidJoinPayload, isValidResultsPayload };
 });
